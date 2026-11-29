@@ -1,4 +1,5 @@
 "use client";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useEffect, useState, useCallback } from "react";
 import { Loader2, Plus } from "lucide-react";
 import BackHeader from "@/components/BackHeader";
@@ -8,6 +9,7 @@ const box =
   "w-full px-3 py-2.5 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-red-500";
 
 export default function PricesPage() {
+  useRequireAuth(["BLOOD_BANK_OWNER"]);
   const [items, setItems] = useState<any[]>([]);
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);

@@ -6,7 +6,7 @@ export type StockStatus = "AVAILABLE" | "LOW" | "OUT";
 export const stockStatus = (n: number): StockStatus => (n <= 0 ? "OUT" : n <= 3 ? "LOW" : "AVAILABLE");
 
 export const PUBLIC_BANK_SELECT = {
-  id: true, name: true, phone: true, address: true, area: true, district: true,
+  id: true, name: true, phone: true, address: true, lat: true, lng: true, area: true, district: true,
   is24h: true, openTime: true, closeTime: true, isOpen: true,
 } as const;
 

@@ -15,7 +15,7 @@ export async function GET() {
         select: {
           id: true, bloodGroup: true, gender: true, district: true, upazila: true,
           lastDonationDate: true, totalDonations: true, isAvailable: true,
-          showPhone: true, verified: true,
+          showPhone: true, verified: true, suspended: true, deferUntil: true,
         },
       }),
       prisma.bloodRequest.findMany({
@@ -29,7 +29,7 @@ export async function GET() {
         take: 20,
       }),
     ]);
-    const eligible = !!donor && donor.isAvailable && isEligible(donor.lastDonationDate, donor.gender);
+    const eligible = !!donor && !donor.suspended && !(donor.deferUntil && donor.deferUntil.getTime() > Date.now()) && donor.isAvailable && isEligible(donor.lastDonationDate, donor.gender);
     return NextResponse.json({ donor, eligible, requests });
   } catch (e) {
     console.error("[BLOOD_ME_GET]", e);
@@ -44,9 +44,15 @@ export async function PATCH(req: Request) {
     const b = await req.json();
     const donor = await prisma.bloodDonor.findUnique({
       where: { userId: user.id },
-      select: { id: true, gender: true, lastDonationDate: true },
+      select: { id: true, gender: true, lastDonationDate: true, suspended: true, deferUntil: true },
     });
     if (!donor) return NextResponse.json({ error: "Register as a donor first" }, { status: 404 });
+
+    if (donor.suspended && (b.action === "donated" || (b.action === "toggle" && b.isAvailable === true)))
+        return NextResponse.json({ error: "Your donor profile is paused by an admin. Please contact support." }, { status: 403 });
+
+      if (donor.deferUntil && donor.deferUntil.getTime() > Date.now() && b.action === "toggle" && b.isAvailable === true)
+      return NextResponse.json({ error: `Health screening: you can donate again after ${donor.deferUntil.toISOString().slice(0, 10)}.` }, { status: 403 });
 
     if (b.action === "toggle") {
       const updated = await prisma.bloodDonor.update({

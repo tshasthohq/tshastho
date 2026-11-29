@@ -10,7 +10,8 @@
     "postinstall": "prisma skills sync || exit 0",
     "seed:uat": "tsx prisma/seed-uat.ts",
     "smoke": "tsx scripts/smoke-test.ts",
-    "test": "jest"
+    "test": "jest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@livekit/components-react": "^2.9.24",
@@ -43,6 +44,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@prisma/client": "^5.22.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^7.0.1",

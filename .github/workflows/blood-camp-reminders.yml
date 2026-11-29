@@ -1,0 +1,15 @@
+name: Blood camp reminders
+
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call camp reminder endpoint
+        run: |
+          curl -fsS -X POST "${{ secrets.APP_URL }}/api/internal/blood/camp-reminders" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"

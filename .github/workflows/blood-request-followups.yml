@@ -1,0 +1,15 @@
+name: Blood request follow-ups
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  followup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call follow-up endpoint
+        run: |
+          curl -fsS -X POST "${{ secrets.APP_URL }}/api/internal/blood/request-followups" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"

@@ -1,3 +1,4 @@
+import { dhakaToday } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -16,12 +17,7 @@ export async function GET() {
   }
   if (!pharmacyId) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Pharmacy not found', 404);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+  const { start: today, monthStart } = dhakaToday();
 
   const [
     todayOrders, todayPos,

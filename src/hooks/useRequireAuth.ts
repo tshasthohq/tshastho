@@ -4,12 +4,12 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./useAuth";
 
-export function useRequireAuth(allowedRoles?: string[]) {
+export function useRequireAuth(allowedRoles?: string[], opts?: { skip?: boolean }) {
   const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || opts?.skip) return;
 
     if (!user) {
       router.push("/login");
@@ -29,7 +29,7 @@ export function useRequireAuth(allowedRoles?: string[]) {
       };
       router.push(routes[user.role] || "/dashboard");
     }
-  }, [user, loading, allowedRoles, router]);
+  }, [user, loading, allowedRoles, router, opts?.skip]);
 
   return { user, loading };
 }

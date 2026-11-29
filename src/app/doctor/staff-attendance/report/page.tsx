@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { FileText, Download, Calendar, User } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function AttendanceReportPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,11 +84,11 @@ export default function AttendanceReportPage() {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
           <FileText className="text-blue-600" size={22} />
-          <h1 className="text-xl font-bold text-slate-800">Attendance Report</h1>
+          <h1 className="text-xl font-bold text-slate-800">{tr("px.68d2e676", "Attendance Report")}</h1>
         </div>
         <button onClick={downloadCsv}
           className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-xl text-sm font-medium">
-          <Download size={16} /> CSV
+          <Download size={16} />{" "}{tr("px.32811883", "CSV")}
         </button>
       </div>
 
@@ -96,10 +98,10 @@ export default function AttendanceReportPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : staffList.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl text-slate-500 text-sm">
-          No attendance records for this month.
+          {tr("px.86a6ce87", "No attendance records for this month.")}
         </div>
       ) : (
         <div className="space-y-3">
@@ -117,19 +119,19 @@ export default function AttendanceReportPage() {
 
               <div className="grid grid-cols-4 gap-2 text-xs">
                 <div className="bg-green-50 p-2 rounded-lg">
-                  <div className="text-green-700 text-[10px]">Present</div>
+                  <div className="text-green-700 text-[10px]">{tr("px.4e9f7a31", "Present")}</div>
                   <div className="font-bold text-slate-800">{s.present}</div>
                 </div>
                 <div className="bg-red-50 p-2 rounded-lg">
-                  <div className="text-red-700 text-[10px]">Late</div>
+                  <div className="text-red-700 text-[10px]">{tr("px.4310ed54", "Late")}</div>
                   <div className="font-bold text-slate-800">{s.late}</div>
                 </div>
                 <div className="bg-orange-50 p-2 rounded-lg">
-                  <div className="text-orange-700 text-[10px]">Early</div>
+                  <div className="text-orange-700 text-[10px]">{tr("px.fe4a8495", "Early")}</div>
                   <div className="font-bold text-slate-800">{s.earlyLeave}</div>
                 </div>
                 <div className="bg-blue-50 p-2 rounded-lg">
-                  <div className="text-blue-700 text-[10px]">Hours</div>
+                  <div className="text-blue-700 text-[10px]">{tr("px.9e25a34e", "Hours")}</div>
                   <div className="font-bold text-slate-800">{Math.round(s.totalMinutes / 60)}</div>
                 </div>
               </div>

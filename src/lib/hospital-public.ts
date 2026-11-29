@@ -101,3 +101,33 @@ export async function getPublicHospital(slug: string) {
     },
   });
 }
+
+export async function getHospitalDoctors(hospitalId: string) {
+  return prisma.hospitalDoctor.findMany({
+    where: {
+      hospitalId,
+      status: 'ACTIVE',
+      branch: { isActive: true, deletedAt: null },
+      doctor: { user: { status: 'APPROVED' } },
+    },
+    orderBy: { createdAt: 'asc' },
+    take: 100,
+    select: {
+      id: true,
+      department: true,
+      designation: true,
+      branch: { select: { id: true, name: true, city: true } },
+      doctor: {
+        select: {
+          id: true,
+          specialty: true,
+          experience: true,
+          consultationFee: true,
+          averageRating: true,
+          totalReviews: true,
+          user: { select: { name: true, avatarUrl: true } },
+        },
+      },
+    },
+  });
+}

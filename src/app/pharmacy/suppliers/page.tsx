@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Plus, Phone, Mail, MapPin, Search, Edit, Trash2, Truck, User, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 
 const COMPANIES = [
@@ -26,6 +27,7 @@ const COMPANIES = [
 ];
 
  export default function SuppliersPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,14 +81,14 @@ const COMPANIES = [
       if (res.ok) {
         setShowForm(false); resetForm(); load();
       } else {
-        setMessage(data.message || "Failed to save supplier");
+        setMessage(data.message || tr("px.9e3ba51a", "Failed to save supplier"));
       }
-    } catch (e) { setMessage("Network error"); }
+    } catch (e) { setMessage(tr("px.6cc153f0", "Network error")); }
     setSaving(false);
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this supplier?")) return;
+    if (!confirm(tr("px.a8ec0655", "Delete this supplier?"))) return;
     await fetch(`/api/pharmacy/suppliers/${id}`, { method: "DELETE", credentials: "include" });
     load();
   };
@@ -105,12 +107,12 @@ const COMPANIES = [
               <ArrowLeft size={20} className="text-slate-600" />
             </Link>
             <div>
-              <h1 className="font-bold text-slate-800 text-lg">Suppliers</h1>
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Manage your vendors</p>
+              <h1 className="font-bold text-slate-800 text-lg">{tr("px.6f76bb2b", "Suppliers")}</h1>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">{tr("px.49c3b94e", "Manage your vendors")}</p>
             </div>
           </div>
           <button onClick={() => { resetForm(); setShowForm(true); }} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-indigo-500/20 transition-all">
-            <Plus size={16} /> Add Supplier
+            <Plus size={16} />{" "}{tr("px.ae94295d", "Add Supplier")}
           </button>
         </div>
       </div>
@@ -121,7 +123,7 @@ const COMPANIES = [
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
           <input 
             value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search suppliers by name or company..." 
+            placeholder={tr("px.1de11cef", "Search suppliers by name or company...")} 
             className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm font-medium shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all" 
           />
         </div>
@@ -136,8 +138,8 @@ const COMPANIES = [
             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <Truck className="text-slate-300" size={32} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No suppliers found</h3>
-            <p className="text-slate-500 text-sm">Add your first supplier to start creating purchase orders.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.ad01d6e5", "No suppliers found")}</h3>
+            <p className="text-slate-500 text-sm">{tr("px.cc1a6f22", "Add your first supplier to start creating purchase orders.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -150,7 +152,7 @@ const COMPANIES = [
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-800 text-base">{s.name}</h3>
-                      <p className="text-xs text-slate-500 font-medium">{s.companyName || "Individual"}</p>
+                      <p className="text-xs text-slate-500 font-medium">{s.companyName || tr("px.a7abed83", "Individual")}</p>
                     </div>
                   </div>
                   <div className="flex gap-1">
@@ -180,24 +182,24 @@ const COMPANIES = [
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
             <div className="flex justify-between items-center p-5 border-b border-slate-100 sticky top-0 bg-white/90 backdrop-blur-md z-10">
-              <h2 className="font-bold text-lg text-slate-800">{editing ? "Edit Supplier" : "Add New Supplier"}</h2>
+              <h2 className="font-bold text-lg text-slate-800">{editing ? tr("px.a45a3ad3", "Edit Supplier") : tr("px.1e86ef42", "Add New Supplier")}</h2>
               <button onClick={() => setShowForm(false)} className="p-2 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200 transition-colors">
                 <Plus size={18} className="rotate-45" />
               </button>
             </div>
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1 block">Supplier Name *</label>
-                <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder="e.g. Beximco" />
+                <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.ded28897", "Supplier Name *")}</label>
+                <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder={tr("px.5949e375", "e.g. Beximco")} />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1 block">Company Name</label>
+                <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.8599f5cc", "Company Name")}</label>
                 <input 
                   list="company-list"
                   value={form.companyName} 
                   onChange={(e) => setForm({ ...form, companyName: e.target.value })} 
                   className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" 
-                  placeholder="Search or type company name..." 
+                  placeholder={tr("px.dea7a76d", "Search or type company name...")} 
                 />
                 <datalist id="company-list">
                   {COMPANIES.map((company, index) => (
@@ -207,25 +209,25 @@ const COMPANIES = [
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 mb-1 block">Phone *</label>
-                  <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder="01XXXXXXXXX" />
+                  <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.187a5221", "Phone *")}</label>
+                  <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder={tr("px.f82116e5", "01XXXXXXXXX")} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600 mb-1 block">Contact Person</label>
-                  <input value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder="Name" />
+                  <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.649a4633", "Contact Person")}</label>
+                  <input value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder={tr("px.709a2322", "Name")} />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1 block">Email</label>
-                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder="supplier@example.com" />
+                <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.84add5b2", "Email")}</label>
+                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none" placeholder={tr("px.6a386597", "supplier@example.com")} />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1 block">Address</label>
-                <textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} rows={2} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none resize-none" placeholder="Full address" />
+                <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.d70f93df", "Address")}</label>
+                <textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} rows={2} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:bg-white outline-none resize-none" placeholder={tr("px.9f8ce19b", "Full address")} />
               </div>
               {message && <div className="p-3 rounded-xl text-sm font-bold bg-red-50 text-red-700">{message}</div>}
               <button type="submit" disabled={saving} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 rounded-xl font-bold transition-colors shadow-lg shadow-indigo-500/20">
-                {saving ? "Saving..." : (editing ? "Update Supplier" : "Create Supplier")}
+                {saving ? tr("px.ae7e8875", "Saving...") : (editing ? tr("px.048b8210", "Update Supplier") : tr("px.6af8e34a", "Create Supplier"))}
               </button>
             </form>
           </div>

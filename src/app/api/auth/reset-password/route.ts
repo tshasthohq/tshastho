@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { hashPassword } from '@/lib/auth/password';
+import { hashPassword, validatePassword } from '@/lib/auth/password';
 
 export async function POST(req: Request) {
   try {
     const { token, newPassword } = await req.json();
 
-    if (!token || !newPassword || newPassword.length < 6) {
-      return NextResponse.json({ message: 'Invalid request or password too short' }, { status: 400 });
+    if (!token || typeof newPassword !== 'string') {
+      return NextResponse.json({ message: 'Invalid request' }, { status: 400 });
+    }
+    const policyError = validatePassword(newPassword);
+    if (policyError) {
+      return NextResponse.json({ message: policyError }, { status: 400 });
     }
 
     // ১. টোকেন এবং এক্সপায়ারি চেক করা

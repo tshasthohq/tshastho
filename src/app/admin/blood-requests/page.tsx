@@ -79,7 +79,17 @@ export default function AdminBloodRequestsPage() {
                   <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-600">{r.status}</span>
                 </div>
                 <p className="text-xs text-slate-500 mt-2">By {r.requester?.name || "Unknown"} {r.requester?.phone ? `(${r.requester.phone})` : ""} · {r._count?.responses || 0} responses</p>
-                <a href={`tel:${r.contactPhone}`} className="text-sm text-emerald-700 font-semibold flex items-center gap-1 mt-1"><Phone size={13} />{r.contactPhone}</a>
+                {((r as any).phoneMismatch || ((r as any).requesterRecent ?? 0) >= 2) && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {(r as any).phoneMismatch && (
+                    <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">⚠ Phone differs from account</span>
+                  )}
+                  {((r as any).requesterRecent ?? 0) >= 2 && (
+                    <span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${((r as any).requesterRecent ?? 0) >= 3 ? "bg-red-50 text-red-700 border-red-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>{(r as any).requesterRecent} requests this week</span>
+                  )}
+                </div>
+              )}
+              <a href={`tel:${r.contactPhone}`} className="text-sm text-emerald-700 font-semibold flex items-center gap-1 mt-1"><Phone size={13} />{r.contactPhone}</a>
                 {r.note && <p className="text-sm text-slate-600 mt-1">{r.note}</p>}
                 {(r.status === "OPEN" || r.status === "MATCHED") && (
                   <button disabled={busyId === r.id} onClick={() => cancel(r.id)}

@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Users, Plus, X, Edit, Trash2, User, Mail, Phone, Building2, Clock, KeyRound } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const ROLES = ["RECEPTIONIST", "ASSISTANT", "NURSE", "COMPOUNDER", "MANAGER", "OTHER"];
 
 export default function DoctorStaffPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [staff, setStaff] = useState<any[]>([]);
   const [chambers, setChambers] = useState<any[]>([]);
@@ -93,10 +95,10 @@ export default function DoctorStaffPage() {
       const data = await res.json();
       setSaving(false);
       if (res.ok) { setShowForm(false); resetForm(); load(); }
-      else setMessage(data.message || "Failed");
+      else setMessage(data.message || tr("px.09fef5d8", "Failed"));
     } else {
       if (!form.password || form.password.length < 8) {
-        setMessage("Password must be at least 8 characters");
+        setMessage(tr("px.3e7d56a9", "Password must be at least 8 characters"));
         setSaving(false);
         return;
       }
@@ -114,13 +116,13 @@ export default function DoctorStaffPage() {
         resetForm();
         load();
       } else {
-        setMessage(data.message || "Failed");
+        setMessage(data.message || tr("px.09fef5d8", "Failed"));
       }
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Remove this staff member?")) return;
+    if (!confirm(tr("px.6ac27a24", "Remove this staff member?"))) return;
     const res = await fetch(`/api/doctor/staff/${id}`, { method: "DELETE", credentials: "include" });
     if (res.ok) load();
   };
@@ -163,25 +165,25 @@ export default function DoctorStaffPage() {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
           <Users className="text-blue-600" size={22} />
-          <h1 className="text-xl font-bold text-slate-800">My Staff</h1>
+          <h1 className="text-xl font-bold text-slate-800">{tr("px.3948339f", "My Staff")}</h1>
         </div>
         <button onClick={() => { resetForm(); setShowForm(true); }}
           className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium">
-          <Plus size={16} /> Add
+          <Plus size={16} />{" "}{tr("px.61cc55aa", "Add")}
         </button>
       </div>
 
       <p className="text-xs text-slate-500 mb-4">
-        Add assistants, receptionists, nurses. They can help manage appointments, patients, and prescriptions.
+        {tr("px.1d7d9996", "Add assistants, receptionists, nurses. They can help manage appointments, patients, and prescriptions.")}
       </p>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : staff.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl">
           <Users className="mx-auto text-slate-300 mb-2" size={40} />
-          <p className="text-slate-500 text-sm mb-1">No staff added yet.</p>
-          <p className="text-xs text-slate-400 mb-3">Add your first assistant to help with your practice.</p>
+          <p className="text-slate-500 text-sm mb-1">{tr("px.4d5553ce", "No staff added yet.")}</p>
+          <p className="text-xs text-slate-400 mb-3">{tr("px.1f4dca50", "Add your first assistant to help with your practice.")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -232,7 +234,7 @@ export default function DoctorStaffPage() {
               {s.attendances?.length > 0 && (
                 <div className="mt-2 text-[10px] text-slate-500 flex items-center gap-1">
                   <Clock size={10} />
-                  Last: {new Date(s.attendances[0].checkInAt).toLocaleDateString()}
+                  {tr("px.9b08e4db", "Last:")}{" "}{new Date(s.attendances[0].checkInAt).toLocaleDateString()}
                   {s.attendances[0].checkOutAt && " ✓"}
                 </div>
               )}
@@ -240,41 +242,41 @@ export default function DoctorStaffPage() {
           ))}
         </div>
       )}
-// PART3
+{tr("px.27324934", "// PART3")}
 
       {/* Form Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white">
-              <h2 className="font-bold">{editing ? "Edit Staff" : "Add Staff"}</h2>
+              <h2 className="font-bold">{editing ? tr("px.29253e5f", "Edit Staff") : tr("px.9950bf43", "Add Staff")}</h2>
               <button onClick={() => { setShowForm(false); resetForm(); }}><X size={20} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-3">
               {!editing && (
                 <>
                   <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Full name *"
+                    placeholder={tr("px.ca27b754", "Full name *")}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
                   <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="Email *"
+                    placeholder={tr("px.604e4bff", "Email *")}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
                   <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="Phone" type="tel"
+                    placeholder={tr("px.77064d52", "Phone")} type="tel"
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
                   <div>
                     <input required type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      placeholder="Login password (min 8 chars) *"
+                      placeholder={tr("px.e8eb291e", "Login password (min 8 chars) *")}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
                     <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-1">
-                      <KeyRound size={10} /> Share this with the staff member for login
+                      <KeyRound size={10} />{" "}{tr("px.893c9ea5", "Share this with the staff member for login")}
                     </p>
                   </div>
                 </>
               )}
 
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Role</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.c3f104d1", "Role")}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {ROLES.map(r => (
                     <button key={r} type="button" onClick={() => setForm({ ...form, role: r })}
@@ -288,7 +290,7 @@ export default function DoctorStaffPage() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-2 block">Permissions</label>
+                <label className="text-xs font-medium text-slate-600 mb-2 block">{tr("px.d06d5557", "Permissions")}</label>
                 <div className="space-y-2 bg-slate-50 p-3 rounded-xl">
                   {[
                     { key: "canViewAppointments", label: "View appointments" },
@@ -311,7 +313,7 @@ export default function DoctorStaffPage() {
 
               {chambers.length > 0 && (
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-2 block">Assign to Chambers</label>
+                  <label className="text-xs font-medium text-slate-600 mb-2 block">{tr("px.7e5622f5", "Assign to Chambers")}</label>
                   <div className="space-y-1 bg-slate-50 p-3 rounded-xl">
                     {chambers.map((c) => (
                       <label key={c.id} className="flex items-center justify-between text-sm">
@@ -329,14 +331,14 @@ export default function DoctorStaffPage() {
               )}
 
               <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                rows={2} placeholder="Notes (optional)"
+                rows={2} placeholder={tr("px.4d56ca9b", "Notes (optional)")}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
 
               {message && <p className="text-sm text-red-600">{message}</p>}
 
               <button type="submit" disabled={saving}
                 className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-                {saving ? "Saving..." : editing ? "Update Staff" : "Add Staff"}
+                {saving ? tr("px.ae7e8875", "Saving...") : editing ? tr("px.6c618c38", "Update Staff") : tr("px.9950bf43", "Add Staff")}
               </button>
             </form>
           </div>
@@ -351,25 +353,25 @@ export default function DoctorStaffPage() {
               <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
                 <KeyRound className="text-green-600" size={24} />
               </div>
-              <h2 className="font-bold text-lg">Staff Added!</h2>
-              <p className="text-xs text-slate-500">Share these credentials with your staff member</p>
+              <h2 className="font-bold text-lg">{tr("px.5931d214", "Staff Added!")}</h2>
+              <p className="text-xs text-slate-500">{tr("px.320ad45d", "Share these credentials with your staff member")}</p>
             </div>
             <div className="bg-slate-50 p-4 rounded-xl space-y-2 mb-4">
               <div>
-                <div className="text-[10px] text-slate-500 uppercase">Email</div>
+                <div className="text-[10px] text-slate-500 uppercase">{tr("px.84add5b2", "Email")}</div>
                 <div className="font-mono text-sm break-all">{credentials.email}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500 uppercase">Password</div>
+                <div className="text-[10px] text-slate-500 uppercase">{tr("px.8be3c943", "Password")}</div>
                 <div className="font-mono text-sm">{credentials.password}</div>
               </div>
             </div>
             <p className="text-xs text-amber-600 mb-3">
-              ⚠️ This password won't be shown again. Save it now.
+              {tr("px.30c4a45e", "⚠️ This password won't be shown again. Save it now.")}
             </p>
             <button onClick={() => setCredentials(null)}
               className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium">
-              Done
+              {tr("px.e9b450d1", "Done")}
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { parseGroup, clean, BD_PHONE } from "@/lib/blood";
+import { parseGroup, clean, BD_PHONE, isEligible } from "@/lib/blood";
 import { getBankContext, logAction, expireOldBags, COMPONENTS, EXPIRY_DAYS, DAY } from "@/lib/blood-bank";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +76,25 @@ export async function POST(req: Request) {
     if (donorPhone && !BD_PHONE.test(donorPhone))
       return NextResponse.json({ error: "Invalid donor phone number" }, { status: 400 });
 
+    let donorNote: string | undefined;
+    let donorMatch: { id: string } | null = null;
+    if (donorPhone) {
+      const last10 = donorPhone.replace(/\D/g, "").slice(-10);
+      const donor = await prisma.bloodDonor.findFirst({
+        where: { user: { phone: { endsWith: last10 } } },
+        select: { id: true, bloodGroup: true, gender: true, lastDonationDate: true },
+      });
+      if (donor) {
+        if (donor.bloodGroup !== bloodGroup)
+          donorNote = "Registered donor's blood group differs from this bag. Donor profile was not updated.";
+        else if (!isEligible(donor.lastDonationDate, donor.gender))
+          donorNote = "This donor donated recently, so their profile was not updated. Please verify before using this bag.";
+        else if (+collectedAt < Date.now() - 3 * DAY)
+          donorNote = "Collection date is older than 3 days, so the donor profile was not updated.";
+        else donorMatch = { id: donor.id };
+      }
+    }
+
     const bag = await prisma.bloodBag.create({
       data: {
         bloodBankId: bankId, bagNumber, bloodGroup, component, volumeMl,
@@ -85,7 +104,19 @@ export async function POST(req: Request) {
       select: { id: true, bagNumber: true, expiresAt: true },
     });
     await logAction(bankId, userId, "BAG_ADDED", `${bagNumber} ${bloodGroup} ${component}`);
-    return NextResponse.json({ success: true, bag }, { status: 201 });
+    if (donorMatch) {
+      try {
+        await prisma.bloodDonor.update({
+          where: { id: donorMatch.id },
+          data: { lastDonationDate: collectedAt, totalDonations: { increment: 1 } },
+        });
+      } catch (e) {
+        console.error("[BLOOD_BAG_DONOR_CREDIT]", e);
+        donorNote = "Bag saved, but the donor profile could not be updated.";
+        donorMatch = null;
+      }
+    }
+    return NextResponse.json({ success: true, bag, donorUpdated: !!donorMatch, donorNote }, { status: 201 });
   } catch (e: any) {
     if (e?.code === "P2002") return NextResponse.json({ error: "This bag number already exists" }, { status: 409 });
     console.error("[BLOOD_BAGS_POST]", e);

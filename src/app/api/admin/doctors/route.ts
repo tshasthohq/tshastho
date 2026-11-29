@@ -36,6 +36,7 @@ export async function GET(req: Request) {
         district: true, chamberAddress: true, bookingPhone: true, claimStatus: true,
         verificationStatus: true, source: true, userId: true, createdAt: true,
         user: { select: { id: true, name: true, email: true, phone: true, status: true } },
+        claims: { orderBy: { createdAt: 'desc' }, take: 3, select: { id: true, status: true, reason: true, createdAt: true, user: { select: { name: true, email: true } } } },
       },
     }),
     prisma.doctor.count({ where }),

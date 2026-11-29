@@ -56,7 +56,7 @@ export async function proxy(request: NextRequest) {
   const isPublicApi = publicApiRoutes.some(route => request.nextUrl.pathname.startsWith(route));
 
   // Protected page routes
-  const protectedRoutes = ['/dashboard', '/profile', '/admin', '/doctor', '/pharmacy', '/hospital', '/international', '/blood-bank/dashboard', '/blood-bank/prices', '/blood-bank/reports', '/blood-bank/memo'];
+  const protectedRoutes = ['/dashboard', '/profile', '/admin', '/doctor', '/pharmacy', '/diagnostic', '/staff', '/wallet', '/hospital', '/international', '/blood-bank/dashboard', '/blood-bank/prices', '/blood-bank/reports', '/blood-bank/memo', '/blood-bank/requests'];
   const isProtectedPage = [...protectedRoutes, '/doctors/book'].some(
     route => request.nextUrl.pathname === route || request.nextUrl.pathname.startsWith(route + '/')
   );

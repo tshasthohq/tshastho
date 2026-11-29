@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/context/BranchContext";
 import DashboardCharts from "@/components/pharmacy/DashboardCharts";
 import PharmacyNav from "@/components/pharmacy/PharmacyNav";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const DASH_CSS = `
 @keyframes dash-up { from { opacity: 0; transform: translateY(16px) scale(0.985); } to { opacity: 1; transform: none; } }
@@ -74,6 +75,7 @@ function AnimatedNumber({ value, decimals = 0 }: { value: number; decimals?: num
 }
 
 export default function PharmacyDashboard() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const router = useRouter();
@@ -188,7 +190,7 @@ export default function PharmacyDashboard() {
     </div>
   );
   
-  if (!pharmacy) return <div className="p-6 text-center text-red-500 font-bold">Pharmacy profile not found.</div>;
+  if (!pharmacy) return <div className="p-6 text-center text-red-500 font-bold">{tr("px.246b9c8b", "Pharmacy profile not found.")}</div>;
 
   
   const currentProfit = (profileView === "custom" && stats.custom) ? stats.custom : (stats[profileView as keyof typeof stats] || stats.today);
@@ -222,7 +224,7 @@ export default function PharmacyDashboard() {
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/10 backdrop-blur-md mb-3">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <p className="text-slate-300 text-[11px] font-semibold tracking-widest uppercase">{greeting}</p>
+                <p className="text-slate-300 text-[11px] font-semibold tracking-widest uppercase">{tr("pd.g." + greeting.replace(/\s/g, ""), greeting)}</p>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 mb-2">
                 {pharmacy.shopName}
@@ -233,7 +235,7 @@ export default function PharmacyDashboard() {
             </div>
             <div className="w-16 h-16 bg-white/10 backdrop-blur-xl rounded-2xl border border-white/20 flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] overflow-hidden">
               {pharmacy?.logo ? (
-                <img src={pharmacy.logo} alt="Logo" className="w-full h-full object-cover" />
+                <img src={pharmacy.logo} alt={tr("px.83fce832", "Logo")} className="w-full h-full object-cover" />
               ) : (
                 <Pill size={32} className="text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
               )}
@@ -250,8 +252,8 @@ export default function PharmacyDashboard() {
                   <Bell size={18} className="text-amber-500" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-800 text-sm">You have {stats.pendingOrders} new order(s)!</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Tap to view and process immediately</p>
+                  <p className="font-bold text-slate-800 text-sm">{tr("px.799c9f2a", "You have")}{" "}{stats.pendingOrders}{" "}{tr("px.82f397be", "new order(s)!")}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">{tr("px.2cc284c1", "Tap to view and process immediately")}</p>
                 </div>
               </div>
               <ChevronRight size={18} className="text-amber-400 group-hover:translate-x-1 transition-transform" />
@@ -265,8 +267,8 @@ export default function PharmacyDashboard() {
                   <AlertTriangle size={18} className="text-rose-600" />
                 </div>
                 <div>
-                  <p className="font-bold text-rose-900 text-sm">⚠️ {stats.expired} Medicine(s) EXPIRED!</p>
-                  <p className="text-[11px] text-rose-700/80 mt-0.5">Remove from stock immediately</p>
+                  <p className="font-bold text-rose-900 text-sm">⚠️ {stats.expired}{" "}{tr("px.eb3e4022", "Medicine(s) EXPIRED!")}</p>
+                  <p className="text-[11px] text-rose-700/80 mt-0.5">{tr("px.b8964cad", "Remove from stock immediately")}</p>
                 </div>
               </div>
               <ChevronRight size={18} className="text-rose-400 group-hover:translate-x-1 transition-transform" />
@@ -282,7 +284,7 @@ export default function PharmacyDashboard() {
 
         <h2 className="font-bold text-slate-800 flex items-center gap-2 text-lg">
               <div className="p-2 bg-emerald-50 rounded-xl"><TrendingUp size={18} className="text-emerald-600" /></div>
-              Financial Overview
+              {tr("px.bd34d088", "Financial Overview")}
             </h2>
             
             {/* Segmented Control Tabs */}
@@ -297,7 +299,7 @@ export default function PharmacyDashboard() {
                       : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
                   }`}
                 >
-                  {tab.label}
+                  {tr("pd.t." + tab.key, tab.label)}
                 </button>
               ))}
             </div>
@@ -313,7 +315,7 @@ export default function PharmacyDashboard() {
               onClick={() => { setAppliedStart(customStart); setAppliedEnd(customEnd); }}
               className="w-full sm:w-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg transition-colors whitespace-nowrap shadow-sm"
             >
-              Apply
+              {tr("px.cfea419c", "Apply")}
             </button>
           </div>
         )}
@@ -322,23 +324,23 @@ export default function PharmacyDashboard() {
             <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 p-5 shadow-lg shadow-emerald-500/20 text-white group">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-2xl -mr-10 -mt-10 transition-transform group-hover:scale-150"></div>
               <div className="relative z-10">
-                <p className="text-emerald-50 text-xs font-semibold mb-1 uppercase tracking-wider">Net Profit</p>
+                <p className="text-emerald-50 text-xs font-semibold mb-1 uppercase tracking-wider">{tr("px.8bebc63c", "Net Profit")}</p>
                 <div className="flex items-end gap-2">
                   <h3 className="text-3xl font-black">৳<AnimatedNumber value={currentProfit.netProfit || 0} decimals={2} /></h3>
                   <span className="flex items-center text-[11px] font-bold bg-white/20 px-1.5 py-0.5 rounded text-white mb-1">
-                    <ArrowUpRight size={10} className="mr-0.5"/> Live
+                    <ArrowUpRight size={10} className="mr-0.5"/>{" "}{tr("px.65c821a5", "Live")}
                   </span>
                 </div>
               </div>
             </div>
             
             <div className="bg-slate-50/80 rounded-2xl p-5 border border-slate-100 flex flex-col justify-center hover:bg-slate-50 transition-colors">
-              <p className="text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1">Total Revenue</p>
+              <p className="text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1">{tr("px.f3a8370f", "Total Revenue")}</p>
               <h3 className="text-2xl font-bold text-slate-800">৳<AnimatedNumber value={currentProfit.revenue || 0} decimals={2} /></h3>
             </div>
 
             <div className="bg-slate-50/80 rounded-2xl p-5 border border-slate-100 flex flex-col justify-center hover:bg-slate-50 transition-colors">
-              <p className="text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1">Total Orders</p>
+              <p className="text-slate-500 text-[11px] font-bold uppercase tracking-wider mb-1">{tr("px.408fa7b3", "Total Orders")}</p>
               <h3 className="text-2xl font-bold text-slate-800"><AnimatedNumber value={currentProfit.orderCount || 0} /></h3>
             </div>
           </div>
@@ -351,7 +353,7 @@ export default function PharmacyDashboard() {
               <Package size={18} className="text-blue-600" />
             </div>
             <div>
-              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Medicines</p>
+              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">{tr("px.3e833b80", "Medicines")}</p>
               <p className="font-black text-slate-800 text-xl"><AnimatedNumber value={stats.medicineCount || 0} /></p>
             </div>
           </div>
@@ -361,7 +363,7 @@ export default function PharmacyDashboard() {
               <ShoppingCart size={18} className="text-orange-600" />
             </div>
             <div>
-              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Orders</p>
+              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">{tr("px.cded0933", "Orders")}</p>
               <p className="font-black text-slate-800 text-xl"><AnimatedNumber value={currentProfit?.orderCount || 0} /></p>
             </div>
           </div>
@@ -371,7 +373,7 @@ export default function PharmacyDashboard() {
               <Users size={18} className="text-purple-600" />
             </div>
             <div>
-              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Customers</p>
+              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">{tr("px.035eae60", "Customers")}</p>
               <p className="font-black text-slate-800 text-xl"><AnimatedNumber value={currentProfit?.customerCount || 0} /></p>
             </div>
           </div>
@@ -381,7 +383,7 @@ export default function PharmacyDashboard() {
               <Clock size={18} className="text-amber-600" />
             </div>
             <div>
-              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Pending</p>
+              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">{tr("px.96f608c1", "Pending")}</p>
               <p className="font-black text-slate-800 text-xl">{stats.pendingOrders || 0}</p>
             </div>
           </div>
@@ -426,17 +428,17 @@ export default function PharmacyDashboard() {
             <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
             </div>
-            <h3 className="font-bold text-slate-800 text-sm">Inventory Value</h3>
+            <h3 className="font-bold text-slate-800 text-sm">{tr("px.d96f52b8", "Inventory Value")}</h3>
           </div>
           
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Selling Value</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">{tr("px.67215122", "Selling Value")}</p>
               <p className="text-xl font-black text-indigo-600">৳{(stats.stockValue || 0).toLocaleString()}</p>
               <p className="text-[11px] text-slate-500 mt-1">মোট বিক্রয় মূল্য</p>
             </div>
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Cost Value</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">{tr("px.cfe1009b", "Cost Value")}</p>
               <p className="text-xl font-black text-slate-800">৳{(stats.stockCost || 0).toLocaleString()}</p>
               <p className="text-[11px] text-slate-500 mt-1">মোট ক্রয় মূল্য</p>
             </div>
@@ -453,58 +455,58 @@ export default function PharmacyDashboard() {
           <div className="p-1.5 bg-amber-50 text-amber-600 rounded-lg">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"></path></svg>
           </div>
-          <h3 className="font-bold text-slate-800 text-sm">Stock Movement</h3>
+          <h3 className="font-bold text-slate-800 text-sm">{tr("px.9be04397", "Stock Movement")}</h3>
         </div>
         
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
             <div className="flex items-center gap-1.5 mb-1">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>
-              <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Stock In</p>
+              <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">{tr("px.ec230f3d", "Stock In")}</p>
             </div>
-            <p className="text-xl font-black text-emerald-700">{stockMovement.in} <span className="text-xs font-semibold text-emerald-600">pcs</span></p>
-            <p className="text-[11px] text-emerald-600/70 mt-1">Purchases, Returns, Adjustments</p>
+            <p className="text-xl font-black text-emerald-700">{stockMovement.in} <span className="text-xs font-semibold text-emerald-600">{tr("pd.pcs", "pcs")}</span></p>
+            <p className="text-[11px] text-emerald-600/70 mt-1">{tr("px.dcd05290", "Purchases, Returns, Adjustments")}</p>
           </div>
           <div className="bg-red-50 p-4 rounded-2xl border border-red-100">
             <div className="flex items-center gap-1.5 mb-1">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-600"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
-              <p className="text-[11px] font-bold text-red-700 uppercase tracking-wider">Stock Out</p>
+              <p className="text-[11px] font-bold text-red-700 uppercase tracking-wider">{tr("px.0fb56d56", "Stock Out")}</p>
             </div>
-            <p className="text-xl font-black text-red-700">{stockMovement.out} <span className="text-xs font-semibold text-red-600">pcs</span></p>
-            <p className="text-[11px] text-red-600/70 mt-1">Sales, Damage, Adjustments</p>
+            <p className="text-xl font-black text-red-700">{stockMovement.out} <span className="text-xs font-semibold text-red-600">{tr("pd.pcs", "pcs")}</span></p>
+            <p className="text-[11px] text-red-600/70 mt-1">{tr("px.ecc5c101", "Sales, Damage, Adjustments")}</p>
           </div>
         </div>
       </div>
 
 
-      <h2 className="text-lg font-bold text-slate-800 mt-4 mb-3 px-1">Quick Actions</h2>
+      <h2 className="text-lg font-bold text-slate-800 mt-4 mb-3 px-1">{tr("px.c40810f5", "Quick Actions")}</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Link href="/pharmacy/rx-requests" className="group bg-white p-5 rounded-[1.5rem] shadow-sm border border-slate-200 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300 flex flex-col items-start relative overflow-hidden">
             <div className="absolute top-0 right-0 w-20 h-20 bg-blue-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-125 duration-500"></div>
             <div className="p-2 bg-blue-50 rounded-xl mb-3 relative z-10 group-hover:bg-blue-100 transition-colors"><Pill size={22} className="text-blue-600" /></div>
-            <h3 className="font-bold text-slate-800 text-sm relative z-10">Rx Requests</h3>
-            <p className="text-[11px] text-slate-500 mt-1 relative z-10">Incoming prescriptions</p>
+            <h3 className="font-bold text-slate-800 text-sm relative z-10">{tr("px.8453cf58", "Rx Requests")}</h3>
+            <p className="text-[11px] text-slate-500 mt-1 relative z-10">{tr("px.46c0093d", "Incoming prescriptions")}</p>
           </Link>
           
           <Link href="/pharmacy/pos" className="group bg-white p-5 rounded-[1.5rem] shadow-sm border border-slate-200 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-300 flex flex-col items-start relative overflow-hidden">
              <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-125 duration-500"></div>
             <div className="p-2 bg-emerald-50 rounded-xl mb-3 relative z-10 group-hover:bg-emerald-100 transition-colors"><ShoppingCart size={22} className="text-emerald-600" /></div>
-            <h3 className="font-bold text-slate-800 text-sm relative z-10">POS Terminal</h3>
-            <p className="text-[11px] text-slate-500 mt-1 relative z-10">Create a new sale</p>
+            <h3 className="font-bold text-slate-800 text-sm relative z-10">{tr("px.2b0e13ee", "POS Terminal")}</h3>
+            <p className="text-[11px] text-slate-500 mt-1 relative z-10">{tr("px.1f042a57", "Create a new sale")}</p>
           </Link>
 
           <Link href="/pharmacy/inventory" className="group bg-white p-5 rounded-[1.5rem] shadow-sm border border-slate-200 hover:border-orange-300 hover:shadow-xl hover:shadow-orange-500/10 transition-all duration-300 flex flex-col items-start relative overflow-hidden">
              <div className="absolute top-0 right-0 w-20 h-20 bg-orange-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-125 duration-500"></div>
             <div className="p-2 bg-orange-50 rounded-xl mb-3 relative z-10 group-hover:bg-orange-100 transition-colors"><Package size={22} className="text-orange-600" /></div>
-            <h3 className="font-bold text-slate-800 text-sm relative z-10">Inventory</h3>
-            <p className="text-[11px] text-slate-500 mt-1 relative z-10">Manage stock & expiry</p>
+            <h3 className="font-bold text-slate-800 text-sm relative z-10">{tr("px.300d29fd", "Inventory")}</h3>
+            <p className="text-[11px] text-slate-500 mt-1 relative z-10">{tr("px.b097d151", "Manage stock & expiry")}</p>
           </Link>
 
           <Link href="/pharmacy/orders" className="group bg-white p-5 rounded-[1.5rem] shadow-sm border border-slate-200 hover:border-purple-300 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 flex flex-col items-start relative overflow-hidden">
              <div className="absolute top-0 right-0 w-20 h-20 bg-purple-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-125 duration-500"></div>
             <div className="p-2 bg-purple-50 rounded-xl mb-3 relative z-10 group-hover:bg-purple-100 transition-colors"><ClipboardList size={22} className="text-purple-600" /></div>
-            <h3 className="font-bold text-slate-800 text-sm relative z-10">Orders List</h3>
-            <p className="text-[11px] text-slate-500 mt-1 relative z-10">View all sales</p>
+            <h3 className="font-bold text-slate-800 text-sm relative z-10">{tr("px.07f8d06e", "Orders List")}</h3>
+            <p className="text-[11px] text-slate-500 mt-1 relative z-10">{tr("px.8b2e973e", "View all sales")}</p>
           </Link>
         </div>
 

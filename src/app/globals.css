@@ -75,3 +75,9 @@ html[lang="ar"] body, html[lang="ur"] body { font-family: var(--font-ar), var(--
 @media (prefers-reduced-motion: reduce) {
   .rv { opacity: 1; transform: none; transition: none; }
 }
+
+/* mobile-polish */
+@media (max-width: 767px) {
+  .md\:hidden .overflow-x-auto { scrollbar-width: none; }
+  .md\:hidden .overflow-x-auto::-webkit-scrollbar { display: none; }
+}

@@ -10,7 +10,7 @@ const schema = z.object({
 });
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const c = await diagCtx();
+  const c = await diagCtx(false, "payments.take");
   if (c.error) return c.error;
   const { id } = await params;
   const parsed = schema.safeParse(await req.json().catch(() => ({})));

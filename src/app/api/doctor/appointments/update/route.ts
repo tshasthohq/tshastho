@@ -58,7 +58,7 @@ export async function POST(req: Request) {
       message = `Dr. ${appointment.doctor.user?.name ?? "Doctor"} rescheduled your appointment to ${newDate} at ${newTime}.`;
     }
 
-    await prisma.notification.create({
+    if (appointment.patientId) await prisma.notification.create({
       data: {
         userId: appointment.patientId,
         title,

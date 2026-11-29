@@ -21,7 +21,7 @@ export async function GET(req: Request) {
         where,
         select: {
           id: true, bloodGroup: true, units: true, hospital: true, district: true,
-          urgency: true, status: true, contactPhone: true, note: true, createdAt: true,
+          urgency: true, status: true, contactPhone: true, note: true, createdAt: true, requesterId: true,
           requester: { select: { name: true, phone: true } },
           _count: { select: { responses: true } },
         },
@@ -31,7 +31,20 @@ export async function GET(req: Request) {
       }),
       prisma.bloodRequest.count({ where }),
     ]);
-    return NextResponse.json({ requests, total, pages: Math.ceil(total / PAGE) });
+    const since = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+    const grouped = await prisma.bloodRequest.groupBy({
+      by: ["requesterId"],
+      where: { requesterId: { in: Array.from(new Set(requests.map((r) => r.requesterId))) }, createdAt: { gt: since } },
+      _count: { _all: true },
+    });
+    const recent = new Map(grouped.map((g) => [g.requesterId, g._count._all]));
+    const last10 = (v?: string | null) => (v || "").replace(/\D/g, "").slice(-10);
+    const out = requests.map((r) => ({
+      ...r,
+      requesterRecent: recent.get(r.requesterId) ?? 0,
+      phoneMismatch: !!r.requester?.phone && last10(r.requester.phone) !== last10(r.contactPhone),
+    }));
+    return NextResponse.json({ requests: out, total, pages: Math.ceil(total / PAGE) });
   } catch (e) {
     console.error("[ADMIN_BLOOD_REQ_GET]", e);
     return NextResponse.json({ error: "Failed to load requests" }, { status: 500 });

@@ -1,3 +1,4 @@
+import { dhakaToday } from '@/lib/tz';
 // Cash Drawer service — Item 22
 
 import { prisma } from '@/lib/prisma';
@@ -71,8 +72,7 @@ export async function listCashDrawerLogs(params: {
 }
 
 export async function getDrawerStats(pharmacyId: string) {
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const todayStart = dhakaToday().start;
 
   const [todayCount, todayAmount, openShifts] = await Promise.all([
     prisma.cashDrawerLog.count({

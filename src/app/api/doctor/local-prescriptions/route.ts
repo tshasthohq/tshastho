@@ -119,7 +119,15 @@ export async function POST(req: Request) {
     });
 
     // Auto-create walk-in earning if fee > 0
-    if (data.fee > 0) {
+    let paidAtReception: any = null;
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      paidAtReception = await prisma.appointment.findFirst({
+        where: { doctorId: doctor.id, localPatientId: data.localPatientId, date: today, paymentStatus: 'PAID', feeCollected: { not: null }, status: { notIn: ['CANCELLED', 'NO_SHOW'] as any } },
+        select: { id: true, serialNo: true, feeCollected: true },
+      });
+    } catch {}
+    if (data.fee > 0 && !paidAtReception) {
       await prisma.walkInEarning.create({
         data: {
           doctorId: doctor.id,
@@ -134,7 +142,7 @@ export async function POST(req: Request) {
       });
     }
 
-    return NextResponse.json({ success: true, prescription }, { status: 201 });
+    return NextResponse.json({ success: true, prescription, paidAtReception: paidAtReception ? { serialNo: paidAtReception.serialNo, amount: Number(paidAtReception.feeCollected) } : null }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return errorResponse(ErrorCodes.VALIDATION_ERROR, error.issues[0].message, 400);

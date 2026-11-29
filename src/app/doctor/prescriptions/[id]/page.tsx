@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Printer, Calendar, MapPin, Phone, User } from "lucide-react";
 import Image from "next/image";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function DoctorPrescriptionViewPage() {
+  const { t: tr } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const [data, setData] = useState<any>(null);
@@ -29,8 +31,8 @@ export default function DoctorPrescriptionViewPage() {
     fetchPrescription();
   }, [params.id]);
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
-  if (!data?.prescription) return <div className="p-6 text-center text-slate-500">Not found</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
+  if (!data?.prescription) return <div className="p-6 text-center text-slate-500">{tr("px.475c8486", "Not found")}</div>;
 
   const p = data.prescription;
   const doc = p.doctor;
@@ -80,10 +82,10 @@ export default function DoctorPrescriptionViewPage() {
             <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-lg">
               <ArrowLeft size={20} />
             </button>
-            <h1 className="font-bold text-slate-800">Prescription</h1>
+            <h1 className="font-bold text-slate-800">{tr("px.c0b3a992", "Prescription")}</h1>
           </div>
           <button onClick={() => window.print()} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-700 transition">
-            <Printer size={16} /> Print / PDF
+            <Printer size={16} />{" "}{tr("px.42fc8dc5", "Print / PDF")}
           </button>
         </div>
       </div>
@@ -99,8 +101,8 @@ export default function DoctorPrescriptionViewPage() {
               <td>
                 <div className="pb-4 mb-4 border-b-2 border-blue-600 flex justify-between items-start">
                   <div className="w-1/2">
-                    <Image src="/logo.png" alt="Logo" width={140} height={40} className="mb-1 object-contain" />
-                    <div className="text-[10px] text-slate-500">Connected Healthcare. Trusted Care.</div>
+                    <Image src="/logo.png" alt={tr("px.83fce832", "Logo")} width={140} height={40} className="mb-1 object-contain" />
+                    <div className="text-[10px] text-slate-500">{tr("px.2b5795b0", "Connected Healthcare. Trusted Care.")}</div>
                   </div>
                   <div className="text-right w-1/2">
                     <div className="font-bold text-slate-800 text-lg">{doc.name}</div>
@@ -110,7 +112,7 @@ export default function DoctorPrescriptionViewPage() {
                       </div>
                     )}
                     {doc.specialty && <div className="text-xs text-blue-600 font-semibold">{doc.specialty}</div>}
-                    {doc.licenseNumber && <div className="text-[10px] text-slate-600 mt-0.5 font-medium">BMDC Reg: {doc.licenseNumber}</div>}
+                    {doc.licenseNumber && <div className="text-[10px] text-slate-600 mt-0.5 font-medium">{tr("px.47445c93", "BMDC Reg:")}{" "}{doc.licenseNumber}</div>}
                     <div className="mt-1 text-[10px] text-slate-600 flex flex-col items-end">
                       {doc.chamberAddress && <div className="flex items-center gap-1"><MapPin size={10} /> {doc.chamberAddress}</div>}
                       {doc.bookingPhone && <div className="flex items-center gap-1"><Phone size={10} /> {doc.bookingPhone}</div>}
@@ -129,7 +131,7 @@ export default function DoctorPrescriptionViewPage() {
                   
                   {/* Watermark */}
                   <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.03] print:opacity-[0.05] z-0">
-                    <Image src="/logo.png" alt="Watermark" width={600} height={200} className="-rotate-45 select-none object-contain grayscale" />
+                    <Image src="/logo.png" alt={tr("px.d67f8b55", "Watermark")} width={600} height={200} className="-rotate-45 select-none object-contain grayscale" />
                   </div>
 
                   <div className="relative z-10">
@@ -137,8 +139,8 @@ export default function DoctorPrescriptionViewPage() {
                     {/* SCREEN ONLY HEADER (Hidden on Print) */}
                     <div className="print:hidden border-b-2 border-blue-600 pb-6 mb-6 flex justify-between items-start">
                       <div className="w-1/2">
-                        <Image src="/logo.png" alt="Logo" width={180} height={50} className="mb-2 object-contain" priority />
-                        <div className="text-xs text-slate-500 font-medium">Connected Healthcare. Trusted Care.</div>
+                        <Image src="/logo.png" alt={tr("px.83fce832", "Logo")} width={180} height={50} className="mb-2 object-contain" priority />
+                        <div className="text-xs text-slate-500 font-medium">{tr("px.2b5795b0", "Connected Healthcare. Trusted Care.")}</div>
                       </div>
                       <div className="text-right w-1/2">
                         <div className="font-bold text-slate-800 text-xl">{doc.name}</div>
@@ -148,7 +150,7 @@ export default function DoctorPrescriptionViewPage() {
                           </div>
                         )}
                         {doc.specialty && <div className="text-sm text-blue-600 font-semibold">{doc.specialty}</div>}
-                        {doc.licenseNumber && <div className="text-xs text-slate-600 mt-1 font-medium">BMDC Reg: {doc.licenseNumber}</div>}
+                        {doc.licenseNumber && <div className="text-xs text-slate-600 mt-1 font-medium">{tr("px.47445c93", "BMDC Reg:")}{" "}{doc.licenseNumber}</div>}
                         <div className="mt-2 text-xs text-slate-600 flex flex-col items-end gap-1">
                           {doc.chamberAddress && <div className="flex items-center gap-1"><MapPin size={12} /> {doc.chamberAddress}</div>}
                           {doc.bookingPhone && <div className="flex items-center gap-1"><Phone size={12} /> {doc.bookingPhone}</div>}
@@ -159,25 +161,25 @@ export default function DoctorPrescriptionViewPage() {
                     {/* Patient Info Bar */}
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-8 flex flex-wrap gap-x-10 gap-y-4 items-center avoid-break">
                       <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Patient Name</div>
+                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("px.ce790932", "Patient Name")}</div>
                         <div className="font-bold text-slate-800">{p.patient?.name || "N/A"}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Patient ID / Phone</div>
+                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("px.80c14864", "Patient ID / Phone")}</div>
                         <div className="font-medium text-slate-700 text-xs mt-0.5">{p.patient?.phone || p.patient?.id?.slice(0, 8)}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Age / Gender</div>
+                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("px.ce5ab38c", "Age / Gender")}</div>
                         <div className="font-medium text-slate-700 uppercase">{finalAgeGender}</div>
                       </div>
                       {p.patient?.patientProfile?.bloodGroup && (
                         <div>
-                          <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Blood Group</div>
+                          <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("px.aef94a22", "Blood Group")}</div>
                           <div className="font-medium text-red-600">{p.patient.patientProfile.bloodGroup}</div>
                         </div>
                       )}
                       <div className="ml-auto text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Date</div>
+                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("px.eb9a4bc1", "Date")}</div>
                         <div className="font-medium text-slate-700">{new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
                       </div>
                     </div>
@@ -187,13 +189,13 @@ export default function DoctorPrescriptionViewPage() {
                       <div className="space-y-4">
                         {p.chiefComplaint && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Chief Complaint</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("px.a0bc2969", "Chief Complaint")}</div>
                             <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.chiefComplaint}</p>
                           </div>
                         )}
                         {p.examination && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Examination</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("px.c26c7288", "Examination")}</div>
                             <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.examination}</p>
                           </div>
                         )}
@@ -201,13 +203,13 @@ export default function DoctorPrescriptionViewPage() {
                       <div className="space-y-4">
                         {p.diagnosis && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Diagnosis</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("px.3be0c08a", "Diagnosis")}</div>
                             <p className="text-sm font-semibold text-slate-800 whitespace-pre-wrap">{p.diagnosis}</p>
                           </div>
                         )}
                         {p.investigations && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Investigations</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("px.dc715e36", "Investigations")}</div>
                             <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.investigations}</p>
                           </div>
                         )}
@@ -223,10 +225,10 @@ export default function DoctorPrescriptionViewPage() {
                         <thead className="bg-slate-100 text-slate-600 text-xs uppercase font-bold border-b border-slate-200">
                           <tr>
                             <th className="px-4 py-3 w-10 text-center">#</th>
-                            <th className="px-4 py-3">Medicine & Strength</th>
-                            <th className="px-4 py-3">Dosage</th>
-                            <th className="px-4 py-3">Frequency</th>
-                            <th className="px-4 py-3">Duration / Qty</th>
+                            <th className="px-4 py-3">{tr("px.30d7ecd3", "Medicine & Strength")}</th>
+                            <th className="px-4 py-3">{tr("px.fbd71ca4", "Dosage")}</th>
+                            <th className="px-4 py-3">{tr("px.89836a87", "Frequency")}</th>
+                            <th className="px-4 py-3">{tr("px.07065388", "Duration / Qty")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -245,7 +247,7 @@ export default function DoctorPrescriptionViewPage() {
                               <td className="px-4 py-3 text-slate-700">{item.frequency || "-"}</td>
                               <td className="px-4 py-3 text-slate-700">
                                 <div>{item.duration || "-"}</div>
-                                {item.quantity && <div className="text-xs text-slate-500 font-medium">Qty: {item.quantity}</div>}
+                                {item.quantity && <div className="text-xs text-slate-500 font-medium">{tr("px.324ae9ca", "Qty:")}{" "}{item.quantity}</div>}
                               </td>
                             </tr>
                           ))}
@@ -257,14 +259,14 @@ export default function DoctorPrescriptionViewPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12 avoid-break">
                       {p.advice && (
                         <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-4">
-                          <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Advice</div>
+                          <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("px.8295b736", "Advice")}</div>
                           <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.advice}</p>
                         </div>
                       )}
                       {p.followUpDate && (
                         <div className="bg-amber-50/50 border border-amber-100 rounded-lg p-4">
                           <div className="text-xs font-bold text-amber-800 uppercase tracking-widest mb-1 flex items-center gap-1">
-                            <Calendar size={12} /> Follow-up Date
+                            <Calendar size={12} />{" "}{tr("px.71c88cfc", "Follow-up Date")}
                           </div>
                           <p className="text-sm font-semibold text-slate-800">{new Date(p.followUpDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
                           {p.followUpNotes && <p className="text-xs text-slate-600 mt-1 whitespace-pre-wrap">{p.followUpNotes}</p>}
@@ -276,26 +278,26 @@ export default function DoctorPrescriptionViewPage() {
                     <div className="flex justify-between items-end border-t border-slate-200 pt-8 mt-12 avoid-break">
                       <div className="flex items-end gap-6">
                         <div className="text-center">
-                          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=https://tshastho.com/verify/rx/${p.prescriptionNo}`} alt="Verify QR" className="w-16 h-16 opacity-80" />
-                          <div className="text-[9px] text-slate-400 mt-1 uppercase tracking-wider">Scan to Verify</div>
+                          <img src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=https://tshastho.com/verify/rx/${p.prescriptionNo}`} alt={tr("px.218010cc", "Verify QR")} className="w-16 h-16 opacity-80" />
+                          <div className="text-[9px] text-slate-400 mt-1 uppercase tracking-wider">{tr("px.71ea7d28", "Scan to Verify")}</div>
                         </div>
                         <div className="text-xs text-slate-400 space-y-1 mb-2">
-                          <p>Prescription No: <span className="font-mono text-slate-600 font-semibold">{p.prescriptionNo}</span></p>
-                          <p>Generated on: {new Date(p.createdAt).toLocaleString('en-GB')}</p>
-                          <p className="text-[10px] mt-2 text-slate-400">This is a digitally generated prescription.</p>
+                          <p>{tr("px.fc4db15b", "Prescription No:")}{" "}<span className="font-mono text-slate-600 font-semibold">{p.prescriptionNo}</span></p>
+                          <p>{tr("px.c181d1ed", "Generated on:")}{" "}{new Date(p.createdAt).toLocaleString('en-GB')}</p>
+                          <p className="text-[10px] mt-2 text-slate-400">{tr("px.6661158c", "This is a digitally generated prescription.")}</p>
                         </div>
                       </div>
                       <div className="text-center w-48">
                         {doc.signatureUrl ? (
                           <div className="h-16 flex items-end justify-center mb-1">
-                            <img src={doc.signatureUrl} alt="Signature" className="max-h-full object-contain" />
+                            <img src={doc.signatureUrl} alt={tr("px.2f32be1d", "Signature")} className="max-h-full object-contain" />
                           </div>
                         ) : (
                           <div className="h-16 w-full mb-1"></div>
                         )}
                         <div className="border-t border-slate-400 w-full mb-1"></div>
                         <div className="text-xs font-bold text-slate-800 tracking-wider">{doc.name}</div>
-                        <div className="text-[10px] text-slate-500">Doctor's Signature</div>
+                        <div className="text-[10px] text-slate-500">{tr("px.f9cdcbbf", "Doctor's Signature")}</div>
                       </div>
                     </div>
 

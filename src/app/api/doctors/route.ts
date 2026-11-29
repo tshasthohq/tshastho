@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   const sort = url.searchParams.get('sort') || 'rating';
   const limit = Math.min(Number(url.searchParams.get('limit') || 50), 100);
   const lite = url.searchParams.get('lite') === '1';
+  const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
 
   const mode = url.searchParams.get('mode') || 'all';
   const registeredCond = { user: { isActive: true, role: 'DOCTOR' } };
@@ -47,9 +48,11 @@ export async function GET(req: Request) {
     sort === 'experience' ? { experience: 'desc' } :
     { averageRating: 'desc' };
 
+  const total = await prisma.doctor.count({ where });
   const doctors = await prisma.doctor.findMany({
     where,
-    orderBy,
+    orderBy: [orderBy, { id: 'asc' }],
+    skip: (page - 1) * limit,
     take: limit,
     include: {
       user: { select: { id: true, name: true, avatarUrl: true } },
@@ -67,5 +70,5 @@ export async function GET(req: Request) {
     if (!isClaimed) { delete base.bookingPhone; delete base.userId; }
     return base;
   });
-  return NextResponse.json({ success: true, doctors: out, count: out.length }, { headers: PUBLIC_CACHE });
+  return NextResponse.json({ success: true, doctors: out, count: out.length, total, page, pages: Math.ceil(total / limit) }, { headers: PUBLIC_CACHE });
 }

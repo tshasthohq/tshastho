@@ -6,8 +6,10 @@ import Link from "next/link";
 import SelfieCapture from "@/components/staff/SelfieCapture";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function StaffPage() {
+  const { t: tr } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const { unread } = useNotifications();
 
@@ -140,7 +142,7 @@ export default function StaffPage() {
     // Upload selfie
     const selfieUrl = await uploadSelfie(selfie);
     if (!selfieUrl) {
-      setMessage("❌ Selfie upload failed. Try again.");
+      setMessage(tr("px.d83ff0b6", "❌ Selfie upload failed. Try again."));
       setActionLoading(false);
       return;
     }
@@ -158,10 +160,10 @@ export default function StaffPage() {
 
     const data = await res.json();
     if (res.ok) {
-      setMessage("✅ Checked in successfully!");
+      setMessage(tr("px.255e5864", "✅ Checked in successfully!"));
       loadAttendance();
     } else {
-      setMessage(data.message || "Check-in failed");
+      setMessage(data.message || tr("px.cd6a6294", "Check-in failed"));
     }
     setActionLoading(false);
     setTimeout(() => setMessage(""), 3000);
@@ -177,7 +179,7 @@ export default function StaffPage() {
 
     const selfieUrl = await uploadSelfie(selfie);
     if (!selfieUrl) {
-      setMessage("❌ Selfie upload failed. Try again.");
+      setMessage(tr("px.d83ff0b6", "❌ Selfie upload failed. Try again."));
       setActionLoading(false);
       return;
     }
@@ -195,10 +197,10 @@ export default function StaffPage() {
 
     const data = await res.json();
     if (res.ok) {
-      setMessage("✅ Checked out! Total: " + data.totalHours + " hours");
+      setMessage(tr("px.86aa8213", "✅ Checked out! Total:") + " " + data.totalHours + " " + tr("px.5aedee09", "hours"));
       loadAttendance();
     } else {
-      setMessage(data.message || "Check-out failed");
+      setMessage(data.message || tr("px.2a234f5f", "Check-out failed"));
     }
     setActionLoading(false);
     setTimeout(() => setMessage(""), 4000);
@@ -223,15 +225,15 @@ export default function StaffPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 pb-10">
       <header className="h-16 bg-white/10 backdrop-blur border-b border-white/10 flex items-center justify-between px-6 sticky top-0 z-50">
         <div className="flex items-center gap-2">
-          <span className="text-xl font-bold text-white">Tshastho</span>
-          <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full font-medium">Staff</span>
+          <span className="text-xl font-bold text-white">{tr("px.0050a65c", "Tshastho")}</span>
+          <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full font-medium">{tr("px.a4730a22", "Staff")}</span>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/pharmacy" className="bg-white/10 border border-white/20 rounded-lg px-3 py-1.5 flex items-center gap-1.5">
             <LayoutDashboard size={14} className="text-white" />
-            <span className="text-xs font-medium text-white">Dashboard</span>
+            <span className="text-xs font-medium text-white">{tr("px.d87f47b4", "Dashboard")}</span>
           </Link>
-          <Link href="/staff/notifications" aria-label="Notifications" className="relative text-white p-2">
+          <Link href="/staff/notifications" aria-label={tr("px.753a22b2", "Notifications")} className="relative text-white p-2">
               <Bell size={20} />
               {unread > 0 && <span className="absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">{unread > 9 ? "9+" : unread}</span>}
             </Link>
@@ -247,7 +249,7 @@ export default function StaffPage() {
           <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
             <User size={36} className="text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-white">Hi, {userName}!</h1>
+          <h1 className="text-2xl font-bold text-white">{tr("px.cf331480", "Hi,")}{" "}{userName}!</h1>
           {staffRole && (
             <p className="text-sm text-blue-300 mt-1">{staffRole}</p>
           )}
@@ -267,24 +269,24 @@ export default function StaffPage() {
         <div className="bg-white/5 backdrop-blur border border-white/10 rounded-3xl p-5 mb-6">
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm font-bold text-white flex items-center gap-2">
-              <Clock size={16} /> Today's Status
+              <Clock size={16} />{" "}{tr("px.2160437a", "Today's Status")}
             </p>
             <span className={"text-xs px-3 py-1 rounded-full font-bold " + (
               isCheckedIn ? "bg-green-500 text-white" :
               isCompleted ? "bg-blue-500 text-white" :
               "bg-slate-500 text-white"
             )}>
-              {isCheckedIn ? "● Working" : isCompleted ? "✓ Completed" : "○ Not Started"}
+              {isCheckedIn ? tr("px.8729f4dc", "● Working") : isCompleted ? tr("px.09d33a38", "✓ Completed") : tr("px.672d3be3", "○ Not Started")}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="bg-white/10 rounded-xl p-3">
-              <p className="text-[10px] text-slate-400 uppercase font-bold">Check In</p>
+              <p className="text-[10px] text-slate-400 uppercase font-bold">{tr("px.d37a6b7f", "Check In")}</p>
               <p className="text-lg font-bold text-white">{formatTime(todayAttendance?.checkInTime)}</p>
             </div>
             <div className="bg-white/10 rounded-xl p-3">
-              <p className="text-[10px] text-slate-400 uppercase font-bold">Check Out</p>
+              <p className="text-[10px] text-slate-400 uppercase font-bold">{tr("px.87499892", "Check Out")}</p>
               <p className="text-lg font-bold text-white">{formatTime(todayAttendance?.checkOutTime)}</p>
             </div>
           </div>
@@ -292,7 +294,7 @@ export default function StaffPage() {
           {/* Working Hours */}
           <div className="bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl p-4 text-center mb-4">
             <p className="text-[10px] text-blue-100 uppercase font-bold flex items-center justify-center gap-1">
-              <Timer size={12} /> {isCheckedIn ? "Working Hours (Live)" : "Total Hours"}
+              <Timer size={12} /> {isCheckedIn ? tr("px.af0819f6", "Working Hours (Live)") : tr("px.ad51f9a7", "Total Hours")}
             </p>
             <p className="text-3xl font-bold text-white mt-1">{workingHours}</p>
           </div>
@@ -301,7 +303,7 @@ export default function StaffPage() {
           <div className="flex items-center gap-2 bg-white/5 rounded-xl p-3 mb-4">
             <MapPin size={14} className={location ? "text-green-400" : "text-slate-400"} />
             <p className="text-[11px] text-slate-300 flex-1">
-              {location ? "GPS Ready: " + location.lat + ", " + location.lng : locationError || "GPS will activate on Check-In"}
+              {location ? "GPS Ready: " + location.lat + ", " + location.lng : locationError || tr("px.d7a405cd", "GPS will activate on Check-In")}
             </p>
           </div>
 
@@ -313,7 +315,7 @@ export default function StaffPage() {
               className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition disabled:opacity-50"
             >
               {actionLoading ? <Loader2 size={22} className="animate-spin" /> : <Camera size={22} />}
-              Check In with Selfie
+              {tr("px.230d0d5b", "Check In with Selfie")}
             </button>
           )}
 
@@ -324,15 +326,15 @@ export default function StaffPage() {
               className="w-full bg-gradient-to-r from-red-500 to-pink-600 text-white py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition disabled:opacity-50"
             >
               {actionLoading ? <Loader2 size={22} className="animate-spin" /> : <Camera size={22} />}
-              Check Out with Selfie
+              {tr("px.9c247cbf", "Check Out with Selfie")}
             </button>
           )}
 
           {isCompleted && (
             <div className="bg-green-500/20 border border-green-500/40 rounded-2xl p-4 text-center">
               <CheckCircle size={28} className="text-green-400 mx-auto mb-1" />
-              <p className="text-sm font-bold text-green-300">Work Completed Today! ✅</p>
-              <p className="text-[10px] text-green-400/80 mt-1">Come back tomorrow</p>
+              <p className="text-sm font-bold text-green-300">{tr("px.c865c032", "Work Completed Today! ✅")}</p>
+              <p className="text-[10px] text-green-400/80 mt-1">{tr("px.569c30de", "Come back tomorrow")}</p>
             </div>
           )}
 
@@ -346,10 +348,10 @@ export default function StaffPage() {
           <div className="flex items-start gap-2">
             <AlertCircle size={14} className="text-blue-400 mt-0.5 flex-shrink-0" />
             <div className="text-[11px] text-slate-300 space-y-1">
-              <p>• Location is captured on Check-In and Check-Out</p>
-              <p>• Late arrivals (after 9:00 AM) are marked in red</p>
-              <p>• Your working hours are calculated automatically</p>
-              <p>• Contact your pharmacy owner for any issues</p>
+              <p>{tr("px.1bb214d6", "• Location is captured on Check-In and Check-Out")}</p>
+              <p>{tr("px.b5dff7ea", "• Late arrivals (after 9:00 AM) are marked in red")}</p>
+              <p>{tr("px.ee51ba8e", "• Your working hours are calculated automatically")}</p>
+              <p>{tr("px.3fdad350", "• Contact your pharmacy owner for any issues")}</p>
             </div>
           </div>
         </div>

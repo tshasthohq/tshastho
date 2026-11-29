@@ -8,8 +8,10 @@ import {
   RotateCcw, Plus, CheckCircle, Clock, XCircle, Search, 
   ArrowLeft, RefreshCw, FileText
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function ReturnsPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [returns, setReturns] = useState<any[]>([]);
@@ -37,22 +39,22 @@ export default function ReturnsPage() {
   useEffect(() => { if (user) load(); }, [user, typeFilter, statusFilter, activeBranch?.id]);
 
   const handleApprove = async (id: string) => {
-    if (!confirm("Approve this return?")) return;
+    if (!confirm(tr("px.f965f25e", "Approve this return?"))) return;
     try {
       const res = await fetch(`/api/pharmacy/returns/${id}/approve`, { method: "POST", credentials: "include" });
-      if (res.ok) load(); else alert("Failed to approve");
-    } catch { alert("Network error"); }
+      if (res.ok) load(); else alert(tr("px.37b80ea0", "Failed to approve"));
+    } catch { alert(tr("px.6cc153f0", "Network error")); }
   };
 
   const handleProcess = async (id: string) => {
-    if (!confirm("Process this return? Stock and ledger will be updated.")) return;
+    if (!confirm(tr("px.a1f2c9c5", "Process this return? Stock and ledger will be updated."))) return;
     setProcessing(id);
     try {
       const res = await fetch(`/api/pharmacy/returns/${id}/process`, { method: "POST", credentials: "include" });
       const data = await res.json();
       if (res.ok) load(); 
-      else alert(data.message || "Failed to process");
-    } catch { alert("Network error"); }
+      else alert(data.message || tr("px.488fc180", "Failed to process"));
+    } catch { alert(tr("px.6cc153f0", "Network error")); }
     setProcessing(null);
   };
 
@@ -92,13 +94,13 @@ export default function ReturnsPage() {
             </Link>
             <div>
               <h1 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                <RotateCcw className="text-indigo-600" size={20}/> Returns & Refunds
+                <RotateCcw className="text-indigo-600" size={20}/>{" "}{tr("px.d63edf15", "Returns & Refunds")}
               </h1>
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Manage customer returns & damages</p>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">{tr("px.9c9b3235", "Manage customer returns & damages")}</p>
             </div>
           </div>
           <Link href="/pharmacy/returns/new" className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-indigo-500/20 transition-all">
-            <Plus size={16} /> New Return
+            <Plus size={16} />{" "}{tr("px.4f410c48", "New Return")}
           </Link>
         </div>
       </header>
@@ -111,7 +113,7 @@ export default function ReturnsPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
             <input 
               value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by return number or customer..." 
+              placeholder={tr("px.40e327ec", "Search by return number or customer...")} 
               className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm font-medium shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all" 
             />
           </div>
@@ -122,7 +124,7 @@ export default function ReturnsPage() {
                 className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${
                   typeFilter === t ? "bg-slate-800 text-white border-slate-800" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                 }`}>
-                {t ? t.replace(/_/g, " ") : "All Types"}
+                {t ? t.replace(/_/g, " ") : tr("px.eb672cb3", "All Types")}
               </button>
             ))}
           </div>
@@ -133,7 +135,7 @@ export default function ReturnsPage() {
                 className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
                   statusFilter === s ? "bg-indigo-600 text-white border-indigo-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                 }`}>
-                {s || "All Status"}
+                {s || tr("px.6b308de7", "All Status")}
               </button>
             ))}
           </div>
@@ -149,8 +151,8 @@ export default function ReturnsPage() {
             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <RotateCcw className="text-slate-300" size={32} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No returns found</h3>
-            <p className="text-slate-500 text-sm">Create a new return to get started.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.ea4fad2c", "No returns found")}</h3>
+            <p className="text-slate-500 text-sm">{tr("px.dbcae075", "Create a new return to get started.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -171,31 +173,31 @@ export default function ReturnsPage() {
                     {r.type.replace(/_/g, " ")}
                   </span>
                   <span className="px-2 py-1 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                    {r.items?.length || 0} Items
+                    {r.items?.length || 0}{" "}{tr("px.44d25b5d", "Items")}
                   </span>
                 </div>
 
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1.5">
-                  {r.customerName && <div className="flex justify-between"><span className="text-slate-500">Customer:</span> <span className="font-semibold text-slate-800">{r.customerName}</span></div>}
-                  <div className="flex justify-between"><span className="text-slate-500">Total Refund:</span> <span className="font-bold text-indigo-600">৳{Number(r.totalAmount).toFixed(2)}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Method:</span> <span className="font-semibold text-slate-800">{r.refundMethod}</span></div>
+                  {r.customerName && <div className="flex justify-between"><span className="text-slate-500">{tr("px.5e0d7363", "Customer:")}</span> <span className="font-semibold text-slate-800">{r.customerName}</span></div>}
+                  <div className="flex justify-between"><span className="text-slate-500">{tr("px.d287a055", "Total Refund:")}</span> <span className="font-bold text-indigo-600">৳{Number(r.totalAmount).toFixed(2)}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">{tr("px.cc25c745", "Method:")}</span> <span className="font-semibold text-slate-800">{r.refundMethod}</span></div>
                 </div>
 
                 <div className="mt-auto pt-2">
                   {r.status === "PENDING" && (
                     <button onClick={() => handleApprove(r.id)} className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors shadow-md shadow-blue-500/20 flex items-center justify-center gap-1.5">
-                      <CheckCircle size={14} /> Approve Return
+                      <CheckCircle size={14} />{" "}{tr("px.46dc1a7c", "Approve Return")}
                     </button>
                   )}
                   {r.status === "APPROVED" && (
                     <button onClick={() => handleProcess(r.id)} disabled={processing === r.id} className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 disabled:opacity-50">
                       {processing === r.id ? <RefreshCw size={14} className="animate-spin" /> : <FileText size={14} />}
-                      {processing === r.id ? "Processing..." : (r.type === 'SUPPLIER_RETURN' ? "Process (Remove Stock)" : "Process (Add Stock)")}
+                      {processing === r.id ? tr("px.272bc02e", "Processing...") : (r.type === 'SUPPLIER_RETURN' ? tr("px.b603f9cc", "Process (Remove Stock)") : tr("px.59658b22", "Process (Add Stock)"))}
                     </button>
                   )}
                   {r.status === "PROCESSED" && (
                     <div className="w-full py-2.5 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-bold text-center border border-emerald-100 flex items-center justify-center gap-1.5">
-                      <CheckCircle size={14} /> {r.type === 'SUPPLIER_RETURN' ? "Processed & Removed" : "Processed & Restocked"}
+                      <CheckCircle size={14} /> {r.type === 'SUPPLIER_RETURN' ? tr("px.d1a3e21d", "Processed & Removed") : tr("px.86d3256b", "Processed & Restocked")}
                     </div>
                   )}
                 </div>

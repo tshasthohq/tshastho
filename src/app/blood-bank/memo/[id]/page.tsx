@@ -1,4 +1,5 @@
 "use client";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Printer, Loader2, Droplet } from "lucide-react";
@@ -27,6 +28,7 @@ const when = (d: string) =>
 const join = (...p: (string | null | undefined)[]) => p.map((x) => (x || "").trim()).filter(Boolean).join(", ");
 
 export default function MemoPage() {
+  useRequireAuth(["BLOOD_BANK_OWNER"]);
   const { id } = useParams<{ id: string }>();
   const [inv, setInv] = useState<any>(null);
   const [err, setErr] = useState("");

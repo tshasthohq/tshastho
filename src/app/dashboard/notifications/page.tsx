@@ -33,6 +33,35 @@ export default function PatientNotificationsPage() {
   const { notifications, unread, loading, markRead, markAllRead } = useNotifications({ sound: false });
   const push = usePushNotifications();
 
+  const slug = (x: string) => (x || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const tTitle = (raw: string) => { const c = cleanTitle(raw); return tr("nt.t." + slug(c), c); };
+  const FIXED: Record<string, string> = {
+    "Your order has been confirmed by the pharmacy.": "nt.m.confirmed",
+    "Your order has been accepted by the pharmacy.": "nt.m.accepted",
+    "Your order is being prepared.": "nt.m.processing",
+    "Your order is on the way.": "nt.m.ofd",
+    "Your order has been delivered. Thank you!": "nt.m.delivered",
+    "Your order is complete.": "nt.m.completed",
+    "Pharmacy accepted your prescription": "nt.m.rxAccepted",
+    "Request cancelled": "nt.m.rxCancel",
+  };
+  const tMsg = (m: string) => {
+    if (!m) return m;
+    if (FIXED[m]) return tr(FIXED[m], m);
+    const a = m.match(/^(.+?) confirmed your appointment on (\S+) at (\S+)$/);
+    if (a) return tr("nt.m.apptConfirmed", m).replace("{n}", a[1]).replace("{d}", a[2]).replace("{t}", a[3]);
+    const b = m.match(/^Your appointment status has been updated to (\w+)$/);
+    if (b) {
+      const st = tr("ap.st." + b[1], tr("ap.tab." + b[1], b[1]));
+      return tr("nt.m.apptStatus", m).replace("{s}", st);
+    }
+    const c = m.match(/^Your order was (rejected|cancelled)\.(?: Reason: (.*))?$/);
+    if (c) return tr("nt.m." + c[1], m) + (c[2] ? " " + tr("nt.m.reason", "Reason:") + " " + c[2] : "");
+    const d = m.match(/^Pharmacy rejected: (.*)$/);
+    if (d) return tr("nt.m.rxRejected", m).replace("{r}", d[1]);
+    return m;
+  };
+
   const open = (n: any) => {
     if (!n.isRead) markRead(n.id);
     if (n.link) router.push(n.link);
@@ -131,11 +160,11 @@ export default function PatientNotificationsPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <h3 dir="auto" className={`text-sm text-slate-900 ${n.isRead ? "font-semibold" : "font-black"}`}>
-                        {cleanTitle(n.title)}
+                        {tTitle(n.title)}
                       </h3>
                       {!n.isRead && <span className="w-2.5 h-2.5 rounded-full bg-red-500 mt-1 shrink-0" />}
                     </div>
-                    <p dir="auto" className="text-xs text-slate-500 mt-1 leading-relaxed">{n.message}</p>
+                    <p dir="auto" className="text-xs text-slate-500 mt-1 leading-relaxed">{tMsg(n.message)}</p>
                     <p className="text-[11px] text-slate-400 font-medium mt-3">{formatDateTime(n.createdAt)}</p>
                   </div>
                 </div>

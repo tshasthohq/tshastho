@@ -30,12 +30,13 @@ export default function MobileBottomNav() {
               <Link
                 key={href}
                 href={href}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold ${
-                  active ? "text-blue-600" : "text-slate-500"
+                className={`relative flex flex-col items-center justify-center gap-0.5 pt-2.5 pb-2.5 text-[11px] font-semibold ${
+                  active ? "text-blue-600" : "text-blue-950/70"
                 }`}
               >
                 <Icon size={22} strokeWidth={active ? 2.4 : 1.8} />
                 <span className="truncate max-w-full px-1">{label}</span>
+                {active && <span aria-hidden className="absolute bottom-1 h-[3px] w-8 rounded-full bg-blue-600" />}
               </Link>
             );
           })}

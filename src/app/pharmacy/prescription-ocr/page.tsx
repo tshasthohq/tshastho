@@ -3,8 +3,10 @@
 import { useState, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ScanLine, Upload, Loader2, CheckCircle, AlertCircle, Plus, X, Save } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function PrescriptionOcrPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [imageUrl, setImageUrl] = useState("");
   const [imagePreview, setImagePreview] = useState("");
@@ -34,8 +36,8 @@ export default function PrescriptionOcrPage() {
       const res = await fetch("/api/upload", { method: "POST", body: fd, credentials: "include" });
       const data = await res.json();
       if (res.ok && data.url) setImageUrl(data.url);
-      else setMessage("Upload failed");
-    } catch { setMessage("Upload error"); }
+      else setMessage(tr("px.ad0d0603", "Upload failed"));
+    } catch { setMessage(tr("px.ccc9d0ad", "Upload error")); }
     setUploading(false);
   };
 
@@ -60,10 +62,10 @@ export default function PrescriptionOcrPage() {
         } else {
           setItems([{ medicineName: "", strength: "", frequency: "", duration: "" }]);
         }
-      } else setMessage(data.message || "Failed");
+      } else setMessage(data.message || tr("px.09fef5d8", "Failed"));
     } catch (err) {
       setProcessing(false);
-      setMessage(err.message || "Failed");
+      setMessage(err.message || tr("px.09fef5d8", "Failed"));
     }
   };
 
@@ -73,38 +75,38 @@ export default function PrescriptionOcrPage() {
 
   const saveToPrescription = () => {
     const valid = items.filter(i => i.medicineName.trim());
-    if (valid.length === 0) { setMessage("Add at least one medicine"); return; }
+    if (valid.length === 0) { setMessage(tr("px.05e3bf92", "Add at least one medicine")); return; }
     localStorage.setItem("ocr_extracted_items", JSON.stringify(valid));
-    setMessage("✅ Medicines saved! Go to New Prescription to use them.");
+    setMessage(tr("px.2a190297", "✅ Medicines saved! Go to New Prescription to use them."));
   };
 
   return (
     <div className="p-4 max-w-3xl mx-auto pb-24">
       <div className="flex items-center gap-2 mb-4">
         <ScanLine className="text-blue-600" size={22} />
-        <h1 className="text-xl font-bold text-slate-800">Prescription OCR</h1>
+        <h1 className="text-xl font-bold text-slate-800">{tr("px.754c3e74", "Prescription OCR")}</h1>
       </div>
 
-      <p className="text-xs text-slate-500 mb-4">Upload a prescription image and extract medicines.</p>
+      <p className="text-xs text-slate-500 mb-4">{tr("px.06c0f5fb", "Upload a prescription image and extract medicines.")}</p>
 
       {message && <p className="mb-3 text-sm text-center text-blue-600">{message}</p>}
 
       {!imagePreview ? (
         <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-300 rounded-2xl cursor-pointer hover:border-blue-400 bg-white">
           <Upload size={24} className="text-slate-400 mb-2" />
-          <span className="text-sm text-slate-500">{uploading ? "Uploading..." : "Click to upload prescription"}</span>
+          <span className="text-sm text-slate-500">{uploading ? tr("px.070e328e", "Uploading...") : tr("px.f46378e9", "Click to upload prescription")}</span>
           <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" disabled={uploading} />
         </label>
       ) : (
         <div className="bg-white p-4 rounded-2xl border border-slate-100 mb-4">
-          <img src={imagePreview} alt="Rx" className="w-full rounded-xl border border-slate-200 max-h-72 object-contain bg-slate-50" />
+          <img src={imagePreview} alt={tr("px.6f31b584", "Rx")} className="w-full rounded-xl border border-slate-200 max-h-72 object-contain bg-slate-50" />
           <div className="flex gap-2 mt-3">
             <button onClick={() => { setImagePreview(""); setImageUrl(""); setJob(null); setItems([]); }}
-              className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Change</button>
+              className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">{tr("px.64fbd995", "Change")}</button>
             {!job && (
               <button onClick={handleProcess} disabled={processing || !imageUrl}
                 className="flex-1 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium flex items-center justify-center gap-1 disabled:opacity-50">
-                {processing ? <><Loader2 size={14} className="animate-spin" /> Processing...</> : <><ScanLine size={14} /> Extract</>}
+                {processing ? <><Loader2 size={14} className="animate-spin" />{" "}{tr("px.272bc02e", "Processing...")}</> : <><ScanLine size={14} />{" "}{tr("px.6d84ceaf", "Extract")}</>}
               </button>
             )}
           </div>
@@ -115,29 +117,29 @@ export default function PrescriptionOcrPage() {
         <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">
           <div className="flex items-center gap-2 mb-2">
             {job.status === "COMPLETED" ? (
-              <><CheckCircle className="text-green-600" size={16} /> <span className="text-sm font-medium text-green-700">Extracted {items.length} items</span></>
+              <><CheckCircle className="text-green-600" size={16} /> <span className="text-sm font-medium text-green-700">{tr("px.e75fa4bf", "Extracted")}{" "}{items.length}{" "}{tr("px.7316c8b2", "items")}</span></>
             ) : (
-              <><AlertCircle className="text-amber-600" size={16} /> <span className="text-sm font-medium text-amber-700">Manual entry required</span></>
+              <><AlertCircle className="text-amber-600" size={16} /> <span className="text-sm font-medium text-amber-700">{tr("px.7a5e0979", "Manual entry required")}</span></>
             )}
           </div>
 
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-xs font-medium text-slate-600">Review Medicines</label>
-              <button onClick={addItem} className="text-xs text-blue-600 flex items-center gap-1"><Plus size={12} /> Add</button>
+              <label className="text-xs font-medium text-slate-600">{tr("px.57e8504d", "Review Medicines")}</label>
+              <button onClick={addItem} className="text-xs text-blue-600 flex items-center gap-1"><Plus size={12} />{" "}{tr("px.61cc55aa", "Add")}</button>
             </div>
             <div className="space-y-2">
               {items.map((item, i) => (
                 <div key={i} className="bg-slate-50 p-2 rounded-xl">
                   <div className="flex gap-2 mb-1">
                     <input value={item.medicineName} onChange={(e) => updateItem(i, "medicineName", e.target.value)}
-                      placeholder="Medicine name" className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-sm" />
+                      placeholder={tr("px.c5a5b871", "Medicine name")} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-sm" />
                     {items.length > 1 && <button onClick={() => removeItem(i)} className="p-1 text-red-500"><X size={14} /></button>}
                   </div>
                   <div className="grid grid-cols-3 gap-1">
-                    <input value={item.strength} onChange={(e) => updateItem(i, "strength", e.target.value)} placeholder="Strength" className="px-2 py-1 border border-slate-200 rounded text-[11px]" />
+                    <input value={item.strength} onChange={(e) => updateItem(i, "strength", e.target.value)} placeholder={tr("px.24d3e4fd", "Strength")} className="px-2 py-1 border border-slate-200 rounded text-[11px]" />
                     <input value={item.frequency} onChange={(e) => updateItem(i, "frequency", e.target.value)} placeholder="1+0+1" className="px-2 py-1 border border-slate-200 rounded text-[11px]" />
-                    <input value={item.duration} onChange={(e) => updateItem(i, "duration", e.target.value)} placeholder="7 days" className="px-2 py-1 border border-slate-200 rounded text-[11px]" />
+                    <input value={item.duration} onChange={(e) => updateItem(i, "duration", e.target.value)} placeholder={tr("px.0a8dd6ad", "7 days")} className="px-2 py-1 border border-slate-200 rounded text-[11px]" />
                   </div>
                 </div>
               ))}
@@ -146,7 +148,7 @@ export default function PrescriptionOcrPage() {
 
           <button onClick={saveToPrescription}
             className="w-full bg-green-600 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2">
-            <Save size={16} /> Save for Prescription
+            <Save size={16} />{" "}{tr("px.70a33885", "Save for Prescription")}
           </button>
         </div>
       )}

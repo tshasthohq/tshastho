@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useBranch } from "@/context/BranchContext";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { TrendingUp, ShoppingBag, Loader2, Calendar, DollarSign } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface ChartsProps {
   profileView: string;
@@ -12,6 +13,7 @@ interface ChartsProps {
 }
 
 export default function DashboardCharts({ profileView, appliedStart, appliedEnd }: ChartsProps) {
+  const { t: tr } = useLanguage();
   const { activeBranch } = useBranch();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -62,12 +64,12 @@ export default function DashboardCharts({ profileView, appliedStart, appliedEnd 
     return (
       <div className="p-16 flex flex-col items-center justify-center space-y-3">
         <Loader2 size={32} className="animate-spin text-indigo-500" />
-        <p className="text-slate-400 text-sm font-medium animate-pulse">Loading Analytics...</p>
+        <p className="text-slate-400 text-sm font-medium animate-pulse">{tr("px.404cc527", "Loading Analytics...")}</p>
       </div>
     );
   }
 
-  if (!data) return <div className="p-8 text-center text-slate-400">No data available for this period.</div>;
+  if (!data) return <div className="p-8 text-center text-slate-400">{tr("px.b0675e71", "No data available for this period.")}</div>;
 
   return (
     <div className="space-y-6 p-4">
@@ -75,25 +77,25 @@ export default function DashboardCharts({ profileView, appliedStart, appliedEnd 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-2xl p-4 shadow-lg shadow-slate-900/10">
           <div className="flex items-center gap-1.5 mb-2 opacity-70">
-            <DollarSign size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Today</span>
+            <DollarSign size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">{tr("px.24345a14", "Today")}</span>
           </div>
           <p className="text-lg font-black">{formatTaka(data.summary?.todaySales || 0)}</p>
         </div>
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center gap-1.5 mb-2 text-indigo-500">
-            <Calendar size={14} /><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">This Week</span>
+            <Calendar size={14} /><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{tr("px.4e68dca8", "This Week")}</span>
           </div>
           <p className="text-lg font-black text-slate-800">{formatTaka(data.summary?.weekSales || 0)}</p>
         </div>
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center gap-1.5 mb-2 text-emerald-500">
-            <TrendingUp size={14} /><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">This Month</span>
+            <TrendingUp size={14} /><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{tr("px.0f6cc3a8", "This Month")}</span>
           </div>
           <p className="text-lg font-black text-slate-800">{formatTaka(data.summary?.monthSales || 0)}</p>
         </div>
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center gap-1.5 mb-2 text-amber-500">
-            <ShoppingBag size={14} /><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Orders</span>
+            <ShoppingBag size={14} /><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{tr("px.cded0933", "Orders")}</span>
           </div>
           <p className="text-lg font-black text-slate-800">{data.summary?.totalOrders || 0}</p>
         </div>
@@ -101,7 +103,7 @@ export default function DashboardCharts({ profileView, appliedStart, appliedEnd 
 
       {/* Area Chart: Daily Sales */}
       <div className="pt-4 border-t border-slate-100">
-        <h3 className="font-bold text-slate-800 text-sm mb-4">Sales Trend</h3>
+        <h3 className="font-bold text-slate-800 text-sm mb-4">{tr("px.9644346d", "Sales Trend")}</h3>
         <div style={{ width: "100%", height: 250 }}>
           <ResponsiveContainer>
             <AreaChart data={data.dailySales || []} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
@@ -127,11 +129,11 @@ export default function DashboardCharts({ profileView, appliedStart, appliedEnd 
 
       {/* Bar Chart: Top Medicines */}
       <div className="pt-6 border-t border-slate-100">
-        <h3 className="font-bold text-slate-800 text-sm mb-4">Top Selling Medicines</h3>
+        <h3 className="font-bold text-slate-800 text-sm mb-4">{tr("px.70f5d66e", "Top Selling Medicines")}</h3>
         {(!data.topMedicines || data.topMedicines.length === 0) ? (
           <div className="h-[200px] flex flex-col items-center justify-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
             <ShoppingBag size={32} className="text-slate-300 mb-2" />
-            <p className="text-sm font-medium text-slate-400">No sales data available yet</p>
+            <p className="text-sm font-medium text-slate-400">{tr("px.c099be7f", "No sales data available yet")}</p>
           </div>
         ) : (
           <div style={{ width: "100%", height: 200 }}>

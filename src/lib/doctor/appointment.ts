@@ -146,7 +146,7 @@ export async function changeAppointmentStatus(params: ChangeParams) {
   await logStatusChange(appointmentId, current, toStatus, userId, reason);
 
   // Record earning if completed
-  if (toStatus === 'COMPLETED') {
+  if (toStatus === 'COMPLETED' && apt.patientId) {
     try {
       await recordAppointmentEarning({
         appointmentId,

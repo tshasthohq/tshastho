@@ -6,8 +6,10 @@ import { ArrowLeft, DollarSign, Phone, User, CheckCircle, Clock, AlertCircle, Pl
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function PharmacyDuesPageInner() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const [dues, setDues] = useState<any[]>([]);
@@ -59,24 +61,24 @@ function PharmacyDuesPageInner() {
 
   const formatDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-10">
       <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-50">
         <button onClick={() => router.back()} className="flex items-center gap-2 text-slate-600">
-          <ArrowLeft size={20} /> Back
+          <ArrowLeft size={20} />{" "}{tr("px.b52b36b7", "Back")}
         </button>
-        <h1 className="font-bold text-slate-800">Customer Dues</h1>
+        <h1 className="font-bold text-slate-800">{tr("px.66e500d4", "Customer Dues")}</h1>
         <div className="w-6"></div>
       </header>
 
       <div className="max-w-4xl mx-auto p-6">
         {/* Summary Card */}
         <div className="bg-gradient-to-br from-red-500 to-pink-500 text-white rounded-2xl p-5 mb-6">
-          <p className="text-sm text-red-100 mb-1">Total Outstanding Due</p>
+          <p className="text-sm text-red-100 mb-1">{tr("px.c5e9ae5e", "Total Outstanding Due")}</p>
           <p className="text-3xl font-bold">৳{totalUnpaid.toFixed(2)}</p>
-          <p className="text-xs text-red-100 mt-2">{dues.filter(d => d.status !== "PAID").length} customer{dues.filter(d => d.status !== "PAID").length !== 1 ? "s" : ""} owe you</p>
+          <p className="text-xs text-red-100 mt-2">{dues.filter(d => d.status !== "PAID").length}{" "}{tr("px.b39f008e", "customer")}{dues.filter(d => d.status !== "PAID").length !== 1 ? "s" : ""}{" "}{tr("px.08be30b2", "owe you")}</p>
         </div>
 
         {/* Filter Tabs */}
@@ -99,8 +101,8 @@ function PharmacyDuesPageInner() {
         {filtered.length === 0 ? (
           <div className="bg-white p-12 rounded-2xl text-center border border-slate-100">
             <DollarSign size={64} className="mx-auto text-slate-300 mb-4" />
-            <h2 className="text-lg font-bold text-slate-800 mb-2">No dues found</h2>
-            <p className="text-sm text-slate-500">When customers buy on credit, they will appear here</p>
+            <h2 className="text-lg font-bold text-slate-800 mb-2">{tr("px.3e739adc", "No dues found")}</h2>
+            <p className="text-sm text-slate-500">{tr("px.04b4c710", "When customers buy on credit, they will appear here")}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -126,7 +128,7 @@ function PharmacyDuesPageInner() {
                         ৳{parseFloat(due.amount.toString()).toFixed(2)}
                       </p>
                       {due.status !== "PAID" && (
-                        <p className="text-xs text-slate-500">Due: ৳{remaining.toFixed(2)}</p>
+                        <p className="text-xs text-slate-500">{tr("px.1e04df53", "Due: ৳")}{remaining.toFixed(2)}</p>
                       )}
                       <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
                         due.status === "PAID" ? "bg-green-100 text-green-600" :
@@ -142,7 +144,7 @@ function PharmacyDuesPageInner() {
 
                   {due.status !== "PAID" && (
                     <Button onClick={() => { setShowPayModal(due); setPayAmount(remaining.toString()); }} className="w-full" size="sm">
-                      <Plus size={14} className="mr-1" /> Record Payment
+                      <Plus size={14} className="mr-1" />{" "}{tr("px.6577ced3", "Record Payment")}
                     </Button>
                   )}
                 </div>
@@ -156,13 +158,13 @@ function PharmacyDuesPageInner() {
       {showPayModal && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-md p-5">
-            <h2 className="font-bold text-slate-800 mb-3">Record Payment</h2>
-            <p className="text-sm text-slate-600 mb-1">Customer: <strong>{showPayModal.patientName}</strong></p>
+            <h2 className="font-bold text-slate-800 mb-3">{tr("px.6577ced3", "Record Payment")}</h2>
+            <p className="text-sm text-slate-600 mb-1">{tr("px.5e0d7363", "Customer:")}{" "}<strong>{showPayModal.patientName}</strong></p>
             <p className="text-sm text-slate-600 mb-4">
-              Remaining: <strong className="text-red-600">৳{(parseFloat(showPayModal.amount.toString()) - parseFloat(showPayModal.paidAmount.toString())).toFixed(2)}</strong>
+              {tr("px.30ad4167", "Remaining:")}{" "}<strong className="text-red-600">৳{(parseFloat(showPayModal.amount.toString()) - parseFloat(showPayModal.paidAmount.toString())).toFixed(2)}</strong>
             </p>
 
-            <label className="block text-xs font-medium text-slate-700 mb-1">Payment Amount (৳)</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{tr("px.34f0fb62", "Payment Amount (৳)")}</label>
             <Input
               type="number"
               value={payAmount}
@@ -171,8 +173,8 @@ function PharmacyDuesPageInner() {
             />
 
             <div className="flex gap-2 mt-4">
-              <Button variant="outline" onClick={() => setShowPayModal(null)} className="flex-1">Cancel</Button>
-              <Button onClick={handlePay} className="flex-1">Record Payment</Button>
+              <Button variant="outline" onClick={() => setShowPayModal(null)} className="flex-1">{tr("px.77dfd213", "Cancel")}</Button>
+              <Button onClick={handlePay} className="flex-1">{tr("px.6577ced3", "Record Payment")}</Button>
             </div>
           </div>
         </div>

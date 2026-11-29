@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Trash2, ShieldAlert, CheckCircle, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function PayoutMethodsPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [methods, setMethods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,14 +65,14 @@ export default function PayoutMethodsPage() {
         setError(data.error);
       }
     } catch (err) {
-      setError("Network error occurred.");
+      setError(tr("px.c7eb77f3", "Network error occurred."));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this payment method?")) return;
+    if (!confirm(tr("px.ee5b376f", "Delete this payment method?"))) return;
     await fetch(`/api/doctor/payout-methods/${id}`, { method: 'DELETE', credentials: 'include' });
     loadData();
   };
@@ -80,7 +82,7 @@ export default function PayoutMethodsPage() {
     loadData();
   };
 
-  if (loading) return <div className="p-10 text-center text-slate-500">Loading methods...</div>;
+  if (loading) return <div className="p-10 text-center text-slate-500">{tr("px.5fdf06d5", "Loading methods...")}</div>;
 
   return (
     <div className="p-4 md:p-6 max-w-4xl mx-auto min-h-screen pb-24">
@@ -90,8 +92,8 @@ export default function PayoutMethodsPage() {
             <ArrowLeft size={20} className="text-slate-600" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Payment Methods</h1>
-            <p className="text-slate-500 text-sm">Manage your withdrawal accounts.</p>
+            <h1 className="text-2xl font-bold text-slate-800">{tr("px.ad68e79c", "Payment Methods")}</h1>
+            <p className="text-slate-500 text-sm">{tr("px.4ce31d64", "Manage your withdrawal accounts.")}</p>
           </div>
         </div>
         <button 
@@ -99,7 +101,7 @@ export default function PayoutMethodsPage() {
           disabled={!isVerified}
           className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
         >
-          <Plus size={16} /> Add Method
+          <Plus size={16} />{" "}{tr("px.037ec0d4", "Add Method")}
         </button>
       </div>
 
@@ -108,12 +110,11 @@ export default function PayoutMethodsPage() {
         <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl mb-6 flex items-start gap-3">
           <ShieldAlert className="text-amber-500 shrink-0" size={24} />
           <div>
-            <h3 className="font-bold text-amber-800 text-sm">KYC Verification Required</h3>
+            <h3 className="font-bold text-amber-800 text-sm">{tr("px.bb1ffaff", "KYC Verification Required")}</h3>
             <p className="text-amber-700 text-xs mt-1">
-              To add a payment method and withdraw funds, you must complete your KYC verification. 
-              Please go to your profile and upload your NID and Medical License.
+              {tr("px.922b5686", "To add a payment method and withdraw funds, you must complete your KYC verification. Please go to your profile and upload your NID and Medical License.")}
             </p>
-            <Link href="/doctor/profile" className="text-amber-800 text-xs font-bold underline mt-2 inline-block">Go to Profile</Link>
+            <Link href="/doctor/profile" className="text-amber-800 text-xs font-bold underline mt-2 inline-block">{tr("px.fad98981", "Go to Profile")}</Link>
           </div>
         </div>
       )}
@@ -123,8 +124,8 @@ export default function PayoutMethodsPage() {
           <div className="w-20 h-20 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-4">
             <ShieldAlert size={32} />
           </div>
-          <h3 className="text-slate-800 font-bold text-lg mb-2">No payment methods yet</h3>
-          <p className="text-slate-500 text-sm text-center max-w-sm mb-6">Add your bKash, Nagad, or Bank account to receive your earnings.</p>
+          <h3 className="text-slate-800 font-bold text-lg mb-2">{tr("px.358a0b9c", "No payment methods yet")}</h3>
+          <p className="text-slate-500 text-sm text-center max-w-sm mb-6">{tr("px.253d3f0f", "Add your bKash, Nagad, or Bank account to receive your earnings.")}</p>
         </div>
       ) : (
         <div className="grid gap-4">
@@ -132,21 +133,21 @@ export default function PayoutMethodsPage() {
             <div key={m.id} className={`bg-white p-5 rounded-2xl border ${m.isDefault ? 'border-blue-300 ring-1 ring-blue-100 shadow-md' : 'border-slate-200 shadow-sm'} flex flex-col md:flex-row justify-between md:items-center gap-4 transition-all`}>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center font-bold text-slate-600">
-                  {m.methodType === 'BKASH' ? 'bK' : m.methodType === 'NAGAD' ? 'Ng' : m.methodType === 'ROCKET' ? 'Rk' : 'Bk'}
+                  {m.methodType === 'BKASH' ? tr("px.cb337076", "bK") : m.methodType === 'NAGAD' ? tr("px.3bc184e4", "Ng") : m.methodType === 'ROCKET' ? tr("px.9cfc3693", "Rk") : tr("px.a1382f8f", "Bk")}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-slate-800 text-lg">{m.accountNumber}</h3>
-                    {m.isDefault && <span className="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Default</span>}
+                    {m.isDefault && <span className="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">{tr("px.808d7dca", "Default")}</span>}
                   </div>
                   <p className="text-sm text-slate-600">{m.accountName} {m.bankName && `• ${m.bankName}`}</p>
-                  <p className="text-xs text-slate-400 mt-1">Type: {m.methodType}</p>
+                  <p className="text-xs text-slate-400 mt-1">{tr("px.ee3fb11d", "Type:")}{" "}{m.methodType}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 {!m.isDefault && (
                   <button onClick={() => handleSetDefault(m.id)} className="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-2 rounded-lg hover:bg-blue-100 transition">
-                    Set Default
+                    {tr("px.6eaa24bb", "Set Default")}
                   </button>
                 )}
                 <button onClick={() => handleDelete(m.id)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition">
@@ -165,49 +166,49 @@ export default function PayoutMethodsPage() {
             <button onClick={() => setShowModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
               <X size={20} />
             </button>
-            <h3 className="text-xl font-bold text-slate-800 mb-4">Add Payment Method</h3>
+            <h3 className="text-xl font-bold text-slate-800 mb-4">{tr("px.5b1a9d8e", "Add Payment Method")}</h3>
             
             <form onSubmit={handleAdd} className="space-y-4">
               {error && <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm border border-red-100">{error}</div>}
               
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Method Type</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">{tr("px.967b839c", "Method Type")}</label>
                 <select 
                   value={form.methodType}
                   onChange={(e) => setForm({ ...form, methodType: e.target.value })}
                   className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
                 >
-                  <option value="BKASH">bKash</option>
-                  <option value="NAGAD">Nagad</option>
-                  <option value="ROCKET">Rocket</option>
-                  <option value="BANK">Bank Transfer</option>
+                  <option value="BKASH">{tr("px.2404ba07", "bKash")}</option>
+                  <option value="NAGAD">{tr("px.76e3e880", "Nagad")}</option>
+                  <option value="ROCKET">{tr("px.186cd740", "Rocket")}</option>
+                  <option value="BANK">{tr("px.17ef50d8", "Bank Transfer")}</option>
                 </select>
               </div>
 
               {form.methodType === 'BANK' && (
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1">Bank Name</label>
-                  <input type="text" required value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. City Bank" />
+                  <label className="block text-sm font-bold text-slate-700 mb-1">{tr("px.31263124", "Bank Name")}</label>
+                  <input type="text" required value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder={tr("px.16c114ed", "e.g. City Bank")} />
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Account Holder Name</label>
-                <input type="text" required value={form.accountName} onChange={(e) => setForm({ ...form, accountName: e.target.value })} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Name as in account" />
+                <label className="block text-sm font-bold text-slate-700 mb-1">{tr("px.403e35e6", "Account Holder Name")}</label>
+                <input type="text" required value={form.accountName} onChange={(e) => setForm({ ...form, accountName: e.target.value })} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder={tr("px.b8b40da3", "Name as in account")} />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Account Number</label>
-                <input type="text" required value={form.accountNumber} onChange={(e) => setForm({ ...form, accountNumber: e.target.value })} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. 017XXXXXXXX" />
+                <label className="block text-sm font-bold text-slate-700 mb-1">{tr("px.0bd62e3d", "Account Number")}</label>
+                <input type="text" required value={form.accountNumber} onChange={(e) => setForm({ ...form, accountNumber: e.target.value })} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none" placeholder={tr("px.6d278798", "e.g. 017XXXXXXXX")} />
               </div>
 
               <label className="flex items-center gap-2 cursor-pointer pt-2">
                 <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} className="w-5 h-5 text-blue-600 rounded" />
-                <span className="text-sm font-bold text-slate-700">Set as Default Method</span>
+                <span className="text-sm font-bold text-slate-700">{tr("px.b30599f2", "Set as Default Method")}</span>
               </label>
 
               <button type="submit" disabled={saving} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 transition disabled:opacity-50 mt-4">
-                {saving ? "Saving..." : "Save Method"}
+                {saving ? tr("px.ae7e8875", "Saving...") : tr("px.c5798fad", "Save Method")}
               </button>
             </form>
           </div>

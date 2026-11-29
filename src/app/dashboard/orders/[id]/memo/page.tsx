@@ -6,11 +6,13 @@ import { ArrowLeft, Printer, ShieldCheck, AlertTriangle, CheckCircle2, QrCode, M
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { QRCodeSVG } from "qrcode.react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function MemoPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const resolvedParams = use(params);
   const { user } = useAuth();
+  const { t: tr } = useLanguage();
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,7 +37,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
   const handlePrint = () => window.print();
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-slate-50"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div></div>;
-  if (!order) return <div className="min-h-screen flex items-center justify-center bg-slate-50">Order not found</div>;
+  if (!order) return <div className="min-h-screen flex items-center justify-center bg-slate-50">{tr("mm.nf", "Order not found")}</div>;
 
   const subtotal = Number(order.totalAmount) || 0;
   const deliveryFee = Number(order.deliveryFee) || 0;
@@ -51,7 +53,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] flex justify-center items-start py-8 px-4 print:p-0 print:bg-white print:min-h-0 print:h-auto font-sans">
+    <div className="min-h-screen bg-gradient-to-b from-[#eaf3ff] via-[#f6f9ff] to-white print:bg-none flex justify-center items-start py-8 px-4 print:p-0 print:bg-white print:min-h-0 print:h-auto font-sans">
       
       
       <style jsx global>{`
@@ -75,10 +77,10 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
       {/* Top Action Bar */}
       <div className="fixed top-0 left-0 right-0 bg-white/90 backdrop-blur-md border-b p-4 flex justify-between items-center z-50 print:hidden max-w-5xl mx-auto shadow-sm">
         <button onClick={() => router.back()} className="text-slate-600 hover:text-indigo-600 font-bold text-sm flex items-center gap-2 transition-colors">
-          <ArrowLeft size={18} /> Back to Orders
+          <ArrowLeft size={18} className="rtl:rotate-180" /> {tr("mm.back", "Back to Orders")}
         </button>
         <Button onClick={handlePrint} className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/20 rounded-xl px-6">
-          <Printer size={16} className="mr-2" /> Download / Print
+          <Printer size={16} className="me-2" /> {tr("mm.print", "Download / Print")}
         </Button>
       </div>
 
@@ -87,7 +89,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
         
         {/* Watermark */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden z-0">
-          <h1 className="text-[150px] font-black uppercase tracking-widest text-slate-900 opacity-[0.03] print:opacity-[0.03] rotate-[-30deg]">{dueAmount > 0 ? "UNPAID" : "PAID"}</h1>
+          <h1 className="text-[150px] font-black uppercase tracking-widest text-slate-900 opacity-[0.03] print:opacity-[0.03] rotate-[-30deg]">{dueAmount > 0 ? tr("mm.unpaid", "UNPAID") : tr("mm.paid", "PAID")}</h1>
         </div>
 
         {/* Main Content */}
@@ -102,8 +104,8 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
               </div>
               <p className="text-sm text-slate-500 font-medium">Connected Healthcare. Trusted Care.</p>
             </div>
-            <div className="text-right">
-              <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-1">INVOICE</h2>
+            <div className="text-end">
+              <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-1">{tr("mm.invoice", "INVOICE")}</h2>
               <p className="text-sm font-bold text-indigo-600 mb-1">#{order.orderNumber}</p>
               <p className="text-xs text-slate-500 font-medium">{formatDate(order.createdAt)}</p>
             </div>
@@ -112,7 +114,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
           {/* Info Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 mb-3 print-avoid-break">
              <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Fulfilled By</h3>
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{tr("mm.fulfilled", "Fulfilled By")}</h3>
                 <div className="flex items-start gap-3">
                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
                       {order.pharmacy?.logo ? (
@@ -126,19 +128,19 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                         {order.pharmacy?.shopName} <ShieldCheck size={14} className="text-emerald-500" />
                       </p>
                       <div className="text-[11px] text-slate-500 mt-1 leading-relaxed space-y-0.5">
-                        <p>{order.pharmacy?.address || order.pharmacy?.area || "Address not available"}</p>
-                        <p>Ph: {order.pharmacy?.phone || "Not set"} | Lic: {order.pharmacy?.drugLicense || "Not set"}</p>
+                        <p>{order.pharmacy?.address || order.pharmacy?.area || tr("mm.noAddr", "Address not available")}</p>
+                        <p>{tr("mm.ph", "Ph:")} {order.pharmacy?.phone || tr("mm.notSet", "Not set")} | {tr("mm.lic", "Lic:")} {order.pharmacy?.drugLicense || tr("mm.notSet", "Not set")}</p>
                       </div>
                    </div>
                 </div>
              </div>
 
              <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Billed To</h3>
-                <p className="font-bold text-slate-900 text-sm">{user?.name || "Customer"}</p>
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{tr("mm.billed", "Billed To")}</h3>
+                <p className="font-bold text-slate-900 text-sm">{user?.name || tr("mm.customer", "Customer")}</p>
                 <div className="text-[11px] text-slate-600 mt-1 leading-relaxed space-y-0.5">
-                  <p>{order.deliveryAddress?.replace(/,\s*$/, '') || "Address not provided"}</p>
-                  <p>Phone: {order.deliveryPhone}</p>
+                  <p>{order.deliveryAddress?.replace(/,\s*$/, '') || tr("mm.noAddrP", "Address not provided")}</p>
+                  <p>{tr("mm.phone", "Phone:")} {order.deliveryPhone}</p>
                 </div>
              </div>
           </div>
@@ -147,9 +149,9 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
           <div className={`flex justify-between items-center p-4 rounded-xl mb-6 border print-avoid-break ${dueAmount > 0 ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>
             <div className="flex items-center gap-2">
               {dueAmount > 0 ? <AlertTriangle size={20} /> : <CheckCircle2 size={20} />}
-              <span className="font-black text-sm uppercase tracking-wider">{dueAmount > 0 ? `Payment Due (${order.paymentMethod || "COD"})` : "Paid in Full"}</span>
+              <span className="font-black text-sm uppercase tracking-wider">{dueAmount > 0 ? `${tr("mm.due", "Payment Due")} (${order.paymentMethod || "COD"})` : tr("mm.full", "Paid in Full")}</span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-2xl font-black">৳{dueAmount > 0 ? dueAmount.toFixed(2) : grandTotal.toFixed(2)}</span>
             </div>
           </div>
@@ -159,11 +161,11 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-100/80 print:hidden">
-                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-left text-[10px] font-black text-slate-500 uppercase tracking-widest w-12">#</th>
-                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-left text-[10px] font-black text-slate-500 uppercase tracking-widest">Description</th>
-                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-center text-[10px] font-black text-slate-500 uppercase tracking-widest">Qty</th>
-                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-right text-[10px] font-black text-slate-500 uppercase tracking-widest">Rate</th>
-                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-right text-[10px] font-black text-slate-500 uppercase tracking-widest">Amount</th>
+                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-start text-[10px] font-black text-slate-500 uppercase tracking-widest w-12">#</th>
+                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-start text-[10px] font-black text-slate-500 uppercase tracking-widest">{tr("mm.desc", "Description")}</th>
+                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-center text-[10px] font-black text-slate-500 uppercase tracking-widest">{tr("mm.qty", "Qty")}</th>
+                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-end text-[10px] font-black text-slate-500 uppercase tracking-widest">{tr("mm.rate", "Rate")}</th>
+                  <th className="py-1.5 px-2 print:py-1 print:px-2 text-end text-[10px] font-black text-slate-500 uppercase tracking-widest">{tr("mm.amount", "Amount")}</th>
                 </tr>
               </thead>
               <tbody className="bg-white">
@@ -175,11 +177,11 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                       <td className="py-1.5 px-2 print:py-1 print:px-2 text-xs font-bold text-slate-400">{idx + 1}</td>
                       <td className="py-1.5 px-2 print:py-1 print:px-2">
                         <p className="font-bold text-slate-900 text-sm">{item.medicineName}</p>
-                        <p className="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">{item.unitType || 'Piece'}</p>
+                        <p className="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">{item.unitType || tr("mm.piece", "Piece")}</p>
                       </td>
                       <td className="py-1.5 px-2 print:py-1 print:px-2 text-center text-sm font-bold text-slate-700">{item.quantity}</td>
-                      <td className="py-1.5 px-2 print:py-1 print:px-2 text-right text-sm font-medium text-slate-600">৳{rate.toFixed(2)}</td>
-                      <td className="py-1.5 px-2 print:py-1 print:px-2 text-right text-sm font-black text-slate-900">৳{amount.toFixed(2)}</td>
+                      <td className="py-1.5 px-2 print:py-1 print:px-2 text-end text-sm font-medium text-slate-600">৳{rate.toFixed(2)}</td>
+                      <td className="py-1.5 px-2 print:py-1 print:px-2 text-end text-sm font-black text-slate-900">৳{amount.toFixed(2)}</td>
                     </tr>
                   );
                 })}
@@ -192,36 +194,36 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
             <div className="w-full md:w-1/2 print:w-1/2">
                <div className="flex items-center gap-2 mb-2">
                  <FileText size={14} className="text-slate-400" />
-                 <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Terms & Conditions</h4>
+                 <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{tr("mm.terms", "Terms & Conditions")}</h4>
                </div>
                <ul className="text-[10px] text-slate-500 space-y-1 list-disc pl-4 font-medium leading-relaxed">
-                 <li>Medicines cannot be returned or exchanged once sold (except damaged/expired).</li>
-                 <li>For refunds on damaged items, please contact the pharmacy within 24 hours.</li>
-                 <li>Keep all medicines out of reach of children.</li>
-                 <li>Store in a cool, dry place away from direct sunlight.</li>
+                 <li>{tr("mm.t1", "Medicines cannot be returned or exchanged once sold (except damaged/expired).")}</li>
+                 <li>{tr("mm.t2", "For refunds on damaged items, please contact the pharmacy within 24 hours.")}</li>
+                 <li>{tr("mm.t3", "Keep all medicines out of reach of children.")}</li>
+                 <li>{tr("mm.t4", "Store in a cool, dry place away from direct sunlight.")}</li>
                </ul>
             </div>
 
             <div className="w-full md:w-1/2 print:w-1/2 bg-slate-50 p-4 rounded-2xl border border-slate-100">
               <div className="flex justify-between text-sm font-semibold text-slate-600 mb-2">
-                <span>Subtotal</span>
+                <span>{tr("mm.sub", "Subtotal")}</span>
                 <span>৳{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm font-semibold text-slate-600 mb-2">
-                <span>VAT ({vatPercent}%)</span>
+                <span>{tr("mm.vat", "VAT")} ({vatPercent}%)</span>
                 <span>৳{vat.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm font-semibold text-slate-600 pb-2 border-b border-slate-200 border-dashed">
-                <span>Delivery Fee</span>
+                <span>{tr("mm.del", "Delivery Fee")}</span>
                 <span>৳{deliveryFee.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-lg font-black text-slate-900 mt-2">
-                <span>Total Amount</span>
+                <span>{tr("mm.total", "Total Amount")}</span>
                 <span className="text-indigo-600">৳{grandTotal.toFixed(2)}</span>
               </div>
               {paidAmount > 0 && (
                 <div className="flex justify-between text-sm font-bold text-slate-600 mt-1">
-                  <span>Paid</span>
+                  <span>{tr("mm.paidL", "Paid")}</span>
                   <span className="text-slate-800">৳{paidAmount.toFixed(2)}</span>
                 </div>
               )}
@@ -235,13 +237,13 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                   <ShieldCheck className="text-emerald-400" size={24} />
                </div>
                <div>
-                 <p className="text-sm font-black tracking-wide">VERIFIED TRANSACTION</p>
-                 <p className="text-[10px] text-slate-300 mt-0.5">Digitally verified and processed securely through Tshastho.</p>
+                 <p className="text-sm font-black tracking-wide">{tr("mm.vtx", "VERIFIED TRANSACTION")}</p>
+                 <p className="text-[10px] text-slate-300 mt-0.5">{tr("mm.vtxSub", "Digitally verified and processed securely through Tshastho.")}</p>
                </div>
              </div>
              <div className="flex flex-wrap gap-2">
-                <span className="text-[10px] font-bold text-white bg-white/10 px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-400"/> Verified Pharmacy</span>
-                <span className="text-[10px] font-bold text-white bg-white/10 px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5"><ShieldCheck size={12} className="text-emerald-400"/> Secure Transaction</span>
+                <span className="text-[10px] font-bold text-white bg-white/10 px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-400"/> {tr("mm.vph", "Verified Pharmacy")}</span>
+                <span className="text-[10px] font-bold text-white bg-white/10 px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5"><ShieldCheck size={12} className="text-emerald-400"/> {tr("mm.stx", "Secure Transaction")}</span>
              </div>
           </div>
 
@@ -252,19 +254,19 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                    <QRCodeSVG value={`https://tshastho.com/track/${order.orderNumber}`} size={52} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-slate-700 uppercase tracking-wider">Scan to Track</p>
-                  <p className="text-[9px] text-slate-400">Verify this invoice online</p>
+                  <p className="text-[10px] font-bold text-slate-700 uppercase tracking-wider">{tr("mm.scan", "Scan to Track")}</p>
+                  <p className="text-[9px] text-slate-400">{tr("mm.verify", "Verify this invoice online")}</p>
                 </div>
              </div>
 
              <div className="text-center">
                 <div className="w-40 border-b border-slate-300 mb-1"></div>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Authorized Signature</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{tr("mm.sig", "Authorized Signature")}</p>
              </div>
 
-             <div className="text-right">
-                <img src="/logo.png" alt="Tshastho" className="h-7 ml-auto" onError={(e) => e.currentTarget.style.display='none'} />
-                <p className="text-[9px] text-slate-400 font-medium uppercase tracking-widest mt-1">Computer Generated Invoice</p>
+             <div className="text-end">
+                <img src="/logo.png" alt="Tshastho" className="h-7 ms-auto" onError={(e) => e.currentTarget.style.display='none'} />
+                <p className="text-[9px] text-slate-400 font-medium uppercase tracking-widest mt-1">{tr("mm.cg", "Computer Generated Invoice")}</p>
              </div>
           </div>
 

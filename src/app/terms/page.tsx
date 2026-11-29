@@ -50,6 +50,11 @@ export default function TermsPage() {
         { h: "Suspension and termination", p: [
           "We may suspend or close accounts that break these terms or put others at risk. You may stop using Tshastho at any time.",
         ] },
+        { h: "Blood donation features", p: [
+          "Blood requests must be genuine and posted only for a real patient. Fake, repeated or abusive requests may lead to removal and account suspension.",
+          "Blood donation must be voluntary. Do not pay or accept payment for blood. Eligibility checks and next-donation dates are guidance only; the hospital or blood bank makes the final decision. See our Medical notice at /blood-bank/disclaimer.",
+          "Blood banks must keep their stock, offers and camp information accurate.",
+        ] },
         { h: "Changes to these terms", p: [
           "We may update these terms. The latest version is always on this page, and continued use means you accept it.",
         ] },

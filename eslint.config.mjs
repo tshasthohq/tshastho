@@ -1,8 +1,17 @@
 import nextPlugin from '@next/eslint-plugin-next';
 import tseslintPlugin from '@typescript-eslint/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
 
 export default [
   {
+    ignores: ['.next/**', 'out/**', 'build/**', 'node_modules/**', 'next-env.d.ts'],
+  },
+  {
+    files: ['**/*.{js,jsx,ts,tsx,mjs}'],
+    languageOptions: {
+      parser: tsParser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
     plugins: {
       '@next/next': nextPlugin,
       '@typescript-eslint': tseslintPlugin,
@@ -16,12 +25,7 @@ export default [
     },
   },
   {
-    files: ['**/*.js'], // Allow require() in plain JS scripts
-    rules: {
-      '@typescript-eslint/no-require-imports': 'off',
-    },
-  },
-  {
-    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts'],
+    files: ['**/*.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 ];

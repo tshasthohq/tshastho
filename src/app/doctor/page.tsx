@@ -5,8 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Calendar, Clock, User, Check, X, AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import ProfileViewsCard from "@/components/doctor/ProfileViewsCard";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function DoctorDashboard() {
+  const { t: tr } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   
@@ -27,10 +30,10 @@ export default function DoctorDashboard() {
         setAppointments(data.appointments || []);
         setError("");
       } else {
-        setError(data.error || "Failed to load profile");
+        setError(data.error || tr("px.8fc07bbb", "Failed to load profile"));
       }
     } catch (err) {
-      setError("Network error occurred");
+      setError(tr("px.e95b5c94", "Network error occurred"));
     } finally {
       setLoading(false);
     }
@@ -60,7 +63,7 @@ export default function DoctorDashboard() {
   };
 
   if (authLoading || loading) {
-    return <div className="p-10 text-center text-slate-500">Loading doctor dashboard...</div>;
+    return <div className="p-10 text-center text-slate-500">{tr("px.19b03c0b", "Loading doctor dashboard...")}</div>;
   }
 
   if (error || !doctor) {
@@ -68,9 +71,9 @@ export default function DoctorDashboard() {
       <div className="p-6 max-w-md mx-auto mt-10 text-center">
         <div className="bg-red-50 border border-red-200 text-red-600 p-6 rounded-2xl mb-4 flex flex-col items-center">
           <AlertCircle size={40} className="mb-3" />
-          <h2 className="font-bold text-lg mb-1">Profile Error</h2>
-          <p className="text-sm">{error || "Doctor profile not found for this account."}</p>
-          <p className="text-xs mt-2 text-red-500">Are you logged in with a Patient account instead?</p>
+          <h2 className="font-bold text-lg mb-1">{tr("px.55bada84", "Profile Error")}</h2>
+          <p className="text-sm">{error || tr("px.293cd78d", "Doctor profile not found for this account.")}</p>
+          <p className="text-xs mt-2 text-red-500">{tr("px.bbf2713d", "Are you logged in with a Patient account instead?")}</p>
         </div>
       </div>
     );
@@ -85,6 +88,7 @@ export default function DoctorDashboard() {
 
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto">
+      <div className="mb-4"><ProfileViewsCard /></div>
       {/* Profile Banner */}
       <div className="bg-gradient-to-br from-blue-600 to-cyan-600 text-white rounded-3xl p-6 mb-6 shadow-lg">
         <div className="flex items-center gap-4 mb-6">
@@ -93,30 +97,30 @@ export default function DoctorDashboard() {
           </div>
           <div>
             <h1 className="text-xl font-bold">{greeting}, {doctorName}!</h1>
-            <p className="text-blue-100 text-sm">{user?.role === 'DOCTOR_STAFF' ? (user?.staffRole || 'Staff') : doctor.specialty}</p>
+            <p className="text-blue-100 text-sm">{user?.role === 'DOCTOR_STAFF' ? (user?.staffRole || tr("px.a4730a22", "Staff")) : doctor.specialty}</p>
           </div>
         </div>
         
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/10">
             <p className="text-2xl font-bold">{pending.length}</p>
-            <p className="text-[10px] text-blue-100 uppercase font-semibold">Requested</p>
+            <p className="text-[10px] text-blue-100 uppercase font-semibold">{tr("px.c26bf60f", "Requested")}</p>
           </div>
           <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/10">
             <p className="text-2xl font-bold">{confirmed.length}</p>
-            <p className="text-[10px] text-blue-100 uppercase font-semibold">Confirmed</p>
+            <p className="text-[10px] text-blue-100 uppercase font-semibold">{tr("px.8cc7acb8", "Confirmed")}</p>
           </div>
           <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/10">
             <p className="text-2xl font-bold">{completed.length}</p>
-            <p className="text-[10px] text-blue-100 uppercase font-semibold">Completed</p>
+            <p className="text-[10px] text-blue-100 uppercase font-semibold">{tr("px.1798b3ba", "Completed")}</p>
           </div>
         </div>
       </div>
 
       {/* Appointment List */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold text-slate-800">Recent Appointments</h2>
-        <Link href="/doctor/appointments" className="text-sm text-blue-600 font-medium hover:underline">View All</Link>
+        <h2 className="text-lg font-bold text-slate-800">{tr("px.7e4b8506", "Recent Appointments")}</h2>
+        <Link href="/doctor/appointments" className="text-sm text-blue-600 font-medium hover:underline">{tr("px.efd83559", "View All")}</Link>
       </div>
 
       {appointments.length === 0 ? (
@@ -124,10 +128,10 @@ export default function DoctorDashboard() {
           <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-4">
             <Calendar size={28} />
           </div>
-          <h3 className="text-slate-800 font-bold text-lg mb-1">No appointments yet</h3>
-          <p className="text-slate-500 text-sm mb-6 max-w-xs">When patients book an appointment, it will appear here.</p>
+          <h3 className="text-slate-800 font-bold text-lg mb-1">{tr("px.ce7c3dca", "No appointments yet")}</h3>
+          <p className="text-slate-500 text-sm mb-6 max-w-xs">{tr("px.0594bb8e", "When patients book an appointment, it will appear here.")}</p>
           <button onClick={loadData} className="px-6 py-2.5 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition text-sm">
-            Refresh
+            {tr("px.56e3badc", "Refresh")}
           </button>
         </div>
       ) : (
@@ -140,7 +144,7 @@ export default function DoctorDashboard() {
                     <User size={20} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-800 text-sm">{apt.patient?.name || "Patient"}</h3>
+                    <h3 className="font-bold text-slate-800 text-sm">{apt.patient?.name || tr("px.de5c57ff", "Patient")}</h3>
                     <p className="text-xs text-slate-500">{apt.patient?.phone}</p>
                   </div>
                 </div>
@@ -161,10 +165,10 @@ export default function DoctorDashboard() {
               {apt.status === "REQUESTED" && (
                 <div className="flex gap-2 pt-2">
                   <button onClick={() => updateStatus(apt.id, "CONFIRMED")} className="flex-1 flex items-center justify-center gap-1 bg-green-600 text-white py-2 rounded-lg text-xs font-semibold hover:bg-green-700 transition">
-                    <Check size={14} /> Accept
+                    <Check size={14} />{" "}{tr("px.bb54db51", "Accept")}
                   </button>
                   <button onClick={() => updateStatus(apt.id, "REJECTED")} className="flex-1 flex items-center justify-center gap-1 bg-red-50 text-red-600 py-2 rounded-lg text-xs font-semibold hover:bg-red-100 transition">
-                    <X size={14} /> Reject
+                    <X size={14} />{" "}{tr("px.2b03b592", "Reject")}
                   </button>
                 </div>
               )}

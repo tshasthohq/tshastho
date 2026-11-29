@@ -5,8 +5,10 @@ import { ArrowLeft, Printer, Phone, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TshasthoLogo } from "@/components/brand/TshasthoLogo";
 import { useBranding } from "@/hooks/useBranding";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function OrderDetailPage() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const params = useParams();
   const orderId = params?.id as string;
@@ -35,8 +37,8 @@ export default function OrderDetailPage() {
     day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
   });
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
-  if (!order) return <div className="p-6 text-center text-slate-500">Order not found</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
+  if (!order) return <div className="p-6 text-center text-slate-500">{tr("px.494cbc7f", "Order not found")}</div>;
 
   const shopInitial = order.pharmacy?.shopName?.charAt(0)?.toUpperCase() || "P";
   const shopLogo = order.pharmacy?.logo;
@@ -49,7 +51,7 @@ export default function OrderDetailPage() {
         <button onClick={() => router.back()} className="flex items-center gap-2 text-slate-600">
           <ArrowLeft size={20} />
         </button>
-        <h1 className="font-bold text-slate-800">Order Memo</h1>
+        <h1 className="font-bold text-slate-800">{tr("px.b9c0b14b", "Order Memo")}</h1>
         <button onClick={handlePrint} className="p-2 text-blue-600">
           <Printer size={20} />
         </button>
@@ -95,7 +97,7 @@ export default function OrderDetailPage() {
             <div className="flex flex-col items-end flex-shrink-0">
               <TshasthoLogo size={30} showText={true} />
               <p className="text-[9px] text-slate-500 mt-1 text-right">
-                Connected Healthcare. Trusted Care.
+                {tr("px.2b5795b0", "Connected Healthcare. Trusted Care.")}
               </p>
             </div>
           </div>
@@ -103,10 +105,10 @@ export default function OrderDetailPage() {
           {/* ============ TITLE ============ */}
           <div className="text-center mb-6">
             <div className="inline-block bg-slate-900 text-white px-8 py-2.5 rounded-lg">
-              <h1 className="text-base font-bold tracking-widest">SALE MEMO</h1>
+              <h1 className="text-base font-bold tracking-widest">{tr("px.f7fea72c", "SALE MEMO")}</h1>
             </div>
             <p className="text-xs text-slate-500 mt-3 font-mono">
-              Order #{order.orderNumber}
+              {tr("px.f1e486fe", "Order #")}{order.orderNumber}
             </p>
           </div>
 
@@ -123,12 +125,12 @@ export default function OrderDetailPage() {
                       </svg>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase font-bold tracking-wider text-green-100">Payment Status</p>
-                      <p className="text-2xl font-bold">FULLY PAID</p>
+                      <p className="text-[10px] uppercase font-bold tracking-wider text-green-100">{tr("px.584e9778", "Payment Status")}</p>
+                      <p className="text-2xl font-bold">{tr("px.d225b2d2", "FULLY PAID")}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] text-green-100">Paid</p>
+                    <p className="text-[10px] text-green-100">{tr("px.dc9d4584", "Paid")}</p>
                     <p className="text-lg font-bold">৳{parseFloat(order.paidAmount).toFixed(2)}</p>
                   </div>
                 </div>
@@ -141,22 +143,22 @@ export default function OrderDetailPage() {
                         <span className="text-2xl">💰</span>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase font-bold tracking-wider text-amber-100">Partial Payment</p>
-                        <p className="text-xl font-bold">PARTIALLY PAID</p>
+                        <p className="text-[10px] uppercase font-bold tracking-wider text-amber-100">{tr("px.30028e49", "Partial Payment")}</p>
+                        <p className="text-xl font-bold">{tr("px.13d198cc", "PARTIALLY PAID")}</p>
                       </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-2 bg-white/10 rounded-lg p-2">
                     <div className="text-center">
-                      <p className="text-[9px] text-amber-100">Total</p>
+                      <p className="text-[9px] text-amber-100">{tr("px.b25928c6", "Total")}</p>
                       <p className="text-sm font-bold">৳{parseFloat(order.finalAmount).toFixed(2)}</p>
                     </div>
                     <div className="text-center border-x border-white/20">
-                      <p className="text-[9px] text-amber-100">Paid</p>
+                      <p className="text-[9px] text-amber-100">{tr("px.dc9d4584", "Paid")}</p>
                       <p className="text-sm font-bold text-green-200">৳{parseFloat(order.paidAmount).toFixed(2)}</p>
                     </div>
                     <div className="text-center">
-                      <p className="text-[9px] text-amber-100">Due</p>
+                      <p className="text-[9px] text-amber-100">{tr("px.145caf29", "Due")}</p>
                       <p className="text-sm font-bold text-red-200">৳{parseFloat(order.dueAmount).toFixed(2)}</p>
                     </div>
                   </div>
@@ -169,13 +171,13 @@ export default function OrderDetailPage() {
                       <span className="text-2xl">⚠️</span>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase font-bold tracking-wider text-red-100">Due Amount</p>
+                      <p className="text-[10px] uppercase font-bold tracking-wider text-red-100">{tr("px.00c45e0a", "Due Amount")}</p>
                       <p className="text-2xl font-bold">৳{parseFloat(order.dueAmount).toFixed(2)}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] text-red-100">Status</p>
-                    <p className="text-sm font-bold">UNPAID</p>
+                    <p className="text-[10px] text-red-100">{tr("px.bae7d5be", "Status")}</p>
+                    <p className="text-sm font-bold">{tr("px.d58fc6f0", "UNPAID")}</p>
                   </div>
                 </div>
               )}
@@ -189,8 +191,8 @@ export default function OrderDetailPage() {
                   <span className="text-2xl">⏳</span>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase font-bold tracking-wider text-yellow-100">Status</p>
-                  <p className="text-xl font-bold">PENDING</p>
+                  <p className="text-[10px] uppercase font-bold tracking-wider text-yellow-100">{tr("px.bae7d5be", "Status")}</p>
+                  <p className="text-xl font-bold">{tr("px.0a7b38b7", "PENDING")}</p>
                 </div>
               </div>
             </div>
@@ -200,10 +202,10 @@ export default function OrderDetailPage() {
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div className="bg-slate-50 rounded-xl p-4">
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                Bill To
+                {tr("px.c0acb224", "Bill To")}
               </p>
               <p className="text-sm font-bold text-slate-900">
-                {order.patient?.name || "Customer"}
+                {order.patient?.name || tr("px.0e85749a", "Customer")}
               </p>
               <p className="text-xs text-slate-600 mt-1 flex items-center gap-1">
                 <Phone size={11} /> {order.deliveryPhone}
@@ -214,26 +216,26 @@ export default function OrderDetailPage() {
               </p>
               {order.receiverPhone && (
                 <p className="text-[10px] text-slate-500 mt-2 italic">
-                  Receiver: {order.receiverPhone}
+                  {tr("px.594168d0", "Receiver:")}{" "}{order.receiverPhone}
                 </p>
               )}
             </div>
 
             <div className="bg-slate-50 rounded-xl p-4">
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                Order Information
+                {tr("px.0aacab8e", "Order Information")}
               </p>
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Date:</span>
+                  <span className="text-slate-500">{tr("px.81b7d2ea", "Date:")}</span>
                   <span className="text-slate-900 font-medium">{formatDate(order.createdAt)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Payment:</span>
+                  <span className="text-slate-500">{tr("px.23b05ae0", "Payment:")}</span>
                   <span className="text-slate-900 font-medium">{order.paymentMethod}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Status:</span>
+                  <span className="text-slate-500">{tr("px.11dc9e19", "Status:")}</span>
                   <span className={`font-bold ${
                     order.status === "DELIVERED" ? "text-green-700" :
                     order.status === "PENDING" ? "text-yellow-700" :
@@ -251,10 +253,10 @@ export default function OrderDetailPage() {
               <thead>
                 <tr className="bg-slate-900 text-white">
                   <th className="py-2.5 px-3 text-left text-[10px] font-bold uppercase tracking-wider w-10">#</th>
-                  <th className="py-2.5 px-3 text-left text-[10px] font-bold uppercase tracking-wider">Medicine</th>
-                  <th className="py-2.5 px-3 text-center text-[10px] font-bold uppercase tracking-wider w-16">Qty</th>
-                  <th className="py-2.5 px-3 text-right text-[10px] font-bold uppercase tracking-wider w-24">Rate</th>
-                  <th className="py-2.5 px-3 text-right text-[10px] font-bold uppercase tracking-wider w-28">Amount</th>
+                  <th className="py-2.5 px-3 text-left text-[10px] font-bold uppercase tracking-wider">{tr("px.cd8c2df2", "Medicine")}</th>
+                  <th className="py-2.5 px-3 text-center text-[10px] font-bold uppercase tracking-wider w-16">{tr("px.1e5ff9e5", "Qty")}</th>
+                  <th className="py-2.5 px-3 text-right text-[10px] font-bold uppercase tracking-wider w-24">{tr("px.3a9c736b", "Rate")}</th>
+                  <th className="py-2.5 px-3 text-right text-[10px] font-bold uppercase tracking-wider w-28">{tr("px.43dc8532", "Amount")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -265,7 +267,7 @@ export default function OrderDetailPage() {
                       <p className="text-xs font-semibold text-slate-900">{item.medicineName}</p>
                       {item.unitType !== "piece" && (
                         <p className="text-[10px] text-slate-500 capitalize mt-0.5">
-                          (per {item.unitType})
+                          {tr("px.94d1e73a", "(per")}{" "}{item.unitType})
                         </p>
                       )}
                     </td>
@@ -283,33 +285,33 @@ export default function OrderDetailPage() {
             <div className="w-full max-w-xs">
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Subtotal</span>
+                  <span className="text-slate-600">{tr("px.97f7359e", "Subtotal")}</span>
                   <span className="text-slate-900">৳{parseFloat(order.totalAmount).toFixed(2)}</span>
                 </div>
                 {parseFloat(order.deliveryFee) > 0 && (
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Delivery Fee</span>
+                    <span className="text-slate-600">{tr("px.9c12c6cb", "Delivery Fee")}</span>
                     <span className="text-slate-900">৳{parseFloat(order.deliveryFee).toFixed(2)}</span>
                   </div>
                 )}
                 {parseFloat(order.discountAmount) > 0 && (
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Discount</span>
+                    <span className="text-slate-600">{tr("px.b524936d", "Discount")}</span>
                     <span className="text-red-600">− ৳{parseFloat(order.discountAmount).toFixed(2)}</span>
                   </div>
                 )}
               </div>
               <div className="mt-3 pt-3 border-t-2 border-slate-900 flex justify-between items-center">
-                <span className="text-base font-bold text-slate-900">TOTAL</span>
+                <span className="text-base font-bold text-slate-900">{tr("px.5c6505ae", "TOTAL")}</span>
                 <span className="text-xl font-bold text-green-700">৳{parseFloat(order.finalAmount).toFixed(2)}</span>
               </div>
               <div className="mt-2 pt-2 border-t border-slate-200 flex justify-between items-center">
-                <span className="text-sm font-bold text-green-700">PAID NOW</span>
+                <span className="text-sm font-bold text-green-700">{tr("px.185af6f3", "PAID NOW")}</span>
                 <span className="text-lg font-bold text-green-700">৳{parseFloat(order.paidAmount || 0).toFixed(2)}</span>
               </div>
               {parseFloat(order.dueAmount) > 0 && (
                 <div className="mt-1 pt-1 border-t border-red-200 flex justify-between items-center">
-                  <span className="text-sm font-bold text-red-600">DUE</span>
+                  <span className="text-sm font-bold text-red-600">{tr("px.823aaa38", "DUE")}</span>
                   <span className="text-lg font-bold text-red-600">৳{parseFloat(order.dueAmount).toFixed(2)}</span>
                 </div>
               )}
@@ -325,25 +327,25 @@ export default function OrderDetailPage() {
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-bold text-green-800">VERIFIED TRANSACTION</p>
-                <p className="text-[10px] text-green-700">Powered by Tshastho</p>
+                <p className="text-sm font-bold text-green-800">{tr("px.d562f5f2", "VERIFIED TRANSACTION")}</p>
+                <p className="text-[10px] text-green-700">{tr("px.e0208d06", "Powered by Tshastho")}</p>
               </div>
             </div>
             <p className="text-[11px] text-slate-600 mb-3">
-              This sale has been processed through <strong>Tshastho</strong> — Bangladesh's trusted digital healthcare platform.
+              {tr("px.e6e12989", "This sale has been processed through")}{" "}<strong>{tr("px.0050a65c", "Tshastho")}</strong>{" "}{tr("px.032ed9f0", "— Bangladesh's trusted digital healthcare platform.")}
             </p>
             <div className="grid grid-cols-2 gap-2 text-[10px]">
               <div className="flex items-center gap-1 text-slate-700">
-                <span className="text-green-600">✓</span> Verified Pharmacy
+                <span className="text-green-600">✓</span>{" "}{tr("px.71784fab", "Verified Pharmacy")}
               </div>
               <div className="flex items-center gap-1 text-slate-700">
-                <span className="text-green-600">✓</span> Genuine Medicine
+                <span className="text-green-600">✓</span>{" "}{tr("px.8e6a533e", "Genuine Medicine")}
               </div>
               <div className="flex items-center gap-1 text-slate-700">
-                <span className="text-green-600">✓</span> Secure Transaction
+                <span className="text-green-600">✓</span>{" "}{tr("px.aa9c1edf", "Secure Transaction")}
               </div>
               <div className="flex items-center gap-1 text-slate-700">
-                <span className="text-green-600">✓</span> Trusted Platform
+                <span className="text-green-600">✓</span>{" "}{tr("px.a4ce5eb0", "Trusted Platform")}
               </div>
             </div>
           </div>
@@ -351,25 +353,25 @@ export default function OrderDetailPage() {
           {/* ============ FOOTER ============ */}
           <div className="text-center pt-4 border-t border-slate-200 footer-section">
             <p className="text-sm font-bold text-slate-800 mb-1">
-              Thank you for your purchase!
+              {tr("px.9e667404", "Thank you for your purchase!")}
             </p>
             <p className="text-[10px] text-slate-500">
-              For support: <strong>{branding.supportPhone}</strong>
+              {tr("px.9324e697", "For support:")}{" "}<strong>{branding.supportPhone}</strong>
             </p>
             <div className="flex justify-center mt-3">
               <TshasthoLogo size={22} showText={true} />
             </div>
             <p className="text-[9px] text-slate-400 mt-1 italic">
-              {branding.tagline || "Better Health, Brighter Tomorrow"}
+              {branding.tagline || tr("px.23423a0c", "Better Health, Brighter Tomorrow")}
             </p>
             <p className="text-[8px] text-slate-300 mt-2">
-              This is a computer-generated memo. No signature required.
+              {tr("px.62e20235", "This is a computer-generated memo. No signature required.")}
             </p>
           </div>
         </div>
 
         <Button onClick={handlePrint} className="w-full mt-4 print:hidden">
-          <Printer size={16} className="mr-2" /> Print / Save PDF
+          <Printer size={16} className="mr-2" />{" "}{tr("px.6b15347b", "Print / Save PDF")}
         </Button>
       </div>
 

@@ -69,14 +69,14 @@ export async function alertDonors(req: Req): Promise<number> {
       message: `${req.units} bag(s) needed at ${req.hospital}, ${req.district}. Tap to see and help.`,
       type: "alert",
       category: "BLOOD_ALERT",
-      link: "/blood-bank",
+      link: `/blood-bank?ask=${req.id}`,
     })),
   });
   const pushTitle = `${urgent ? "Urgent: " : ""}${groupLabel(req.bloodGroup)} blood needed`;
   const pushBody = `${req.units} bag(s) needed at ${req.hospital}, ${req.district}. Tap to help.`;
   await Promise.allSettled(
     targets.map((t) =>
-      sendPush(t.userId, { title: pushTitle, body: pushBody, url: "/blood-bank", tag: `blood-${req.id}` })
+      sendPush(t.userId, { title: pushTitle, body: pushBody, url: `/blood-bank?ask=${req.id}`, tag: `blood-${req.id}` })
     )
   );
   return targets.length;

@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
 import { UserPlus, Plus, X, CheckCircle, XCircle, Clock, AlertTriangle, ArrowRight } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function ReferralsPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [cases, setCases] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +43,7 @@ export default function ReferralsPage() {
     });
     setProcessing(false);
     if (res.ok) { setSelected(null); setNotes(""); setReason(""); setAction(""); load(); }
-    else alert("Failed");
+    else alert(tr("px.09fef5d8", "Failed"));
   };
 
   const statusColor = (s: string) => {
@@ -67,11 +69,11 @@ export default function ReferralsPage() {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
           <UserPlus className="text-blue-600" size={22} />
-          <h1 className="text-xl font-bold text-slate-800">Doctor Referrals</h1>
+          <h1 className="text-xl font-bold text-slate-800">{tr("px.e83c43a3", "Doctor Referrals")}</h1>
         </div>
         <Link href="/doctor/referrals/new"
           className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium">
-          <Plus size={16} /> New
+          <Plus size={16} />{" "}{tr("px.6403f2b7", "New")}
         </Link>
       </div>
 
@@ -79,19 +81,19 @@ export default function ReferralsPage() {
         <button onClick={() => setDir("sent")}
           className={`flex-1 py-2 rounded-xl text-sm font-medium ${
             dir === "sent" ? "bg-blue-600 text-white" : "bg-white border border-slate-200"
-          }`}>Sent</button>
+          }`}>{tr("px.35f49dcf", "Sent")}</button>
         <button onClick={() => setDir("received")}
           className={`flex-1 py-2 rounded-xl text-sm font-medium ${
             dir === "received" ? "bg-blue-600 text-white" : "bg-white border border-slate-200"
-          }`}>Received</button>
+          }`}>{tr("px.27548c4f", "Received")}</button>
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : cases.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl">
           <UserPlus className="mx-auto text-slate-300 mb-2" size={40} />
-          <p className="text-slate-500 text-sm">No {dir} referrals.</p>
+          <p className="text-slate-500 text-sm">{tr("px.816c52fd", "No")}{" "}{dir}{" "}{tr("px.23f6af21", "referrals.")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -104,7 +106,7 @@ export default function ReferralsPage() {
                     {dir === "sent" ? `To: Dr. ${c.consultingDoctor?.user?.name || "—"}` : `From: Dr. ${c.referringDoctor?.user?.name}`}
                   </div>
                   <div className="text-xs text-slate-500 truncate">
-                    Patient: {c.patient?.name || "—"}
+                    {tr("px.6da1f15b", "Patient:")}{" "}{c.patient?.name || "—"}
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
@@ -133,31 +135,31 @@ export default function ReferralsPage() {
                   <>
                     <button onClick={() => { setSelected(c); setAction("ACCEPT"); }}
                       className="flex-1 bg-green-600 text-white py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1">
-                      <CheckCircle size={12} /> Accept
+                      <CheckCircle size={12} />{" "}{tr("px.bb54db51", "Accept")}
                     </button>
                     <button onClick={() => { setSelected(c); setAction("DECLINE"); }}
                       className="flex-1 bg-red-50 text-red-600 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1">
-                      <XCircle size={12} /> Decline
+                      <XCircle size={12} />{" "}{tr("px.b59cf9ed", "Decline")}
                     </button>
                   </>
                 )}
                 {dir === "received" && c.status === "ACCEPTED" && (
                   <button onClick={() => { setSelected(c); setAction("COMPLETE"); }}
                     className="flex-1 bg-green-600 text-white py-2 rounded-xl text-xs font-medium">
-                    Mark Completed
+                    {tr("px.40376f7c", "Mark Completed")}
                   </button>
                 )}
                 {dir === "sent" && ["PENDING", "ACCEPTED"].includes(c.status) && (
                   <button onClick={() => { setSelected(c); setAction("CANCEL"); }}
                     className="flex-1 bg-slate-100 text-slate-700 py-2 rounded-xl text-xs font-medium">
-                    Cancel
+                    {tr("px.77dfd213", "Cancel")}
                   </button>
                 )}
               </div>
 
               {c.consultingNotes && c.status === "COMPLETED" && (
                 <div className="mt-3 bg-green-50 p-2 rounded-lg text-xs text-green-800">
-                  <strong>Notes:</strong> {c.consultingNotes}
+                  <strong>{tr("px.9c3befe7", "Notes:")}</strong> {c.consultingNotes}
                 </div>
               )}
             </div>
@@ -170,34 +172,34 @@ export default function ReferralsPage() {
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white">
-              <h2 className="font-bold">{action === "ACCEPT" && "Accept Referral"}
-                {action === "DECLINE" && "Decline Referral"}
-                {action === "COMPLETE" && "Complete Referral"}
-                {action === "CANCEL" && "Cancel Referral"}</h2>
+              <h2 className="font-bold">{action === "ACCEPT" && tr("px.e3472424", "Accept Referral")}
+                {action === "DECLINE" && tr("px.bb520df5", "Decline Referral")}
+                {action === "COMPLETE" && tr("px.87270aff", "Complete Referral")}
+                {action === "CANCEL" && tr("px.60423527", "Cancel Referral")}</h2>
               <button onClick={() => { setSelected(null); setAction(""); }}><X size={20} /></button>
             </div>
             <div className="p-4 space-y-3">
               {action === "DECLINE" && (
                 <textarea value={reason} onChange={(e) => setReason(e.target.value)}
-                  rows={3} placeholder="Reason for declining *"
+                  rows={3} placeholder={tr("px.8a873eb1", "Reason for declining *")}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
               )}
               {action === "COMPLETE" && (
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)}
-                  rows={5} placeholder="Consulting notes (findings, advice, treatment)"
+                  rows={5} placeholder={tr("px.83cec84c", "Consulting notes (findings, advice, treatment)")}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
               )}
               {action === "ACCEPT" && (
-                <p className="text-sm text-slate-600">Accept this referral case?</p>
+                <p className="text-sm text-slate-600">{tr("px.8173c8ab", "Accept this referral case?")}</p>
               )}
               {action === "CANCEL" && (
-                <p className="text-sm text-slate-600">Cancel this referral?</p>
+                <p className="text-sm text-slate-600">{tr("px.42e80290", "Cancel this referral?")}</p>
               )}
               <button onClick={handleAction} disabled={processing}
                 className={`w-full py-3 rounded-xl font-medium disabled:opacity-50 ${
                   action === "DECLINE" || action === "CANCEL" ? "bg-red-600 text-white" : "bg-green-600 text-white"
                 }`}>
-                {processing ? "Processing..." : "Confirm"}
+                {processing ? tr("px.272bc02e", "Processing...") : tr("px.04a21221", "Confirm")}
               </button>
             </div>
           </div>

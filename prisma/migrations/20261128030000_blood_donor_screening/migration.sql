@@ -1,0 +1,2 @@
+ALTER TABLE "BloodDonor" ADD COLUMN "screenedAt" TIMESTAMP(3),
+ADD COLUMN "deferUntil" TIMESTAMP(3);

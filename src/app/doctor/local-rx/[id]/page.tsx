@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Printer } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function LocalRxViewPage() {
+  const { t: tr } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
@@ -26,8 +28,8 @@ export default function LocalRxViewPage() {
     }).finally(() => setLoading(false));
   }, [user, params.id]);
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
-  if (!rx) return <div className="p-6 text-center text-slate-500">Prescription not found</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
+  if (!rx) return <div className="p-6 text-center text-slate-500">{tr("px.d71c5fb7", "Prescription not found")}</div>;
 
   const items = (rx.items as any[]) || [];
   const patient = rx.localPatient;
@@ -40,11 +42,11 @@ export default function LocalRxViewPage() {
             <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-lg">
               <ArrowLeft size={20} />
             </button>
-            <h1 className="font-bold text-slate-800">Prescription</h1>
+            <h1 className="font-bold text-slate-800">{tr("px.c0b3a992", "Prescription")}</h1>
           </div>
           <button onClick={() => window.print()}
             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium">
-            <Printer size={14} /> Print
+            <Printer size={14} />{" "}{tr("px.5b221e9c", "Print")}
           </button>
         </div>
       </div>
@@ -55,8 +57,8 @@ export default function LocalRxViewPage() {
           <div className="border-b-2 border-blue-600 pb-4 mb-5">
             <div className="flex justify-between items-start">
               <div>
-                <div className="text-2xl font-bold text-blue-600 mb-1">Tshastho</div>
-                <div className="text-xs text-slate-500">Connected Healthcare. Trusted Care.</div>
+                <div className="text-2xl font-bold text-blue-600 mb-1">{tr("px.0050a65c", "Tshastho")}</div>
+                <div className="text-xs text-slate-500">{tr("px.2b5795b0", "Connected Healthcare. Trusted Care.")}</div>
               </div>
               <div className="text-right">
                 <div className="font-mono text-xs text-slate-500">{rx.prescriptionNo}</div>
@@ -67,69 +69,69 @@ export default function LocalRxViewPage() {
 
           {/* Doctor Info */}
           <div className="mb-5 pb-4 border-b border-dashed border-slate-200">
-            <div className="font-bold text-lg text-slate-800">Dr. {doctor?.userId ? "" : ""}{user?.name || "Doctor"}</div>
+            <div className="font-bold text-lg text-slate-800">{tr("px.ff9676a8", "Dr.")}{" "}{doctor?.userId ? "" : ""}{user?.name || tr("px.e2a84ab0", "Doctor")}</div>
             {doctor?.specialty && <div className="text-sm text-blue-600">{doctor.specialty}</div>}
             {doctor?.licenseNumber && (
-              <div className="text-xs text-slate-500">BMDC Reg: {doctor.licenseNumber}</div>
+              <div className="text-xs text-slate-500">{tr("px.47445c93", "BMDC Reg:")}{" "}{doctor.licenseNumber}</div>
             )}
             {doctor?.chamberAddress && (
               <div className="text-xs text-slate-500 mt-1">{doctor.chamberAddress}</div>
             )}
             {rx.chamber && (
               <div className="text-xs text-slate-500 mt-1">
-                Chamber: {rx.chamber.name}
+                {tr("px.57b0a7d3", "Chamber:")}{" "}{rx.chamber.name}
               </div>
             )}
           </div>
-// PART2
+
 
           {/* Patient Info */}
           <div className="grid grid-cols-2 gap-3 mb-5 pb-4 border-b border-dashed border-slate-200 text-sm">
             <div>
-              <div className="text-xs text-slate-500">Patient Name</div>
+              <div className="text-xs text-slate-500">{tr("px.ce790932", "Patient Name")}</div>
               <div className="font-medium">{patient?.name || "—"}</div>
             </div>
             <div>
-              <div className="text-xs text-slate-500">Age / Gender</div>
+              <div className="text-xs text-slate-500">{tr("px.ce5ab38c", "Age / Gender")}</div>
               <div className="font-medium">
                 {patient?.age ? `${patient.age} yr` : "—"}
                 {patient?.gender ? ` / ${patient.gender}` : ""}
               </div>
             </div>
             <div>
-              <div className="text-xs text-slate-500">Phone</div>
+              <div className="text-xs text-slate-500">{tr("px.77064d52", "Phone")}</div>
               <div className="font-medium">{patient?.phone || "—"}</div>
             </div>
             <div>
-              <div className="text-xs text-slate-500">Blood Group</div>
+              <div className="text-xs text-slate-500">{tr("px.aef94a22", "Blood Group")}</div>
               <div className="font-medium">{patient?.bloodGroup || "—"}</div>
             </div>
           </div>
 
           {rx.chiefComplaint && (
             <div className="mb-3">
-              <div className="text-xs font-bold text-slate-600 uppercase mb-1">Chief Complaint</div>
+              <div className="text-xs font-bold text-slate-600 uppercase mb-1">{tr("px.a0bc2969", "Chief Complaint")}</div>
               <p className="text-sm text-slate-700 whitespace-pre-wrap">{rx.chiefComplaint}</p>
             </div>
           )}
 
           {rx.examination && (
             <div className="mb-3">
-              <div className="text-xs font-bold text-slate-600 uppercase mb-1">Examination</div>
+              <div className="text-xs font-bold text-slate-600 uppercase mb-1">{tr("px.c26c7288", "Examination")}</div>
               <p className="text-sm text-slate-700 whitespace-pre-wrap">{rx.examination}</p>
             </div>
           )}
 
           {rx.diagnosis && (
             <div className="mb-3">
-              <div className="text-xs font-bold text-slate-600 uppercase mb-1">Diagnosis</div>
+              <div className="text-xs font-bold text-slate-600 uppercase mb-1">{tr("px.3be0c08a", "Diagnosis")}</div>
               <p className="text-sm font-medium text-slate-800 whitespace-pre-wrap">{rx.diagnosis}</p>
             </div>
           )}
 
           {rx.investigations && (
             <div className="mb-4">
-              <div className="text-xs font-bold text-slate-600 uppercase mb-1">Investigations</div>
+              <div className="text-xs font-bold text-slate-600 uppercase mb-1">{tr("px.dc715e36", "Investigations")}</div>
               <p className="text-sm text-slate-700 whitespace-pre-wrap">{rx.investigations}</p>
             </div>
           )}
@@ -153,7 +155,7 @@ export default function LocalRxViewPage() {
                       )}
                     </div>
                     {item.quantity && (
-                      <div className="text-xs text-slate-500 whitespace-nowrap">Qty: {item.quantity}</div>
+                      <div className="text-xs text-slate-500 whitespace-nowrap">{tr("px.324ae9ca", "Qty:")}{" "}{item.quantity}</div>
                     )}
                   </div>
                 </div>
@@ -163,14 +165,14 @@ export default function LocalRxViewPage() {
 
           {rx.advice && (
             <div className="mb-4 bg-blue-50 p-3 rounded-lg">
-              <div className="text-xs font-bold text-blue-700 uppercase mb-1">Advice</div>
+              <div className="text-xs font-bold text-blue-700 uppercase mb-1">{tr("px.8295b736", "Advice")}</div>
               <p className="text-sm text-blue-800 whitespace-pre-wrap">{rx.advice}</p>
             </div>
           )}
 
           {rx.followUpDate && (
             <div className="mb-4 bg-amber-50 p-3 rounded-lg">
-              <div className="text-xs font-bold text-amber-700 uppercase mb-1">Follow-up</div>
+              <div className="text-xs font-bold text-amber-700 uppercase mb-1">{tr("px.a931af11", "Follow-up")}</div>
               <p className="text-sm text-amber-800">
                 {new Date(rx.followUpDate).toLocaleDateString()}
                 {rx.followUpNotes && ` — ${rx.followUpNotes}`}
@@ -180,7 +182,7 @@ export default function LocalRxViewPage() {
 
           <div className="mt-8 pt-4 border-t border-slate-200 text-center">
             <div className="text-xs text-slate-500">
-              Consultation Fee: ৳ {Number(rx.fee).toFixed(2)}
+              {tr("px.2c8944cf", "Consultation Fee: ৳")}{" "}{Number(rx.fee).toFixed(2)}
             </div>
             <div className="flex justify-center my-3">
               <QRCodeSVG
@@ -189,7 +191,7 @@ export default function LocalRxViewPage() {
                 level="M"
               />
             </div>
-            <div className="text-xs text-slate-400 mt-1">Generated by Tshastho · tshastho.com</div>
+            <div className="text-xs text-slate-400 mt-1">{tr("px.cc9b5b49", "Generated by Tshastho · tshastho.com")}</div>
           </div>
         </div>
       </div>

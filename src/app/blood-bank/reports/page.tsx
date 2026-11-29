@@ -1,4 +1,5 @@
 "use client";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Loader2, Download, Droplet, TrendingUp, Trash2, Wallet } from "lucide-react";
@@ -50,6 +51,7 @@ function downloadCsv(issues: any[], from: string, to: string) {
 }
 
 export default function ReportsPage() {
+  useRequireAuth(["BLOOD_BANK_OWNER"]);
   const [preset, setPreset] = useState("7");
   const [range, setRange] = useState<[string, string]>(presetRange("7"));
   const [data, setData] = useState<any>(null);

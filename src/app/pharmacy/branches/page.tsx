@@ -7,8 +7,10 @@ import {
   Building2, Plus, X, MapPin, Phone, Star, ArrowLeft, RefreshCw 
 } from "lucide-react";
 import PharmacyNav from "@/components/pharmacy/PharmacyNav";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function BranchesPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [branches, setBranches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,10 +56,10 @@ export default function BranchesPage() {
         setForm({ name: "", code: "", address: "", area: "", city: "", phone: "" });
         load();
       } else {
-        setMessage(data.message || "Failed to create branch");
+        setMessage(data.message || tr("px.6c5b3d7e", "Failed to create branch"));
       }
     } catch (err) {
-      setMessage("Network error");
+      setMessage(tr("px.6cc153f0", "Network error"));
     } finally {
       setSaving(false);
     }
@@ -75,14 +77,14 @@ export default function BranchesPage() {
               <ArrowLeft size={20} className="text-slate-600" />
             </Link>
             <h1 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-              <Building2 className="text-indigo-600" size={20}/> Branches
+              <Building2 className="text-indigo-600" size={20}/>{" "}{tr("px.f5782279", "Branches")}
             </h1>
           </div>
           <button 
             onClick={() => setShowForm(true)} 
             className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-indigo-500/20 transition-all"
           >
-            <Plus size={16} /> Add Branch
+            <Plus size={16} />{" "}{tr("px.02b88bd9", "Add Branch")}
           </button>
         </div>
       </header>
@@ -97,10 +99,10 @@ export default function BranchesPage() {
             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <Building2 className="text-slate-300" size={32} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No branches yet</h3>
-            <p className="text-slate-500 text-sm mb-6">Add your first branch to start managing multi-location stock.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.a00438a3", "No branches yet")}</h3>
+            <p className="text-slate-500 text-sm mb-6">{tr("px.1ba1a766", "Add your first branch to start managing multi-location stock.")}</p>
             <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-indigo-100 transition-colors">
-              <Plus size={16}/> Create First Branch
+              <Plus size={16}/>{" "}{tr("px.0544cea8", "Create First Branch")}
             </button>
           </div>
         ) : (
@@ -119,7 +121,7 @@ export default function BranchesPage() {
                   </div>
                   {b.isMainBranch && (
                     <span className="flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-bold uppercase tracking-wider">
-                      <Star size={12} /> Main
+                      <Star size={12} />{" "}{tr("px.62bce942", "Main")}
                     </span>
                   )}
                 </div>
@@ -147,7 +149,7 @@ export default function BranchesPage() {
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
             <div className="flex justify-between items-center p-5 border-b border-slate-100 sticky top-0 bg-white/90 backdrop-blur-md z-10">
-              <h2 className="font-bold text-lg text-slate-800">Add New Branch</h2>
+              <h2 className="font-bold text-lg text-slate-800">{tr("px.ce76fc8c", "Add New Branch")}</h2>
               <button onClick={() => setShowForm(false)} className="p-2 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200 transition-colors">
                 <X size={18} />
               </button>
@@ -156,46 +158,46 @@ export default function BranchesPage() {
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 mb-1 block">Branch Name *</label>
+                  <label className="text-xs font-bold text-slate-700 mb-1 block">{tr("px.b1d1519a", "Branch Name *")}</label>
                   <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="e.g. Dhanmondi Branch" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
+                    placeholder={tr("px.4e5ab58f", "e.g. Dhanmondi Branch")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 mb-1 block">Branch Code *</label>
+                  <label className="text-xs font-bold text-slate-700 mb-1 block">{tr("px.80a26188", "Branch Code *")}</label>
                   <input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                    placeholder="e.g. DHK-01" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
+                    placeholder={tr("px.8c516b3a", "e.g. DHK-01")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
                 </div>
               </div>
               
               <div>
-                <label className="text-xs font-bold text-slate-700 mb-1 block">Address *</label>
+                <label className="text-xs font-bold text-slate-700 mb-1 block">{tr("px.d89c9350", "Address *")}</label>
                 <input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  placeholder="Full street address" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
+                  placeholder={tr("px.6f271ce7", "Full street address")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 mb-1 block">Area</label>
+                  <label className="text-xs font-bold text-slate-700 mb-1 block">{tr("px.2745deba", "Area")}</label>
                   <input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })}
-                    placeholder="e.g. Dhanmondi" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
+                    placeholder={tr("px.7d1c45e8", "e.g. Dhanmondi")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 mb-1 block">City</label>
+                  <label className="text-xs font-bold text-slate-700 mb-1 block">{tr("px.4271627f", "City")}</label>
                   <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    placeholder="e.g. Dhaka" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
+                    placeholder={tr("px.d10af504", "e.g. Dhaka")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 mb-1 block">Phone</label>
+                <label className="text-xs font-bold text-slate-700 mb-1 block">{tr("px.77064d52", "Phone")}</label>
                 <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="01XXXXXXXXX" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
+                  placeholder={tr("px.f82116e5", "01XXXXXXXXX")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
               </div>
 
               {message && <div className="p-3 rounded-xl text-sm font-bold bg-red-50 text-red-700 text-center">{message}</div>}
 
               <button type="submit" disabled={saving} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 rounded-xl font-bold transition-colors shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 mt-2">
-                {saving ? <RefreshCw className="animate-spin" size={18}/> : <Building2 size={18}/>} {saving ? "Creating..." : "Create Branch"}
+                {saving ? <RefreshCw className="animate-spin" size={18}/> : <Building2 size={18}/>} {saving ? tr("px.28ea7667", "Creating...") : tr("px.061f3327", "Create Branch")}
               </button>
             </form>
           </div>

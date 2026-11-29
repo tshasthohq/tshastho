@@ -5,6 +5,10 @@ import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { z } from 'zod';
 import { getDoctorContext } from '@/lib/auth/doctor-context';
 
+const isValidTimezone = (tz: string) => {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+};
+
 const schema = z.object({
   name: z.string().min(2).optional(),
   address: z.string().min(3).optional(),
@@ -19,6 +23,7 @@ const schema = z.object({
   isActive: z.boolean().optional(),
   operatingHours: z.string().optional(),
   notes: z.string().optional(),
+  timezone: z.string().refine(isValidTimezone, 'Invalid timezone').optional(),
 });
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {

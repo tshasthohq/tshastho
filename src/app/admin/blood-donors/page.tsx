@@ -47,6 +47,18 @@ export default function AdminBloodDonorsPage() {
     }
   }
 
+  async function setSuspended(id: string, suspended: boolean) {
+    if (suspended && !confirm("Suspend this donor? They will not get requests and cannot resume on their own.")) return;
+    setBusyId(id);
+    try {
+      const r = await fetch(`/api/admin/blood/donors/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ suspended }) });
+      if (r.ok) setDonors((list) => list.map((d) => (d.id === id ? { ...d, suspended } : d)));
+      else setErr("Could not update donor");
+    } finally {
+      setBusyId("");
+    }
+  }
+  
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       <BackHeader title="Blood Donors" />
@@ -80,9 +92,14 @@ export default function AdminBloodDonorsPage() {
                     )}
                   </div>
                 </div>
+                {d.suspended && <p className="mt-2 text-xs font-bold text-red-600">Suspended{d.suspendedReason ? `: ${d.suspendedReason}` : ""}</p>}
                 <button disabled={busyId === d.id} onClick={() => toggle(d.id, !d.verified)}
                   className={`mt-3 w-full py-2.5 rounded-xl font-bold text-sm disabled:opacity-60 ${d.verified ? "bg-slate-100 text-slate-700" : "bg-blue-600 text-white"}`}>
                   {busyId === d.id ? "Saving..." : d.verified ? "Remove verification" : "Verify donor"}
+                </button>
+                <button disabled={busyId === d.id} onClick={() => setSuspended(d.id, !d.suspended)}
+                  className={`mt-2 w-full py-2.5 rounded-xl font-bold text-sm disabled:opacity-60 ${d.suspended ? "bg-emerald-600 text-white" : "bg-red-50 text-red-600"}`}>
+                  {d.suspended ? "Reinstate donor" : "Suspend donor"}
                 </button>
               </div>
             ))}

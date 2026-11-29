@@ -2,15 +2,18 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
+import { publicCtx } from "@/lib/diagnostic/publicReport";
 import { calcCommissions } from "@/lib/diagnostic/commission";
 import { diffFields, writeAudit, type Change } from "@/lib/diagnostic/audit";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const c = await diagCtx();
-  if (c.error) return c.error;
   const { id } = await params;
-  const memo = new URL(req.url).searchParams.get("memo") === "1";
-  const isOwner = c.user.role === "DIAGNOSTIC_OWNER";
+  const sp0 = new URL(req.url).searchParams;
+  const pt = sp0.get("pt");
+  const c: any = pt ? await publicCtx(id, pt) : await diagCtx();
+  if (c.error) return c.error;
+  const memo = pt ? true : sp0.get("memo") === "1";
+  const isOwner = !pt && c.user.role === "DIAGNOSTIC_OWNER";
 
   const order: any = await prisma.diagnosticOrder.findFirst({
     where: { id, diagnosticId: c.diagnostic.id },
@@ -26,6 +29,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   });
   if (!order) return NextResponse.json({ message: "Order not found" }, { status: 404 });
   if (memo) delete order.agentId;
+  if (pt) order.payments = [];
 
   const verifyTokens: Record<string, string> = {};
   try {
@@ -104,7 +108,7 @@ const ERR: Record<string, string> = {
 };
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const c = await diagCtx();
+  const c = await diagCtx(false, "orders.edit");
   if (c.error) return c.error;
   const { id } = await params;
   const diagnosticId = c.diagnostic.id;

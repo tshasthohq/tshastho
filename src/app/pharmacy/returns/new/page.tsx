@@ -9,6 +9,7 @@ import {
   User, RefreshCw, AlertCircle, FileText 
 } from "lucide-react";
 import PharmacyNav from "@/components/pharmacy/PharmacyNav";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const TYPES = [
   { value: "CUSTOMER_RETURN", label: "Customer Return" },
@@ -18,6 +19,7 @@ const TYPES = [
 ];
 
 export default function NewReturnPage() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const { activeBranch } = useBranch();
@@ -82,10 +84,10 @@ export default function NewReturnPage() {
         }));
         setItems(returnItems);
       } else {
-        setMessage(data.message || "Invoice not found");
+        setMessage(data.message || tr("px.df6771e9", "Invoice not found"));
       }
     } catch (err) {
-      setMessage("Failed to search invoice");
+      setMessage(tr("px.79ed8c39", "Failed to search invoice"));
     } finally {
       setSearchingInvoice(false);
     }
@@ -118,7 +120,7 @@ export default function NewReturnPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (items.some(i => !i.medicineId)) { setMessage("Please select all medicines"); return; }
+    if (items.some(i => !i.medicineId)) { setMessage(tr("px.e9e69c92", "Please select all medicines")); return; }
     setSaving(true);
     setMessage("");
     
@@ -138,10 +140,10 @@ export default function NewReturnPage() {
       if (res.ok) {
         router.push("/pharmacy/returns");
       } else {
-        setMessage(data.message || "Failed to create return");
+        setMessage(data.message || tr("px.a42fc1b9", "Failed to create return"));
       }
     } catch (err) {
-      setMessage("Network error");
+      setMessage(tr("px.6cc153f0", "Network error"));
     } finally {
       setSaving(false);
     }
@@ -162,7 +164,7 @@ export default function NewReturnPage() {
             <button type="button" onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
               <ArrowLeft size={20} className="text-slate-600" />
             </button>
-            <h1 className="font-bold text-slate-800 text-lg">New Return</h1>
+            <h1 className="font-bold text-slate-800 text-lg">{tr("px.4f410c48", "New Return")}</h1>
           </div>
         </div>
       </header>
@@ -172,13 +174,13 @@ export default function NewReturnPage() {
         {/* Invoice Auto-Search */}
         <div className="bg-white p-5 rounded-3xl border border-indigo-100 shadow-sm">
           <label className="text-xs font-bold text-indigo-800 mb-2 block uppercase tracking-wider flex items-center gap-1.5">
-            <Search size={14}/> Search by Invoice No. (Auto-fill)
+            <Search size={14}/>{" "}{tr("px.7e5b12e2", "Search by Invoice No. (Auto-fill)")}
           </label>
           <div className="flex gap-2">
             <input 
               value={invoiceNumber} 
               onChange={(e) => setInvoiceNumber(e.target.value)}
-              placeholder="e.g. POS-20261110-0001" 
+              placeholder={tr("px.8f33f12b", "e.g. POS-20261110-0001")} 
               className="flex-1 px-4 py-3 bg-indigo-50/50 border border-indigo-100 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" 
             />
             <button 
@@ -187,14 +189,14 @@ export default function NewReturnPage() {
               disabled={searchingInvoice || !invoiceNumber.trim()}
               className="px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold shadow-md shadow-indigo-500/20 disabled:opacity-50 transition-colors flex items-center gap-2"
             >
-              {searchingInvoice ? <RefreshCw size={16} className="animate-spin"/> : "Fetch"}
+              {searchingInvoice ? <RefreshCw size={16} className="animate-spin"/> : tr("px.d48aafe6", "Fetch")}
             </button>
           </div>
         </div>
 
         {/* Return Type */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
-          <label className="text-xs font-bold text-slate-600 mb-3 block uppercase tracking-wider">Return Type *</label>
+          <label className="text-xs font-bold text-slate-600 mb-3 block uppercase tracking-wider">{tr("px.d8d01c7d", "Return Type *")}</label>
           <div className="grid grid-cols-2 gap-3">
             {TYPES.map((t) => (
               <button 
@@ -230,31 +232,31 @@ export default function NewReturnPage() {
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
           <h2 className="font-bold text-slate-800 text-sm flex items-center gap-2 border-b pb-3">
             {isSupplierReturn ? <Truck size={16}/> : <User size={16}/>} 
-            {isSupplierReturn ? "Supplier Details" : "Customer Details"}
+            {isSupplierReturn ? tr("px.f0db1740", "Supplier Details") : tr("px.23312fdb", "Customer Details")}
           </h2>
           
           {isCustomerReturn && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Customer Name</label>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.75636316", "Customer Name")}</label>
                   <input value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })}
-                    placeholder="Customer name" className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    placeholder={tr("px.309c693a", "Customer name")} className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Phone</label>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.77064d52", "Phone")}</label>
                   <input value={form.customerPhone} onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
-                    placeholder="Phone number" className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    placeholder={tr("px.8961d3bf", "Phone number")} className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Refund Method</label>
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.cfb461f5", "Refund Method")}</label>
                 <select value={form.refundMethod} onChange={(e) => setForm({ ...form, refundMethod: e.target.value })}
                   className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none">
-                  <option value="CASH">Cash</option>
-                  <option value="ORIGINAL">Original Payment</option>
-                  <option value="STORE_CREDIT">Store Credit</option>
-                  <option value="NO_REFUND">No Refund</option>
+                  <option value="CASH">{tr("px.758ec54e", "Cash")}</option>
+                  <option value="ORIGINAL">{tr("px.ef3cd45f", "Original Payment")}</option>
+                  <option value="STORE_CREDIT">{tr("px.3367782b", "Store Credit")}</option>
+                  <option value="NO_REFUND">{tr("px.d73d5a35", "No Refund")}</option>
                 </select>
               </div>
             </>
@@ -262,10 +264,10 @@ export default function NewReturnPage() {
 
           {isSupplierReturn && (
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Supplier *</label>
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.396c65e6", "Supplier *")}</label>
               <select required value={form.supplierId} onChange={(e) => setForm({ ...form, supplierId: e.target.value })}
                 className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none">
-                <option value="">Select supplier</option>
+                <option value="">{tr("px.cfce5268", "Select supplier")}</option>
                 {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
@@ -273,9 +275,9 @@ export default function NewReturnPage() {
 
           {(isWriteOff || isSupplierReturn) && (
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{isWriteOff ? "Reason for write-off" : "Return reason"}</label>
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{isWriteOff ? tr("px.a391c6d0", "Reason for write-off") : tr("px.a5c6c50c", "Return reason")}</label>
               <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })}
-                placeholder="e.g. Expired, damaged, wrong item" className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                placeholder={tr("px.dd66db9c", "e.g. Expired, damaged, wrong item")} className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none" />
             </div>
           )}
         </div>
@@ -283,9 +285,9 @@ export default function NewReturnPage() {
         {/* Items */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
           <div className="flex justify-between items-center mb-4 border-b pb-3">
-            <h2 className="font-bold text-slate-800 text-sm flex items-center gap-2"><FileText size={16}/> Items</h2>
+            <h2 className="font-bold text-slate-800 text-sm flex items-center gap-2"><FileText size={16}/>{" "}{tr("px.44d25b5d", "Items")}</h2>
             <button type="button" onClick={addItem} className="text-xs font-bold text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
-              <Plus size={14} /> Add
+              <Plus size={14} />{" "}{tr("px.61cc55aa", "Add")}
             </button>
           </div>
 
@@ -293,7 +295,7 @@ export default function NewReturnPage() {
             {items.map((item, idx) => (
               <div key={idx} className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
                 <div className="flex justify-between items-center mb-3">
-                  <span className="text-xs font-bold text-slate-500">Item #{idx + 1}</span>
+                  <span className="text-xs font-bold text-slate-500">{tr("px.f870922d", "Item #")}{idx + 1}</span>
                   {items.length > 1 && (
                     <button type="button" onClick={() => removeItem(idx)} className="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors">
                       <Trash2 size={14} />
@@ -303,23 +305,23 @@ export default function NewReturnPage() {
 
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Medicine</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.cd8c2df2", "Medicine")}</label>
                     <select required value={item.medicineId} onChange={(e) => updateItem(idx, "medicineId", e.target.value)}
                       className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none">
-                      <option value="">Select medicine</option>
+                      <option value="">{tr("px.d81884dd", "Select medicine")}</option>
                       {medicines.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                     </select>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Quantity</label>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.44f6af69", "Quantity")}</label>
                       <input type="number" min={1} value={item.quantity} onChange={(e) => updateItem(idx, "quantity", Number(e.target.value))}
                         className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">
-                      {isCustomerReturn ? "Selling Price (৳)" : "Purchase Price (৳)"}
+                      {isCustomerReturn ? tr("px.85d9388e", "Selling Price (৳)") : tr("px.67ea7549", "Purchase Price (৳)")}
                     </label>
                       <input type="number" min={0} step="0.01" value={item.unitPrice} onChange={(e) => updateItem(idx, "unitPrice", Number(e.target.value))}
                         className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
@@ -329,7 +331,7 @@ export default function NewReturnPage() {
                   {isCustomerReturn && (
                     <label className="flex items-center gap-2 mt-2 text-xs text-slate-700 cursor-pointer">
                       <input type="checkbox" checked={item.isRestocked} onChange={(e) => updateItem(idx, "isRestocked", e.target.checked)} className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
-                      Restock this item (medicine is usable)
+                      {tr("px.6cb0f6ff", "Restock this item (medicine is usable)")}
                     </label>
                   )}
                 </div>
@@ -341,10 +343,10 @@ export default function NewReturnPage() {
         {/* Deduction & Summary */}
         {isCustomerReturn && (
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            <h3 className="font-bold text-slate-800 text-sm border-b pb-3">Refund Calculation</h3>
+            <h3 className="font-bold text-slate-800 text-sm border-b pb-3">{tr("px.80359b39", "Refund Calculation")}</h3>
             
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-600">Deduction / Restocking Fee (%)</label>
+              <label className="text-xs font-bold text-slate-600">{tr("px.185039fd", "Deduction / Restocking Fee (%)")}</label>
               <div className="flex items-center gap-2">
                 <input 
                   type="number" min={0} max={10} value={form.deductionPercent} 
@@ -357,17 +359,17 @@ export default function NewReturnPage() {
             
             <div className="space-y-2 text-sm bg-slate-50 p-4 rounded-xl border border-slate-100">
               <div className="flex justify-between text-slate-600">
-                <span>Gross Total:</span>
+                <span>{tr("px.2118b291", "Gross Total:")}</span>
                 <span className="font-semibold text-slate-800">৳{grossTotal.toFixed(2)}</span>
               </div>
               {deductionAmount > 0 && (
                 <div className="flex justify-between text-red-500">
-                  <span>Deduction:</span>
+                  <span>{tr("px.e3a66f33", "Deduction:")}</span>
                   <span className="font-semibold">-৳{deductionAmount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-lg pt-3 border-t border-slate-200 mt-2">
-                <span className="text-slate-800">Net Refund:</span>
+                <span className="text-slate-800">{tr("px.3c5a39ee", "Net Refund:")}</span>
                 <span className="text-indigo-600">৳{netRefund.toFixed(2)}</span>
               </div>
             </div>
@@ -381,11 +383,11 @@ export default function NewReturnPage() {
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-40">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div>
-            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">Total Refund Amount</p>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">{tr("px.369b72b3", "Total Refund Amount")}</p>
             <p className="text-xl font-black text-indigo-600">৳{isCustomerReturn ? netRefund.toFixed(2) : grossTotal.toFixed(2)}</p>
           </div>
           <button onClick={handleSubmit} disabled={saving} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3.5 rounded-xl font-bold transition-colors shadow-lg shadow-indigo-500/20 disabled:opacity-50">
-            <Save size={18} /> {saving ? "Saving..." : "Create Return"}
+            <Save size={18} /> {saving ? tr("px.ae7e8875", "Saving...") : tr("px.b8b22e95", "Create Return")}
           </button>
         </div>
       </div>

@@ -1,7 +1,22 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { getSessionToken, verifySessionToken } from '@/lib/auth/session';
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const ANON_MAX_BYTES = 2 * 1024 * 1024;
+const anonHits = new Map<string, number[]>();
+function allowAnon(ip: string): boolean {
+  const now = Date.now();
+  const hits = (anonHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (hits.length >= 10) {
+    anonHits.set(ip, hits);
+    return false;
+  }
+  hits.push(now);
+  anonHits.set(ip, hits);
+  if (anonHits.size > 5000) anonHits.clear();
+  return true;
+}
 const PUBLIC_BUCKET = 'tshastho_uploadsdrpp';
 const PRIVATE_BUCKET = 'tshastho_private_docs';
 const EXT: Record<string, string> = {
@@ -24,6 +39,15 @@ function sniff(b: Buffer): string | null {
 export async function POST(req: Request) {
   try {
     const isPrivate = new URL(req.url).searchParams.get('private') === '1';
+    const sessTok = await getSessionToken();
+    const sess: any = sessTok ? await verifySessionToken(sessTok).catch(() => null) : null;
+    const loggedIn = !!sess && sess.valid !== false;
+    if (!loggedIn) {
+      const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
+      if (!allowAnon(ip)) {
+        return NextResponse.json({ error: 'Too many uploads. Please try again later.' }, { status: 429 });
+      }
+    }
     const formData = await req.formData();
     const file = formData.get('file');
     if (!file || typeof file === 'string') {
@@ -33,6 +57,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'File must be smaller than 5 MB' }, { status: 413 });
     }
 
+    if (!loggedIn && file.size > ANON_MAX_BYTES) {
+      return NextResponse.json({ error: 'File must be smaller than 2 MB' }, { status: 413 });
+    }
     const buffer = Buffer.from(await file.arrayBuffer());
     const mime = sniff(buffer);
     if (!mime) {

@@ -1,5 +1,7 @@
+import { limitByIp } from "@/lib/blood-rate-limit";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { screenDonor } from "@/lib/blood-screening";
 import { getCurrentUser } from "@/lib/auth/user";
 import { parseGroup, eligibleWhere, clean } from "@/lib/blood";
 
@@ -7,6 +9,8 @@ export const dynamic = "force-dynamic";
 const PAGE = 20;
 
 export async function GET(req: Request) {
+  const lim = limitByIp(req, "blood-donors", 60, 60_000);
+  if (!lim.ok) return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429, headers: { "Retry-After": String(lim.retryAfter) } });
   try {
     const sp = new URL(req.url).searchParams;
     const group = parseGroup(sp.get("bloodGroup"));
@@ -89,7 +93,7 @@ export async function POST(req: Request) {
 
     const existing = await prisma.bloodDonor.findUnique({
       where: { userId: user.id },
-      select: { bloodGroup: true, lastDonationDate: true },
+      select: { bloodGroup: true, lastDonationDate: true, suspended: true, deferUntil: true },
     });
     if (existing) {
       if (existing.bloodGroup !== bloodGroup)
@@ -101,13 +105,31 @@ export async function POST(req: Request) {
     if (!existing && b.eligibleDeclared !== true)
       return NextResponse.json({ error: "Please confirm you meet the donor requirements" }, { status: 400 });
 
+    const extra: { screenedAt?: Date; deferUntil?: Date | null } = {};
+    let deferred: { until: Date } | null = null;
+    if (b.screening !== undefined || !existing) {
+      const sc = screenDonor(b.screening);
+      if (sc.status === "invalid")
+        return NextResponse.json({ error: "Please answer the health screening questions" }, { status: 400 });
+      extra.screenedAt = new Date();
+      if (sc.status === "defer") {
+        extra.deferUntil = sc.until;
+        data.isAvailable = false;
+        deferred = { until: sc.until };
+      } else {
+        extra.deferUntil = null;
+      }
+    } else if (existing?.deferUntil && existing.deferUntil.getTime() > Date.now()) {
+      data.isAvailable = false;
+    }
+    if (existing?.suspended) data.isAvailable = false;
     const donor = await prisma.bloodDonor.upsert({
       where: { userId: user.id },
-      create: { userId: user.id, ...data },
-      update: data,
+      create: { userId: user.id, ...data, ...extra },
+      update: { ...data, ...extra },
       select: { id: true, bloodGroup: true, isAvailable: true, verified: true },
     });
-    return NextResponse.json({ success: true, donor });
+    return NextResponse.json({ success: true, donor, deferred });
   } catch (e) {
     console.error("[BLOOD_DONOR_POST]", e);
     return NextResponse.json({ error: "Failed to save donor profile" }, { status: 500 });

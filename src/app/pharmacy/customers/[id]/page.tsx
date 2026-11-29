@@ -4,8 +4,10 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Phone, Mail, Crown, Star, UserPlus, ShoppingBag, TrendingUp, DollarSign, Package, Clock, CheckCircle, XCircle, Truck, Pill, Wallet, Award } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function CustomerDetailPage() {
+  const { t: tr } = useLanguage();
   const { user, loading: authLoading } = useAuth();
 
   const router = useRouter();
@@ -42,8 +44,8 @@ export default function CustomerDetailPage() {
     return { bg: "bg-slate-500", text: "text-white", icon: UserPlus, label: "New Customer" };
   };
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
-  if (!data) return <div className="p-6 text-center text-slate-500">Customer not found</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
+  if (!data) return <div className="p-6 text-center text-slate-500">{tr("px.e5c5ca8e", "Customer not found")}</div>;
 
   const { customer, orders, stats, favoriteMedicines, dues } = data;
   const tagStyle = getTagStyle(stats.tag);
@@ -53,9 +55,9 @@ export default function CustomerDetailPage() {
     <div className="min-h-screen bg-slate-50 pb-10">
       <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-50">
         <button onClick={() => router.back()} className="flex items-center gap-2 text-slate-600">
-          <ArrowLeft size={20} /> Back
+          <ArrowLeft size={20} />{" "}{tr("px.b52b36b7", "Back")}
         </button>
-        <h1 className="font-bold text-slate-800">Customer Details</h1>
+        <h1 className="font-bold text-slate-800">{tr("px.23312fdb", "Customer Details")}</h1>
         <div className="w-6"></div>
       </header>
 
@@ -87,7 +89,7 @@ export default function CustomerDetailPage() {
               </div>
               <p className="text-xs text-slate-400 mt-2">
                 <Clock size={11} className="inline mr-1" /> 
-                {stats.daysSinceLast === 0 ? "Active today" : stats.daysSinceLast + " days since last order"}
+                {stats.daysSinceLast === 0 ? tr("px.9f14dee8", "Active today") : stats.daysSinceLast + " days since last order"}
               </p>
             </div>
           </div>
@@ -97,23 +99,23 @@ export default function CustomerDetailPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <ShoppingBag size={18} className="text-blue-600 mb-2" />
-            <p className="text-xs text-slate-500">Total Orders</p>
+            <p className="text-xs text-slate-500">{tr("px.408fa7b3", "Total Orders")}</p>
             <p className="text-xl font-bold text-slate-800">{stats.totalOrders}</p>
-            <p className="text-[10px] text-slate-400 mt-1">{stats.deliveredCount} delivered</p>
+            <p className="text-[10px] text-slate-400 mt-1">{stats.deliveredCount}{" "}{tr("px.f818910a", "delivered")}</p>
           </div>
           <div className="bg-green-50 p-4 rounded-2xl border border-green-200">
             <TrendingUp size={18} className="text-green-600 mb-2" />
-            <p className="text-xs text-green-700">Total Spent</p>
+            <p className="text-xs text-green-700">{tr("px.ccf67dad", "Total Spent")}</p>
             <p className="text-xl font-bold text-green-700">৳{stats.totalSpent.toFixed(0)}</p>
           </div>
           <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200">
             <DollarSign size={18} className="text-blue-600 mb-2" />
-            <p className="text-xs text-blue-700">Your Profit</p>
+            <p className="text-xs text-blue-700">{tr("px.58a79f04", "Your Profit")}</p>
             <p className="text-xl font-bold text-blue-700">৳{stats.totalProfit.toFixed(0)}</p>
           </div>
           <div className={stats.totalDue > 0 ? "bg-red-50 p-4 rounded-2xl border border-red-200" : "bg-slate-50 p-4 rounded-2xl border border-slate-200"}>
             <Wallet size={18} className={stats.totalDue > 0 ? "text-red-600 mb-2" : "text-slate-500 mb-2"} />
-            <p className={stats.totalDue > 0 ? "text-xs text-red-700" : "text-xs text-slate-500"}>Due</p>
+            <p className={stats.totalDue > 0 ? "text-xs text-red-700" : "text-xs text-slate-500"}>{tr("px.145caf29", "Due")}</p>
             <p className={"text-xl font-bold " + (stats.totalDue > 0 ? "text-red-600" : "text-slate-500")}>৳{stats.totalDue.toFixed(0)}</p>
           </div>
         </div>
@@ -122,7 +124,7 @@ export default function CustomerDetailPage() {
         {favoriteMedicines.length > 0 && (
           <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
             <h3 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
-              <Award size={16} className="text-purple-600" /> Most Bought Medicines
+              <Award size={16} className="text-purple-600" />{" "}{tr("px.57104e6b", "Most Bought Medicines")}
             </h3>
             <div className="space-y-2">
               {favoriteMedicines.map((m: any, i: number) => (
@@ -133,7 +135,7 @@ export default function CustomerDetailPage() {
                     </span>
                     <p className="text-xs font-medium text-slate-800 truncate">{m.name}</p>
                   </div>
-                  <span className="text-xs font-bold text-purple-700 flex-shrink-0">{m.totalQty} qty</span>
+                  <span className="text-xs font-bold text-purple-700 flex-shrink-0">{m.totalQty}{" "}{tr("px.77e74dfa", "qty")}</span>
                 </div>
               ))}
             </div>
@@ -144,7 +146,7 @@ export default function CustomerDetailPage() {
         {dues.length > 0 && (
           <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
             <h3 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
-              <DollarSign size={16} className="text-red-600" /> Customer Dues
+              <DollarSign size={16} className="text-red-600" />{" "}{tr("px.66e500d4", "Customer Dues")}
             </h3>
             <div className="space-y-2">
               {dues.map((d: any) => {
@@ -159,15 +161,15 @@ export default function CustomerDetailPage() {
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-center">
                       <div>
-                        <p className="text-[9px] text-slate-500">Total</p>
+                        <p className="text-[9px] text-slate-500">{tr("px.b25928c6", "Total")}</p>
                         <p className="text-xs font-bold text-slate-800">৳{parseFloat(d.amount.toString()).toFixed(0)}</p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-slate-500">Paid</p>
+                        <p className="text-[9px] text-slate-500">{tr("px.dc9d4584", "Paid")}</p>
                         <p className="text-xs font-bold text-green-600">৳{parseFloat(d.paidAmount.toString()).toFixed(0)}</p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-slate-500">Remaining</p>
+                        <p className="text-[9px] text-slate-500">{tr("px.cc632b5e", "Remaining")}</p>
                         <p className="text-xs font-bold text-red-600">৳{remaining.toFixed(0)}</p>
                       </div>
                     </div>
@@ -182,11 +184,11 @@ export default function CustomerDetailPage() {
         {/* Order History */}
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
           <h3 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
-            <Package size={16} className="text-blue-600" /> Order History ({orders.length})
+            <Package size={16} className="text-blue-600" />{" "}{tr("px.3dd24cca", "Order History (")}{orders.length})
           </h3>
 
           {orders.length === 0 ? (
-            <p className="text-center text-sm text-slate-500 py-6">No orders yet</p>
+            <p className="text-center text-sm text-slate-500 py-6">{tr("px.9f61f6df", "No orders yet")}</p>
           ) : (
             <div className="space-y-3">
               {orders.map((order: any) => (
@@ -215,21 +217,21 @@ export default function CustomerDetailPage() {
                       </div>
                     ))}
                     {order.items.length > 3 && (
-                      <p className="text-[10px] text-slate-400">+{order.items.length - 3} more</p>
+                      <p className="text-[10px] text-slate-400">+{order.items.length - 3}{" "}{tr("px.e7c95b4c", "more")}</p>
                     )}
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-center">
                     <div>
-                      <p className="text-[9px] text-slate-500">Total</p>
+                      <p className="text-[9px] text-slate-500">{tr("px.b25928c6", "Total")}</p>
                       <p className="text-xs font-bold text-slate-800">৳{parseFloat(order.finalAmount).toFixed(0)}</p>
                     </div>
                     <div>
-                      <p className="text-[9px] text-slate-500">Paid</p>
+                      <p className="text-[9px] text-slate-500">{tr("px.dc9d4584", "Paid")}</p>
                       <p className="text-xs font-bold text-green-600">৳{parseFloat(order.paidAmount || 0).toFixed(0)}</p>
                     </div>
                     <div>
-                      <p className="text-[9px] text-slate-500">Due</p>
+                      <p className="text-[9px] text-slate-500">{tr("px.145caf29", "Due")}</p>
                       <p className={"text-xs font-bold " + (parseFloat(order.dueAmount) > 0 ? "text-red-600" : "text-slate-500")}>
                         ৳{parseFloat(order.dueAmount || 0).toFixed(0)}
                       </p>

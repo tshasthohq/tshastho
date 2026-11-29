@@ -6,12 +6,21 @@ import BackHeader from "@/components/BackHeader";
 import { GROUPS, DISTRICTS } from "@/lib/bd-locations";
 import { STATUS_WORD, STATUS_CHIP, STATUS_TILE, hoursText, joinAddr, ago } from "@/lib/blood-bank-ui";
 
+const kmBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const R = 6371, rad = (x: number) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+
 export default function BloodBanksPage() {
   const [group, setGroup] = useState("");
   const [district, setDistrict] = useState("");
   const [q, setQ] = useState("");
   const [banks, setBanks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoMsg, setGeoMsg] = useState("");
 
   useEffect(() => {
     const ac = new AbortController();
@@ -27,18 +36,42 @@ export default function BloodBanksPage() {
     return () => ac.abort();
   }, [group, district]);
 
-  const shown = useMemo(() => {
+  const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (!t) return banks;
     return banks.filter((b) => [b.name, b.area, b.district, b.address].some((x) => (x || "").toLowerCase().includes(t)));
   }, [banks, q]);
 
+  const shown = useMemo(() => {
+    if (!me) return filtered;
+    return filtered
+      .map((b: any) => ({ ...b, _km: typeof b.lat === "number" && typeof b.lng === "number" ? kmBetween(me, { lat: b.lat, lng: b.lng }) : null }))
+      .sort((a: any, b: any) => (a._km ?? 1e9) - (b._km ?? 1e9));
+  }, [filtered, me]);
+
   const selected = GROUPS.find((g) => g.v === group);
+
+  const nearMe = () => {
+    setGeoMsg("");
+    if (!navigator.geolocation) { setGeoMsg("Location is not supported on this device"); return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => setMe({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => setGeoMsg("Allow location access to sort by distance"),
+      { timeout: 10000 }
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24" style={{ colorScheme: "light" }}>
       <BackHeader title="Find blood banks" />
       <div className="max-w-2xl mx-auto px-4 pt-4">
+        <div className="mb-3 flex items-center gap-2">
+          <button type="button" onClick={nearMe} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 text-white text-xs font-bold px-3.5 py-2">
+            <MapPin size={13} /> {me ? "Sorted by distance" : "Near me"}
+          </button>
+          {me && <button type="button" onClick={() => setMe(null)} className="text-xs font-bold text-slate-500 underline">Clear</button>}
+          {geoMsg && <span className="text-xs text-amber-700">{geoMsg}</span>}
+        </div>
         <div className="relative">
           <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
@@ -88,6 +121,8 @@ export default function BloodBanksPage() {
                     <div className="flex-1 min-w-0">
                       <p className="font-extrabold text-slate-900 flex items-center gap-1 truncate">{b.name}<BadgeCheck size={16} className="text-blue-500 shrink-0" /></p>
                       <p className="text-sm text-slate-500 flex items-center gap-1 mt-0.5"><MapPin size={13} className="shrink-0" /><span className="truncate">{joinAddr(b.area, b.district)}</span></p>
+                      <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(joinAddr(b.name, b.address, b.district))}`} target="_blank" rel="noopener noreferrer" className="inline-block mt-1 text-xs font-bold text-red-600">Directions →</a>
+{b._km != null && <p className="text-xs font-bold text-emerald-700 mt-0.5">{b._km < 10 ? b._km.toFixed(1) : Math.round(b._km)} km away</p>}
                       <div className="flex flex-wrap items-center gap-2 mt-1.5">
                         <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${b.isOpen ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${b.isOpen ? "bg-emerald-500" : "bg-slate-400"}`} />

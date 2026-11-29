@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { FileText, CheckCircle, XCircle, Eye, X, Clock, User, Phone } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function PrescriptionsPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function PrescriptionsPage() {
 
   const handleAction = async (id: string, action: "VERIFY" | "REJECT") => {
     if (action === "REJECT" && !rejectReason.trim()) {
-      setMessage("Please provide a rejection reason");
+      setMessage(tr("px.532b5d77", "Please provide a rejection reason"));
       return;
     }
     setProcessing(true);
@@ -44,7 +46,7 @@ export default function PrescriptionsPage() {
       setRejectReason("");
       load();
     } else {
-      setMessage(data.message || "Failed");
+      setMessage(data.message || tr("px.09fef5d8", "Failed"));
     }
   };
 // CONTINUES
@@ -62,7 +64,7 @@ export default function PrescriptionsPage() {
     <div className="p-4 max-w-5xl mx-auto pb-24">
       <div className="flex items-center gap-2 mb-4">
         <FileText className="text-blue-600" size={22} />
-        <h1 className="text-xl font-bold text-slate-800">Prescriptions</h1>
+        <h1 className="text-xl font-bold text-slate-800">{tr("px.d7d1c063", "Prescriptions")}</h1>
       </div>
 
       <div className="flex gap-2 mb-4">
@@ -77,10 +79,10 @@ export default function PrescriptionsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : prescriptions.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl text-slate-500">
-          No {filter.toLowerCase()} prescriptions.
+          {tr("px.816c52fd", "No")}{" "}{filter.toLowerCase()}{" "}{tr("px.de161252", "prescriptions.")}
         </div>
       ) : (
         <div className="space-y-3">
@@ -90,13 +92,13 @@ export default function PrescriptionsPage() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <User size={14} className="text-slate-400" />
-                    <span className="font-medium text-slate-800">{p.patient?.name || "Unknown"}</span>
+                    <span className="font-medium text-slate-800">{p.patient?.name || tr("px.bc7819b3", "Unknown")}</span>
                   </div>
                   <div className="text-xs text-slate-500 flex items-center gap-1">
                     <Phone size={12} /> {p.patient?.phone || p.patient?.email}
                   </div>
                   {p.doctorName && (
-                    <div className="text-xs text-slate-500 mt-0.5">Dr. {p.doctorName}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">{tr("px.ff9676a8", "Dr.")}{" "}{p.doctorName}</div>
                   )}
                   <div className="text-xs text-slate-400 mt-1">
                     {new Date(p.createdAt).toLocaleString()}
@@ -109,13 +111,13 @@ export default function PrescriptionsPage() {
 
               {p.items?.length > 0 && (
                 <div className="text-xs text-slate-600 mb-2">
-                  {p.items.length} medicine{p.items.length > 1 ? "s" : ""}
+                  {p.items.length}{" "}{tr("px.ea5eb8e2", "medicine")}{p.items.length > 1 ? "s" : ""}
                 </div>
               )}
 
               <button onClick={() => { setSelected(p); setRejectReason(""); setMessage(""); }}
                 className="w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-700 py-2 rounded-xl text-sm font-medium">
-                <Eye size={14} /> Review
+                <Eye size={14} />{" "}{tr("px.e29a79fe", "Review")}
               </button>
             </div>
           ))}
@@ -127,7 +129,7 @@ export default function PrescriptionsPage() {
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white">
-              <h2 className="font-bold">Prescription Review</h2>
+              <h2 className="font-bold">{tr("px.5184de07", "Prescription Review")}</h2>
               <button onClick={() => setSelected(null)}><X size={20} /></button>
             </div>
             <div className="p-4 space-y-4">
@@ -139,24 +141,24 @@ export default function PrescriptionsPage() {
 
               {/* Image */}
               <div>
-                <div className="text-xs font-medium text-slate-600 mb-1">Prescription Image</div>
-                <img src={selected.imageUrl} alt="Prescription"
+                <div className="text-xs font-medium text-slate-600 mb-1">{tr("px.0b7da2f7", "Prescription Image")}</div>
+                <img src={selected.imageUrl} alt={tr("px.c0b3a992", "Prescription")}
                   className="w-full rounded-xl border border-slate-200 max-h-80 object-contain bg-slate-50" />
               </div>
 
               {/* Details */}
               {(selected.doctorName || selected.hospitalName || selected.diagnosis) && (
                 <div className="bg-slate-50 p-3 rounded-xl text-xs space-y-1">
-                  {selected.doctorName && <div><span className="text-slate-500">Doctor:</span> {selected.doctorName}</div>}
-                  {selected.hospitalName && <div><span className="text-slate-500">Hospital:</span> {selected.hospitalName}</div>}
-                  {selected.diagnosis && <div><span className="text-slate-500">Diagnosis:</span> {selected.diagnosis}</div>}
+                  {selected.doctorName && <div><span className="text-slate-500">{tr("px.5b35ae61", "Doctor:")}</span> {selected.doctorName}</div>}
+                  {selected.hospitalName && <div><span className="text-slate-500">{tr("px.15d720ce", "Hospital:")}</span> {selected.hospitalName}</div>}
+                  {selected.diagnosis && <div><span className="text-slate-500">{tr("px.d4ef703f", "Diagnosis:")}</span> {selected.diagnosis}</div>}
                 </div>
               )}
 
               {/* Items */}
               {selected.items?.length > 0 && (
                 <div>
-                  <div className="text-xs font-medium text-slate-600 mb-1">Medicines</div>
+                  <div className="text-xs font-medium text-slate-600 mb-1">{tr("px.3e833b80", "Medicines")}</div>
                   <div className="bg-slate-50 rounded-xl p-3 space-y-2 text-xs">
                     {selected.items.map((it: any) => (
                       <div key={it.id} className="border-b border-slate-200 last:border-0 pb-1.5 last:pb-0">
@@ -178,28 +180,28 @@ export default function PrescriptionsPage() {
                 <>
                   <div>
                     <label className="text-xs font-medium text-slate-600 mb-1 block">
-                      Rejection Reason (required if rejecting)
+                      {tr("px.e2a5bb34", "Rejection Reason (required if rejecting)")}
                     </label>
                     <textarea value={rejectReason} onChange={(e) => setRejectReason(e.target.value)}
-                      rows={2} placeholder="e.g. Unclear image, invalid prescription..."
+                      rows={2} placeholder={tr("px.0972567b", "e.g. Unclear image, invalid prescription...")}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button onClick={() => handleAction(selected.id, "REJECT")} disabled={processing}
                       className="flex items-center justify-center gap-2 bg-red-50 text-red-600 py-3 rounded-xl font-medium disabled:opacity-50">
-                      <XCircle size={16} /> Reject
+                      <XCircle size={16} />{" "}{tr("px.2b03b592", "Reject")}
                     </button>
                     <button onClick={() => handleAction(selected.id, "VERIFY")} disabled={processing}
                       className="flex items-center justify-center gap-2 bg-green-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-                      <CheckCircle size={16} /> Verify
+                      <CheckCircle size={16} />{" "}{tr("px.dda6ac27", "Verify")}
                     </button>
                   </div>
                 </>
               ) : (
                 <div className="bg-slate-50 p-3 rounded-xl text-xs">
-                  <div className="text-slate-500">Verified by {selected.verifiedBy?.name || "—"}</div>
+                  <div className="text-slate-500">{tr("px.3ef9e040", "Verified by")}{" "}{selected.verifiedBy?.name || "—"}</div>
                   {selected.rejectionReason && (
-                    <div className="text-red-600 mt-1">Reason: {selected.rejectionReason}</div>
+                    <div className="text-red-600 mt-1">{tr("px.2c25e64f", "Reason:")}{" "}{selected.rejectionReason}</div>
                   )}
                 </div>
               )}

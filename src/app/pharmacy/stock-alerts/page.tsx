@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { AlertTriangle, Package, ShoppingCart, CheckCircle, XCircle } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function StockAlertsPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [alerts, setAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +35,7 @@ export default function StockAlertsPage() {
   };
 
   const handleAutoPO = async (id: string) => {
-    if (!confirm("Auto-generate a purchase order for this item?")) return;
+    if (!confirm(tr("px.55bc7157", "Auto-generate a purchase order for this item?"))) return;
     setProcessing(id);
     const res = await fetch(`/api/pharmacy/stock-alerts/${id}/auto-po`, {
       method: "POST",
@@ -42,10 +44,10 @@ export default function StockAlertsPage() {
     const data = await res.json();
     setProcessing(null);
     if (res.ok) {
-      alert(`✅ PO ${data.purchaseOrder.purchaseNumber} created!`);
+      alert(`${tr("px.269f5b5f", "✅ PO")} ${data.purchaseOrder.purchaseNumber} ${tr("px.30385943", "created!")}`);
       load();
     } else {
-      alert(data.message || "Failed to create PO");
+      alert(data.message || tr("px.0e63420f", "Failed to create PO"));
     }
   };
 
@@ -62,21 +64,21 @@ export default function StockAlertsPage() {
     <div className="p-4 max-w-4xl mx-auto pb-24">
       <div className="flex items-center gap-2 mb-4">
         <AlertTriangle className="text-amber-600" size={22} />
-        <h1 className="text-xl font-bold text-slate-800">Low Stock Alerts</h1>
+        <h1 className="text-xl font-bold text-slate-800">{tr("px.b452abc0", "Low Stock Alerts")}</h1>
       </div>
 
       <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4">
         <p className="text-sm text-amber-800">
-          <strong>{alerts.length}</strong> item{alerts.length !== 1 ? "s" : ""} need restocking.
+          <strong>{alerts.length}</strong>{" "}{tr("px.3a7d9767", "item")}{alerts.length !== 1 ? "s" : ""}{" "}{tr("px.859720f0", "need restocking.")}
         </p>
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : alerts.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl">
           <CheckCircle className="mx-auto text-green-300 mb-2" size={40} />
-          <p className="text-slate-500 text-sm">All stock levels are healthy.</p>
+          <p className="text-slate-500 text-sm">{tr("px.65d24ccf", "All stock levels are healthy.")}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -88,13 +90,13 @@ export default function StockAlertsPage() {
                   <div className="text-xs text-slate-500">{a.medicine?.brand}</div>
                   <div className="flex gap-3 mt-2 text-xs">
                     <span className="bg-red-50 text-red-700 px-2 py-0.5 rounded font-medium">
-                      Stock: {a.currentStock}
+                      {tr("px.de3ee61a", "Stock:")}{" "}{a.currentStock}
                     </span>
                     <span className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded">
-                      Reorder at: {a.reorderLevel}
+                      {tr("px.26378ad8", "Reorder at:")}{" "}{a.reorderLevel}
                     </span>
                     <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded">
-                      Suggest: {a.suggestedQty}
+                      {tr("px.c429acd1", "Suggest:")}{" "}{a.suggestedQty}
                     </span>
                   </div>
                 </div>
@@ -107,23 +109,23 @@ export default function StockAlertsPage() {
                 <div className="flex gap-2">
                   <button onClick={() => updateStatus(a.id, "ORDERED")} disabled={processing === a.id}
                     className="flex-1 bg-blue-600 text-white py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1 disabled:opacity-50">
-                    <ShoppingCart size={12} /> Mark Ordered
+                    <ShoppingCart size={12} />{" "}{tr("px.2a71c985", "Mark Ordered")}
                   </button>
                   <button onClick={() => handleAutoPO(a.id)} disabled={processing === a.id}
                     className="bg-green-600 text-white py-2 px-3 rounded-xl text-xs font-medium disabled:opacity-50"
-                    title="Auto-generate Purchase Order">
-                    Auto PO
+                    title={tr("px.62d9ad5b", "Auto-generate Purchase Order")}>
+                    {tr("px.9231b795", "Auto PO")}
                   </button>
                   <button onClick={() => updateStatus(a.id, "CANCELLED")} disabled={processing === a.id}
                     className="bg-slate-100 text-slate-600 py-2 px-3 rounded-xl text-xs font-medium disabled:opacity-50">
-                    Skip
+                    {tr("px.3da47453", "Skip")}
                   </button>
                 </div>
               )}
               {a.status === "ORDERED" && (
                 <button onClick={() => updateStatus(a.id, "RECEIVED")} disabled={processing === a.id}
                   className="w-full bg-green-600 text-white py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1 disabled:opacity-50">
-                  <CheckCircle size={12} /> Mark Received
+                  <CheckCircle size={12} />{" "}{tr("px.bca6293c", "Mark Received")}
                 </button>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { dhakaToday } from '@/lib/doctor/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -12,14 +13,7 @@ export async function GET() {
   const doctor = await await getDoctorContext(user);
   if (!doctor) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Doctor not found', 404);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+  const { start: today, tomorrow, monthStart } = dhakaToday();
 
   const [
     todayEarn,

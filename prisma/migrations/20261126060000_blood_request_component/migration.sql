@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "BloodRequest" ADD COLUMN "component" TEXT NOT NULL DEFAULT 'WHOLE_BLOOD';

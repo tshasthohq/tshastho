@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import ReportFilters, { type Range } from '@/components/pharmacy/ReportFilters';
 import ReportTable, { type Column } from '@/components/pharmacy/ReportTable';
 import ReportTabs from '@/components/pharmacy/ReportTabs';
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const TABS = [
   { id: 'doctor-wise', label: 'Doctor-wise', icon: '🩺' },
@@ -28,6 +29,7 @@ function daysAgo(n: number): string {
 }
 
 export default function ReportsPage() {
+  const { t: tr } = useLanguage();
   const [tab, setTab] = useState('doctor-wise');
   const [range, setRange] = useState<Range>({ from: daysAgo(30), to: today() });
   const [data, setData] = useState<Record<string, unknown> | null>(null);
@@ -42,9 +44,9 @@ export default function ReportsPage() {
       const res = await fetch(`/api/pharmacy/reports?${p}`);
       const j = await res.json();
       if (j?.success) setData(j);
-      else setError(j?.error ?? 'Failed');
+      else setError(j?.error ?? tr("px.09fef5d8", "Failed"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error');
+      setError(e instanceof Error ? e.message : tr("px.7f2f6a15", "Error"));
     } finally {
       setLoading(false);
     }
@@ -101,31 +103,31 @@ export default function ReportsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Reports</h1>
-        <p className="text-sm text-gray-500">Business analytics and financial statements</p>
+        <h1 className="text-2xl font-bold text-gray-900">{tr("px.88bc3fe3", "Reports")}</h1>
+        <p className="text-sm text-gray-500">{tr("px.6840b809", "Business analytics and financial statements")}</p>
       </div>
 
       <ReportTabs tabs={TABS} active={tab} onChange={setTab} />
 
       <ReportFilters value={range} onChange={setRange} onExport={handleExport} loading={loading} />
 
-      {loading && <p className="text-sm text-gray-500">Loading report...</p>}
+      {loading && <p className="text-sm text-gray-500">{tr("px.d07a4554", "Loading report...")}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {!loading && data && (
         <>
           {tab === 'pnl' ? (
             <div className="rounded-lg border border-gray-200 bg-white p-6">
-              <h2 className="mb-4 text-lg font-semibold">Profit &amp; Loss Statement</h2>
+              <h2 className="mb-4 text-lg font-semibold">{tr("px.e6c81ba2", "Profit & Loss Statement")}</h2>
               <dl className="space-y-2 text-sm">
-                <div className="flex justify-between border-b py-1"><dt>Revenue</dt><dd className="font-medium">{money(Number(data.revenue ?? 0))}</dd></div>
-                <div className="flex justify-between border-b py-1"><dt>COGS</dt><dd className="font-medium">- {money(Number(data.cogs ?? 0))}</dd></div>
-                <div className="flex justify-between border-b py-1"><dt>Discount given</dt><dd className="font-medium">{money(Number(data.discount ?? 0))}</dd></div>
-                <div className="flex justify-between border-b py-1 font-semibold"><dt>Gross profit</dt><dd>{money(Number(data.grossProfit ?? 0))}</dd></div>
-                <div className="flex justify-between border-b py-1"><dt>Expenses</dt><dd className="font-medium">- {money(Number(data.expenses ?? 0))}</dd></div>
-                <div className="flex justify-between border-t-2 border-gray-800 pt-2 text-base font-bold"><dt>Net profit</dt><dd>{money(Number(data.netProfit ?? 0))}</dd></div>
-                <div className="flex justify-between text-xs text-gray-500"><dt>Margin</dt><dd>{Number(data.margin ?? 0).toFixed(2)}%</dd></div>
-                <div className="flex justify-between text-xs text-gray-500"><dt>Orders</dt><dd>{String(data.orderCount ?? 0)}</dd></div>
+                <div className="flex justify-between border-b py-1"><dt>{tr("px.35cf82f9", "Revenue")}</dt><dd className="font-medium">{money(Number(data.revenue ?? 0))}</dd></div>
+                <div className="flex justify-between border-b py-1"><dt>{tr("px.7e86884c", "COGS")}</dt><dd className="font-medium">- {money(Number(data.cogs ?? 0))}</dd></div>
+                <div className="flex justify-between border-b py-1"><dt>{tr("px.42dabb33", "Discount given")}</dt><dd className="font-medium">{money(Number(data.discount ?? 0))}</dd></div>
+                <div className="flex justify-between border-b py-1 font-semibold"><dt>{tr("px.011fa1a2", "Gross profit")}</dt><dd>{money(Number(data.grossProfit ?? 0))}</dd></div>
+                <div className="flex justify-between border-b py-1"><dt>{tr("px.8d437dbf", "Expenses")}</dt><dd className="font-medium">- {money(Number(data.expenses ?? 0))}</dd></div>
+                <div className="flex justify-between border-t-2 border-gray-800 pt-2 text-base font-bold"><dt>{tr("px.76549b1d", "Net profit")}</dt><dd>{money(Number(data.netProfit ?? 0))}</dd></div>
+                <div className="flex justify-between text-xs text-gray-500"><dt>{tr("px.792fe4aa", "Margin")}</dt><dd>{Number(data.margin ?? 0).toFixed(2)}%</dd></div>
+                <div className="flex justify-between text-xs text-gray-500"><dt>{tr("px.cded0933", "Orders")}</dt><dd>{String(data.orderCount ?? 0)}</dd></div>
               </dl>
             </div>
           ) : (

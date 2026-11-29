@@ -23,6 +23,13 @@ export async function POST(req: Request) {
       }
     }
 
+    if (["OUT_FOR_DELIVERY", "DELIVERED"].includes(String(status).toUpperCase())) {
+      const job = await (prisma as any).deliveryJob.findUnique({ where: { orderId }, select: { mode: true, status: true } });
+      if (job && job.mode === "TSHASTHO" && ["PENDING", "ASSIGNED", "PICKED_UP", "ON_THE_WAY"].includes(job.status)) {
+        return NextResponse.json({ message: "This order is handled by Tshastho delivery" }, { status: 400 });
+      }
+    }
+
     const order = await prisma.order.update({
       where: { id: orderId },
       data: { 

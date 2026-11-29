@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     });
 
     await sendOtpEmail(email, otp);
-    console.log(`[OTP SENT] OTP for ${email} is: ${otp}`); // ডেভেলপমেন্টের জন্য লগ
+    if (process.env.NODE_ENV !== 'production') console.log(`[OTP SENT] OTP for ${email} is ${otp}`);
 
     return NextResponse.json({ success: true, message: 'OTP sent successfully' });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { limitByIp } from "@/lib/blood-rate-limit";
 import { NextResponse } from "next/server";
 import { alertDonors } from "@/lib/blood-alerts";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +10,8 @@ const PAGE = 20;
 const HOUR = 3600000;
 
 export async function GET(req: Request) {
+  const lim = limitByIp(req, "blood-requests", 60, 60_000);
+  if (!lim.ok) return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429, headers: { "Retry-After": String(lim.retryAfter) } });
   try {
     const sp = new URL(req.url).searchParams;
     const group = parseGroup(sp.get("bloodGroup"));
@@ -25,7 +28,7 @@ export async function GET(req: Request) {
     const requests = await prisma.bloodRequest.findMany({
       where,
       select: {
-        id: true, bloodGroup: true, units: true, hospital: true, district: true,
+        id: true, bloodGroup: true, component: true, units: true, hospital: true, district: true,
         upazila: true, urgency: true, neededBy: true, note: true, createdAt: true,
         _count: { select: { responses: true } },
       },
@@ -62,6 +65,7 @@ export async function POST(req: Request) {
     const district = clean(b.district);
     const contactPhone = clean(b.contactPhone, 20).replace(/[\s-]/g, "");
     const units = Math.min(10, Math.max(1, Number(b.units) || 1));
+    const component = ["WHOLE_BLOOD", "PLATELET", "PLASMA"].includes(b.component) ? b.component : "WHOLE_BLOOD";
     const urgency = ["CRITICAL", "TODAY", "SCHEDULED"].includes(b.urgency) ? b.urgency : "TODAY";
 
     if (!bloodGroup || hospital.length < 3 || !division || !district)
@@ -87,11 +91,17 @@ export async function POST(req: Request) {
         requesterId: user.id, bloodGroup, units, hospital, division, district,
         upazila: clean(b.upazila) || null,
         patientName: clean(b.patientName) || null,
-        contactPhone, urgency, neededBy, expiresAt,
+        contactPhone, urgency, neededBy, expiresAt, component,
         note: clean(b.note, 500) || null,
       },
       select: { id: true },
     });
+    if (typeof b.planId === "string" && b.planId) {
+      try {
+        const plan = await prisma.bloodRegularPlan.findFirst({ where: { id: b.planId, requesterId: user.id, active: true } });
+        if (plan) await prisma.bloodRegularPlan.update({ where: { id: plan.id }, data: { nextDueAt: new Date(Math.max(Date.now(), plan.nextDueAt.getTime()) + plan.intervalDays * 86400000) } });
+      } catch (e) { console.error("[BLOOD_PLAN_ADVANCE]", e); }
+    }
     let alerted = 0;
     try {
       alerted = await alertDonors({

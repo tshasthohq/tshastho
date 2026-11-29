@@ -2,7 +2,7 @@
 
 import PublicHeader from "@/components/PublicHeader";
 import PageTitleBar from "@/components/PageTitleBar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -15,6 +15,10 @@ export default function DoctorDetailPage() {
   const { t: tr } = useLanguage();
   const { user } = useAuth();
   const doctorId = params.id as string;
+
+  useEffect(() => {
+    if (doctorId) fetch(`/api/doctors/${doctorId}/view`, { method: 'POST' }).catch(() => {});
+  }, [doctorId]);
 
   const [doctor, setDoctor] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -63,13 +67,16 @@ export default function DoctorDetailPage() {
     setLoading(false);
   };
 
+  const slotsReq = useRef(0);
   const loadSlots = async (date: string) => {
+    const reqId = ++slotsReq.current;
     setSlotsLoading(true);
     setSelectedSlot(null);
     try {
       const res = await fetch(`/api/doctors/${doctorId}/slots?date=${date}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to load slots");
       const data = await res.json();
+      if (reqId !== slotsReq.current) return;
       setSlots(data.slots || []);
     } catch (err) {
       console.error(err);
@@ -84,7 +91,7 @@ export default function DoctorDetailPage() {
       loadDoctor();
       const today = new Date().toISOString().slice(0, 10);
       setSelectedDate(today);
-      loadSlots(today);
+      
       fetchReviews();
     }
   }, [doctorId]);
@@ -173,11 +180,6 @@ export default function DoctorDetailPage() {
           time: selectedSlot.startTime,
           scheduleId: selectedSlot.scheduleId,
           slotType: selectedSlot.slotType === 'BOTH' ? bookingType : selectedSlot.slotType,
-          fee: Number(
-            (selectedSlot.slotType === 'BOTH' && bookingType === 'ONLINE') ? (doctor?.onlineFee || selectedSlot.consultationFee || 0)
-            : (selectedSlot.slotType === 'BOTH' && bookingType === 'OFFLINE') ? (doctor?.offlineFee || selectedSlot.consultationFee || 0)
-            : (selectedSlot.consultationFee || doctor?.consultationFee || 0)
-          ),
         }),
       });
 
@@ -240,17 +242,27 @@ export default function DoctorDetailPage() {
                 Dr. {doctor.displayName || doctor.user?.name || tr("dp.unknown", "Unknown")}
               </h2>
               <p className="inline-block text-xs text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full font-semibold mt-1">{doctor.specialty}</p>
+              {doctor.degrees && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {String(doctor.degrees).split(',').map((d: string) => d.trim()).filter(Boolean).map((d: string) => (
+                    <span key={d} className="text-[11px] font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-full">{d}</span>
+                  ))}
+                </div>
+              )}
+              {doctor.isClaimed !== false && doctor.verificationStatus === 'VERIFIED' && (
+                <span className="inline-block mt-2 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">✓ Verified</span>
+              )}
               {doctor.hospitalAffiliation && (
                 <p className="text-xs text-slate-500 mt-0.5">{doctor.hospitalAffiliation}</p>
               )}
               <div className="flex items-center gap-3 mt-2 text-xs text-slate-500">
                 <div className="flex items-center gap-1">
                   <Star size={12} className="text-amber-500 fill-amber-500" />
-                  <span className="font-medium text-slate-700">{avgRating}</span>
-                  <span>({doctor.totalReviews || 0})</span>
+                  <span className="font-medium text-slate-700">{doctor.isClaimed === false ? "–" : avgRating}</span>
+                  {doctor.isClaimed !== false && <span>({doctor.totalReviews || 0})</span>}
                 </div>
                 <div className="flex items-center gap-1">
-                  <Briefcase size={12} /> {doctor.experience} {tr("dp.yr", "yr")}
+                  <Briefcase size={12} /> {doctor.isClaimed === false ? "–" : <>{doctor.experience} {tr("dp.yr", "yr")}</>}
                 </div>
               </div>
             </div>
@@ -268,7 +280,7 @@ export default function DoctorDetailPage() {
                     {doctor.offlineFee && <div className="text-sm font-bold text-blue-700">{tr("dp.offl", "Offline")}: ৳ {Number(doctor.offlineFee).toFixed(0)}</div>}
                   </>
                 ) : (
-                  <div className="text-xl font-extrabold text-blue-700">৳ {Number(doctor.consultationFee || 0).toFixed(0)}</div>
+                  <div className="text-xl font-extrabold text-blue-700">{doctor.isClaimed === false ? "Not listed" : <>৳ {Number(doctor.consultationFee || 0).toFixed(0)}</>}</div>
                 )}
               </div>
             </div>
@@ -289,7 +301,7 @@ export default function DoctorDetailPage() {
             {doctor.chamberAddress && (
               <div className="flex items-start gap-2 text-slate-600">
                 <MapPin size={14} className="mt-0.5 flex-shrink-0" />
-                <span>{doctor.chamberAddress}</span>
+                <span>{doctor.chamberAddress}{doctor.district ? `, ${doctor.district}` : ""}</span>
               </div>
             )}
             {doctor.bookingPhone && (
@@ -483,7 +495,7 @@ export default function DoctorDetailPage() {
             </a>
           </div>
         )}
-        <div id="slots" hidden={doctor.isClaimed === false} className="bg-white/95 backdrop-blur-xl rounded-3xl border border-white/70 shadow-[0_8px_30px_rgba(30,64,175,0.08)] p-4">
+        <div id="slots" hidden={doctor.isClaimed === false} className={`bg-white/95 backdrop-blur-xl rounded-3xl border border-white/70 shadow-[0_8px_30px_rgba(30,64,175,0.08)] p-4 ${doctor.isClaimed === false ? "!hidden" : ""}`}>
           <div className="flex items-center gap-2 mb-3">
             <Calendar className="text-blue-600" size={18} />
             <h3 className="font-bold text-slate-800">{tr("dp.selectDate", "Select Date")}</h3>
@@ -685,7 +697,7 @@ export default function DoctorDetailPage() {
                 {new Date(selectedDate).toLocaleDateString()} • {selectedSlot.startTime}
               </p>
               <p className="text-lg font-bold text-slate-800">
-                ৳ {Number((selectedSlot.slotType === 'BOTH' && bookingType === 'ONLINE') ? (doctor?.onlineFee || selectedSlot.consultationFee || 0) : (selectedSlot.slotType === 'BOTH' && bookingType === 'OFFLINE') ? (doctor?.offlineFee || selectedSlot.consultationFee || 0) : (selectedSlot.consultationFee || doctor?.consultationFee || 0)).toFixed(0)}
+                ৳ {Number(((selectedSlot.slotType === 'ONLINE' || (selectedSlot.slotType === 'BOTH' && bookingType === 'ONLINE')) ? (doctor?.onlineFee || doctor?.consultationFee || 0) : (selectedSlot.consultationFee || doctor?.offlineFee || doctor?.consultationFee || 0))).toFixed(0)}
               </p>
             </div>
 

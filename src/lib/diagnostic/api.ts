@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/guards";
 import { getDiagnosticFor } from "@/lib/diagnostic/context";
+import { prisma } from "@/lib/prisma";
+import { staffCan } from "@/lib/diagnostic/perms";
 
 // write=true hole shudhu owner, na hole owner + staff
-export async function diagCtx(write = false) {
+export async function diagCtx(write = false, perm?: string | string[]) {
   const roles = write ? ["DIAGNOSTIC_OWNER"] : ["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF"];
   const auth = await requireRole(roles);
   if (auth.error) return { error: auth.error, diagnostic: null as any };
@@ -14,5 +16,15 @@ export async function diagCtx(write = false) {
       diagnostic: null as any,
     };
   }
-  return { error: null, diagnostic, user: auth.user! };
+  let staff: any = null;
+  if (auth.user!.role === "DIAGNOSTIC_STAFF") {
+    staff = await prisma.diagnosticStaff.findUnique({ where: { userId: auth.user!.id } });
+    if (!staff || !staff.isActive) {
+      return { error: NextResponse.json({ message: "Apnar account active na" }, { status: 403 }), diagnostic: null as any };
+    }
+    if (perm && !(Array.isArray(perm) ? perm : [perm]).some((p) => staffCan(String(staff.role), staff.permissions, p))) {
+      return { error: NextResponse.json({ message: "Apnar role-e ei kaj-er permission nai" }, { status: 403 }), diagnostic: null as any };
+    }
+  }
+  return { error: null, diagnostic, user: auth.user!, staff };
 }

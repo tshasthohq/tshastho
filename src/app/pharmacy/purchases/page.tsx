@@ -9,8 +9,10 @@ import {
   RefreshCw, ArrowLeft, Truck, MapPin, ShoppingCart, Building2
 } from "lucide-react";
 import PharmacyNav from "@/components/pharmacy/PharmacyNav";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function PurchasesPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [purchases, setPurchases] = useState<any[]>([]);
@@ -53,26 +55,26 @@ export default function PurchasesPage() {
       if (res.ok) {
         load();
       } else {
-        alert(data.message || "Failed to receive");
+        alert(data.message || tr("px.a5681983", "Failed to receive"));
       }
     } catch (e) {
-      alert("Network error");
+      alert(tr("px.6cc153f0", "Network error"));
     } finally {
       setReceiving(null);
     }
   };
 
   const handleMarkAsOrdered = async (id: string) => {
-    if (!confirm("Mark this PO as ORDERED? Send it to supplier.")) return;
+    if (!confirm(tr("px.bd3032be", "Mark this PO as ORDERED? Send it to supplier."))) return;
     try {
       const res = await fetch(`/api/pharmacy/purchases/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: 'ORDERED' })
       });
-      if (res.ok) load(); else alert("Failed to update");
+      if (res.ok) load(); else alert(tr("px.197acf74", "Failed to update"));
     } catch (e) {
-      alert("Network error");
+      alert(tr("px.6cc153f0", "Network error"));
     }
   };
 
@@ -104,13 +106,13 @@ export default function PurchasesPage() {
             </Link>
             <div>
               <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <Truck className="text-indigo-600" size={22} /> Purchase Orders
+                <Truck className="text-indigo-600" size={22} />{" "}{tr("px.1ea7ee5d", "Purchase Orders")}
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">Manage supplier orders & stock receiving</p>
+              <p className="text-xs text-slate-500 mt-0.5">{tr("px.a8006fa2", "Manage supplier orders & stock receiving")}</p>
             </div>
           </div>
           <Link href="/pharmacy/purchases/new" className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-indigo-500/20 transition-all">
-            <Plus size={16} /> New PO
+            <Plus size={16} />{" "}{tr("px.029e9a03", "New PO")}
           </Link>
         </div>
 
@@ -126,7 +128,7 @@ export default function PurchasesPage() {
                   : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
               }`}
             >
-              {s || "ALL"}
+              {s || tr("px.6b42874e", "ALL")}
             </button>
           ))}
         </div>
@@ -141,8 +143,8 @@ export default function PurchasesPage() {
             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <FileText className="text-slate-300" size={32} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No purchase orders found</h3>
-            <p className="text-slate-500 text-sm">Create a new PO to restock your inventory.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.25308ff3", "No purchase orders found")}</h3>
+            <p className="text-slate-500 text-sm">{tr("px.8176ec3c", "Create a new PO to restock your inventory.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -166,12 +168,12 @@ export default function PurchasesPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                     <Truck size={16} className="text-indigo-500 shrink-0" />
-                    <span className="truncate">{p.supplier?.name || "Unknown Supplier"}</span>
+                    <span className="truncate">{p.supplier?.name || tr("px.4556fde2", "Unknown Supplier")}</span>
                   </div>
                   {p.branch && (
                     <div className="flex items-center gap-2 text-sm text-slate-600 bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-100">
                       <Building2 size={16} className="text-indigo-500 shrink-0" />
-                      <span className="truncate">Receive To: <strong className="text-indigo-700">{p.branch.name}</strong></span>
+                      <span className="truncate">{tr("px.c4652d2c", "Receive To:")}{" "}<strong className="text-indigo-700">{p.branch.name}</strong></span>
                     </div>
                   )}
                 </div>
@@ -179,15 +181,15 @@ export default function PurchasesPage() {
                 {/* Stats Grid */}
                 <div className="grid grid-cols-3 gap-2 mt-auto pt-4 border-t border-slate-100">
                   <div>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Items</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">{tr("px.44d25b5d", "Items")}</p>
                     <p className="font-bold text-slate-800 text-sm flex items-center gap-1"><Package size={14}/> {p.items?.length || 0}</p>
                   </div>
                   <div className="text-center">
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Total</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">{tr("px.b25928c6", "Total")}</p>
                     <p className="font-bold text-indigo-600 text-sm">৳{Number(p.totalAmount).toFixed(2)}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Due</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">{tr("px.145caf29", "Due")}</p>
                     <p className="font-bold text-red-500 text-sm">৳{Number(p.dueAmount).toFixed(2)}</p>
                   </div>
                 </div>
@@ -196,13 +198,13 @@ export default function PurchasesPage() {
                 <div className="mt-2">
                   {p.status === "DRAFT" && (
                     <button onClick={() => handleMarkAsOrdered(p.id)} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-md shadow-blue-500/20">
-                      <CheckCircle size={16} /> Mark as Ordered
+                      <CheckCircle size={16} />{" "}{tr("px.f856ffd9", "Mark as Ordered")}
                     </button>
                   )}
                   {(p.status === "ORDERED" || p.status === "PARTIAL") && (
                     <button onClick={() => handleReceive(p.id)} disabled={receiving === p.id} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-md shadow-emerald-500/20 disabled:opacity-50">
                       {receiving === p.id ? <RefreshCw size={16} className="animate-spin" /> : <Package size={16} />}
-                      {receiving === p.id ? "Receiving..." : "Receive & Add Stock"}
+                      {receiving === p.id ? tr("px.fd3b60f3", "Receiving...") : tr("px.6bd66f22", "Receive & Add Stock")}
                     </button>
                   )}
                 </div>

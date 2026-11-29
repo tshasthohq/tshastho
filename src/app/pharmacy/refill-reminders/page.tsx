@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Repeat, Plus, X, User, Pill, Calendar, Clock, CheckCircle } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function RefillRemindersPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [reminders, setReminders] = useState<any[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
@@ -33,7 +35,7 @@ export default function RefillRemindersPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.customerId || !form.medicineId || !form.reminderDate) {
-      setMessage("All fields required");
+      setMessage(tr("px.02e1d275", "All fields required"));
       return;
     }
     setSaving(true);
@@ -51,7 +53,7 @@ export default function RefillRemindersPage() {
       setForm({ customerId: "", medicineId: "", reminderDate: "", notes: "" });
       load();
     } else {
-      setMessage(data.message || "Failed");
+      setMessage(data.message || tr("px.09fef5d8", "Failed"));
     }
   };
 
@@ -62,24 +64,24 @@ export default function RefillRemindersPage() {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
           <Repeat className="text-blue-600" size={22} />
-          <h1 className="text-xl font-bold text-slate-800">Refill Reminders</h1>
+          <h1 className="text-xl font-bold text-slate-800">{tr("px.ba241814", "Refill Reminders")}</h1>
         </div>
         <button onClick={() => setShowForm(true)}
           className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium">
-          <Plus size={16} /> Add
+          <Plus size={16} />{" "}{tr("px.61cc55aa", "Add")}
         </button>
       </div>
 
       <p className="text-xs text-slate-500 mb-4">
-        Remind customers to refill their regular medicines.
+        {tr("px.46bcf5b8", "Remind customers to refill their regular medicines.")}
       </p>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : reminders.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl">
           <Repeat className="mx-auto text-slate-300 mb-2" size={40} />
-          <p className="text-slate-500 text-sm">No refill reminders.</p>
+          <p className="text-slate-500 text-sm">{tr("px.26b0659a", "No refill reminders.")}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -87,7 +89,7 @@ export default function RefillRemindersPage() {
             <div key={r.id} className="bg-white p-4 rounded-2xl border border-slate-100">
               <div className="flex justify-between items-start mb-2">
                 <div className="flex-1 min-w-0">
-                  <div className="font-bold text-slate-800 truncate">{r.customer?.name || "Customer"}</div>
+                  <div className="font-bold text-slate-800 truncate">{r.customer?.name || tr("px.0e85749a", "Customer")}</div>
                   <div className="flex items-center gap-1 text-xs text-blue-600 mt-0.5">
                     <Pill size={10} /> {r.medicine?.name}
                   </div>
@@ -114,15 +116,15 @@ export default function RefillRemindersPage() {
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white">
-              <h2 className="font-bold">New Refill Reminder</h2>
+              <h2 className="font-bold">{tr("px.48fc3f92", "New Refill Reminder")}</h2>
               <button onClick={() => setShowForm(false)}><X size={20} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-3">
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Customer *</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.6e28080e", "Customer *")}</label>
                 <select value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
-                  <option value="">Select customer</option>
+                  <option value="">{tr("px.6817176b", "Select customer")}</option>
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>{c.name || c.email || c.phone}</option>
                   ))}
@@ -130,10 +132,10 @@ export default function RefillRemindersPage() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Medicine *</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.b33fc83f", "Medicine *")}</label>
                 <select value={form.medicineId} onChange={(e) => setForm({ ...form, medicineId: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
-                  <option value="">Select medicine</option>
+                  <option value="">{tr("px.d81884dd", "Select medicine")}</option>
                   {medicines.map((m) => (
                     <option key={m.id} value={m.id}>{m.name}</option>
                   ))}
@@ -141,20 +143,20 @@ export default function RefillRemindersPage() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Reminder Date *</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.993adca1", "Reminder Date *")}</label>
                 <input type="date" value={form.reminderDate} onChange={(e) => setForm({ ...form, reminderDate: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
               </div>
 
               <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                rows={2} placeholder="Notes"
+                rows={2} placeholder={tr("px.70440046", "Notes")}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
 
               {message && <p className="text-sm text-red-600">{message}</p>}
 
               <button type="submit" disabled={saving}
                 className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-                {saving ? "Saving..." : "Add Reminder"}
+                {saving ? tr("px.ae7e8875", "Saving...") : tr("px.9d1c0460", "Add Reminder")}
               </button>
             </form>
           </div>

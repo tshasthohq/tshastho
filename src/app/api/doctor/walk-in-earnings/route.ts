@@ -1,3 +1,4 @@
+import { dhakaDayStart, dhakaDayEnd } from '@/lib/doctor/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -36,11 +37,9 @@ export async function GET(req: Request) {
   const where: any = { doctorId: doctor.id, status: 'RECORDED' };
   if (from || to) {
     where.earningDate = {};
-    if (from) where.earningDate.gte = new Date(from);
+    if (from) where.earningDate.gte = dhakaDayStart(from);
     if (to) {
-      const toDate = new Date(to);
-      toDate.setHours(23, 59, 59, 999);
-      where.earningDate.lte = toDate;
+      where.earningDate.lte = dhakaDayEnd(to);
     }
   }
   if (chamberId) where.chamberId = chamberId;

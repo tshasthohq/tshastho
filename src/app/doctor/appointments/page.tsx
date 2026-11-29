@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Calendar, Clock, User, CheckCircle, XCircle, Search, DollarSign, History, RefreshCw, Video } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const TABS = [
   { k: "ALL", label: "All" },
@@ -13,6 +14,7 @@ const TABS = [
 ];
 
 export default function DoctorAppointmentsPage() {
+  const { t: tr } = useLanguage();
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("REQUESTED");
@@ -57,14 +59,14 @@ export default function DoctorAppointmentsPage() {
   };
 
   const handleCollectCash = async (appointmentId: string) => {
-    if (!confirm("Confirm you have received the cash payment?")) return;
+    if (!confirm(tr("px.ad36f6ba", "Confirm you have received the cash payment?"))) return;
     try {
       const res = await fetch(`/api/appointments/${appointmentId}/collect-cash`, { method: 'POST', credentials: 'include' });
       if (res.ok) {
-        alert("✅ Cash collected and added to your earnings!");
+        alert(tr("px.886f49f8", "✅ Cash collected and added to your earnings!"));
         fetchAppointments();
       } else {
-        alert("Failed to mark as collected.");
+        alert(tr("px.9f5f6d9c", "Failed to mark as collected."));
       }
     } catch (err) {
       console.error(err);
@@ -119,7 +121,7 @@ export default function DoctorAppointmentsPage() {
           </div>
           <div className="min-w-0">
             <div className="font-extrabold text-slate-900 truncate">
-              {apt.patient?.name || "Patient"}
+              {apt.patient?.name || tr("px.de5c57ff", "Patient")}
             </div>
             <div className="text-xs font-bold text-blue-700">{apt.patient?.phone}</div>
           </div>
@@ -142,19 +144,19 @@ export default function DoctorAppointmentsPage() {
 
       {apt.consultationFee && Number(apt.consultationFee) > 0 && (
         <div className="text-xs text-slate-600 mb-3">
-          Fee: <span className="font-bold text-slate-800">৳ {Number(apt.consultationFee).toFixed(0)}</span>
+          {tr("px.f8131286", "Fee:")}{" "}<span className="font-bold text-slate-800">৳ {Number(apt.consultationFee).toFixed(0)}</span>
         </div>
       )}
 
       {apt.symptoms && (
         <div className="text-xs text-slate-600 bg-amber-50 p-2 rounded-lg mb-3">
-          <span className="font-medium">Symptoms:</span> {apt.symptoms}
+          <span className="font-medium">{tr("px.d061f126", "Symptoms:")}</span> {apt.symptoms}
         </div>
       )}
 
       {apt.consultationNotes && apt.status === "COMPLETED" && (
         <div className="text-xs text-slate-600 bg-green-50 p-2 rounded-lg mb-3">
-          <span className="font-medium">Doctor's notes:</span> {apt.consultationNotes}
+          <span className="font-medium">{tr("px.f2475fa4", "Doctor's notes:")}</span> {apt.consultationNotes}
         </div>
       )}
 
@@ -162,7 +164,7 @@ export default function DoctorAppointmentsPage() {
       {apt.paymentStatus === "UNPAID" && (apt.status === "REQUESTED" || apt.status === "CONFIRMED") && (
         <div className="pt-3 border-t border-amber-100 mb-2">
           <button onClick={() => handleCollectCash(apt.id)} className="w-full flex items-center justify-center gap-1.5 bg-amber-500 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-amber-600 transition shadow-sm">
-            <DollarSign size={16} /> Collect Cash (৳{Number(apt.consultationFee || 0).toFixed(0)})
+            <DollarSign size={16} />{" "}{tr("px.8bd9aca3", "Collect Cash (৳")}{Number(apt.consultationFee || 0).toFixed(0)})
           </button>
         </div>
       )}
@@ -172,13 +174,13 @@ export default function DoctorAppointmentsPage() {
         {apt.status === "REQUESTED" && (
           <>
             <button onClick={() => updateStatus(apt.id, "CONFIRMED")} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold hover:bg-blue-700 transition">
-              <CheckCircle size={14} /> Accept
+              <CheckCircle size={14} />{" "}{tr("px.bb54db51", "Accept")}
             </button>
             <button onClick={() => updateStatus(apt.id, "REJECTED")} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 bg-white text-red-600 border border-red-200 py-2.5 rounded-xl text-xs font-bold hover:bg-red-50 transition">
-              <XCircle size={14} /> Reject
+              <XCircle size={14} />{" "}{tr("px.2b03b592", "Reject")}
             </button>
             <button onClick={() => { setRescheduleData({ id: apt.id, date: apt.date, time: apt.time }); setShowReschedule(true); }} className="flex-1 min-w-[100px] flex items-center justify-center gap-1 bg-purple-50 text-purple-600 border border-purple-200 py-2.5 rounded-xl text-xs font-bold hover:bg-purple-100 transition">
-              <RefreshCw size={14} /> Reschedule
+              <RefreshCw size={14} />{" "}{tr("px.34b2dc9b", "Reschedule")}
             </button>
           </>
         )}
@@ -186,37 +188,37 @@ export default function DoctorAppointmentsPage() {
         {apt.status === "CONFIRMED" && (
           <>
             <button onClick={() => updateStatus(apt.id, "COMPLETED")} className="flex-1 flex items-center justify-center gap-1 bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold hover:bg-emerald-700 transition">
-              <CheckCircle size={14} /> Mark Completed
+              <CheckCircle size={14} />{" "}{tr("px.40376f7c", "Mark Completed")}
             </button>
             <button onClick={() => { setRescheduleData({ id: apt.id, date: apt.date, time: apt.time }); setShowReschedule(true); }} className="flex-1 flex items-center justify-center gap-1 bg-purple-50 text-purple-600 border border-purple-200 py-2.5 rounded-xl text-xs font-bold hover:bg-purple-100 transition">
-              <RefreshCw size={14} /> Reschedule
+              <RefreshCw size={14} />{" "}{tr("px.34b2dc9b", "Reschedule")}
             </button>
           </>
         )}
 
         {apt.status === "COMPLETED" && (
           <Link href="/doctors" className="flex-1 bg-blue-50 text-blue-600 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 hover:bg-blue-100 transition">
-            <History size={12} /> Book Again
+            <History size={12} />{" "}{tr("px.360bcaef", "Book Again")}
           </Link>
         )}
       </div>
     </div>
   );
 
-  if (loading) return <div className="p-10 text-center text-slate-500">Loading appointments...</div>;
+  if (loading) return <div className="p-10 text-center text-slate-500">{tr("px.f4479447", "Loading appointments...")}</div>;
 
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto min-h-[80vh]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Appointments</h1>
-          <p className="text-slate-500 text-sm">Manage your patient bookings here.</p>
+          <h1 className="text-2xl font-bold text-slate-800">{tr("px.1f3f4957", "Appointments")}</h1>
+          <p className="text-slate-500 text-sm">{tr("px.1e12e2b9", "Manage your patient bookings here.")}</p>
         </div>
         <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input 
             type="text" 
-            placeholder="Search patient name or phone..." 
+            placeholder={tr("px.fb957457", "Search patient name or phone...")} 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm shadow-sm"
@@ -252,9 +254,9 @@ export default function DoctorAppointmentsPage() {
           <div className="w-20 h-20 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-4">
             <Calendar size={32} />
           </div>
-          <h3 className="text-slate-800 font-bold text-xl mb-2">No appointments found</h3>
+          <h3 className="text-slate-800 font-bold text-xl mb-2">{tr("px.1f7a7356", "No appointments found")}</h3>
           <p className="text-slate-500 text-sm max-w-sm">
-            {search ? "No appointments match your search." : `You don't have any ${filter.toLowerCase()} appointments right now.`}
+            {search ? tr("px.d83d6f0a", "No appointments match your search.") : `You don't have any ${filter.toLowerCase()} appointments right now.`}
           </p>
         </div>
       ) : (
@@ -267,20 +269,20 @@ export default function DoctorAppointmentsPage() {
       {showReschedule && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl">
-            <h3 className="text-xl font-bold text-slate-800 mb-4">Reschedule Appointment</h3>
+            <h3 className="text-xl font-bold text-slate-800 mb-4">{tr("px.8f2503f6", "Reschedule Appointment")}</h3>
             <form onSubmit={handleReschedule} className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">New Date</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">{tr("px.691a3c95", "New Date")}</label>
                 <input type="date" required value={rescheduleData.date} onChange={(e) => setRescheduleData({ ...rescheduleData, date: e.target.value })} className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none" />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">New Time</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">{tr("px.cfdf3688", "New Time")}</label>
                 <input type="time" required value={rescheduleData.time} onChange={(e) => setRescheduleData({ ...rescheduleData, time: e.target.value })} className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none" />
               </div>
               <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => setShowReschedule(false)} className="flex-1 py-3 text-slate-600 font-bold bg-slate-100 rounded-xl hover:bg-slate-200 transition">Cancel</button>
+                <button type="button" onClick={() => setShowReschedule(false)} className="flex-1 py-3 text-slate-600 font-bold bg-slate-100 rounded-xl hover:bg-slate-200 transition">{tr("px.77dfd213", "Cancel")}</button>
                 <button type="submit" disabled={processingReschedule} className="flex-1 py-3 text-white font-bold bg-purple-600 rounded-xl hover:bg-purple-700 transition disabled:opacity-50">
-                  {processingReschedule ? "Saving..." : "Reschedule"}
+                  {processingReschedule ? tr("px.ae7e8875", "Saving...") : tr("px.34b2dc9b", "Reschedule")}
                 </button>
               </div>
             </form>

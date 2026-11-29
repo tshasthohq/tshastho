@@ -1,7 +1,8 @@
 "use client";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useEffect, useState, useCallback, type ReactNode } from "react";
 import Link from "next/link";
-import {
+import { CalendarDays,
   Droplet, Clock, MapPin, ShieldCheck, Loader2, Plus, AlertTriangle, LogOut, X,
   Calendar, User, Phone, Activity, Hash, Trash2, Building2, ClipboardList,
 } from "lucide-react";
@@ -71,6 +72,7 @@ function Field({ label, icon: Icon, children }: { label: string; icon: any; chil
 }
 
 export default function BloodBankDashboard() {
+  useRequireAuth(["BLOOD_BANK_OWNER"]);
   const [bank, setBank] = useState<any>(null);
   const [stock, setStock] = useState<any>(null);
   const [bags, setBags] = useState<any[]>([]);
@@ -79,6 +81,7 @@ export default function BloodBankDashboard() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState("");
   const [target, setTarget] = useState<any>(null);
@@ -105,9 +108,10 @@ export default function BloodBankDashboard() {
   async function submit(url: string, method: string, body: any) {
     setBusy(true); setMsg("");
     try {
-      await call(url, method, body);
+      const r = await call(url, method, body);
       setSheet(""); setForm({}); setTarget(null);
       await loadData();
+      if (r?.donorNote) setNotice(r.donorNote);
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
 
@@ -163,6 +167,9 @@ export default function BloodBankDashboard() {
     { t: "Issue blood", d: "Give a tested bag", icon: Droplet, tone: "emerald", onClick: () => goBags("AVAILABLE") },
     { t: "Service prices", d: "Set your charges", icon: ClipboardList, tone: "amber", href: "/blood-bank/prices" },
     { t: "Reports", d: "Sales, stock and waste", icon: Activity, tone: "emerald", href: "/blood-bank/reports" },
+    { t: "Requests", d: "Patients near you", icon: Droplet, tone: "red", href: "/blood-bank/requests" },
+    { t: "Donation camps", d: "Organise and track camps", icon: CalendarDays, tone: "red", href: "/blood-bank/dashboard/camps" },
+    { t: "Bank location", d: "Show distance to patients", icon: MapPin, tone: "red", href: "/blood-bank/dashboard/location" },
     { t: "Expired bags", d: "Review and discard", icon: Trash2, tone: "slate", onClick: () => goBags("EXPIRED") },
   ];
 
@@ -185,6 +192,12 @@ export default function BloodBankDashboard() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 pt-4 space-y-5 dash-stagger">
+        {notice && (
+          <div className="flex items-start gap-3 text-sm bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4">
+            <p className="flex-1">{notice}</p>
+            <button onClick={() => setNotice("")} className="font-bold shrink-0">OK</button>
+          </div>
+        )}
         {loading ? (
           <div className="flex justify-center py-16 text-slate-400"><Loader2 className="animate-spin" /></div>
         ) : err ? (

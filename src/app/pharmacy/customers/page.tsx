@@ -6,8 +6,10 @@ import Link from "next/link";
 import { ArrowLeft, Users, Search, Phone, Mail, ShoppingBag, TrendingUp, Star, Crown, UserPlus, Clock, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function CustomersPageInner() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const [customers, setCustomers] = useState<any[]>([]);
@@ -81,9 +83,9 @@ function CustomersPageInner() {
     <div className="min-h-screen bg-slate-50 pb-10">
       <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-50">
         <button onClick={() => router.back()} className="flex items-center gap-2 text-slate-600">
-          <ArrowLeft size={20} /> Back
+          <ArrowLeft size={20} />{" "}{tr("px.b52b36b7", "Back")}
         </button>
-        <h1 className="font-bold text-slate-800">Customers</h1>
+        <h1 className="font-bold text-slate-800">{tr("px.035eae60", "Customers")}</h1>
         <div className="w-6"></div>
       </header>
 
@@ -92,22 +94,22 @@ function CustomersPageInner() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <Users size={18} className="text-blue-600 mb-2" />
-            <p className="text-xs text-slate-500">Total Customers</p>
+            <p className="text-xs text-slate-500">{tr("px.21bc3ec9", "Total Customers")}</p>
             <p className="text-xl font-bold text-slate-800">{summary.totalCustomers}</p>
           </div>
           <div className="bg-yellow-50 p-4 rounded-2xl border border-yellow-200">
             <Crown size={18} className="text-yellow-600 mb-2" />
-            <p className="text-xs text-yellow-700">VIP</p>
+            <p className="text-xs text-yellow-700">{tr("px.944b88d0", "VIP")}</p>
             <p className="text-xl font-bold text-yellow-700">{summary.vipCount}</p>
           </div>
           <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200">
             <Star size={18} className="text-blue-600 mb-2" />
-            <p className="text-xs text-blue-700">Regular</p>
+            <p className="text-xs text-blue-700">{tr("px.8d4e4ef3", "Regular")}</p>
             <p className="text-xl font-bold text-blue-700">{summary.regularCount}</p>
           </div>
           <div className="bg-slate-100 p-4 rounded-2xl border border-slate-200">
             <UserPlus size={18} className="text-slate-600 mb-2" />
-            <p className="text-xs text-slate-600">New</p>
+            <p className="text-xs text-slate-600">{tr("px.6403f2b7", "New")}</p>
             <p className="text-xl font-bold text-slate-700">{summary.newCount}</p>
           </div>
         </div>
@@ -116,12 +118,12 @@ function CustomersPageInner() {
         <div className="grid grid-cols-2 gap-3 mb-6">
           <div className="bg-gradient-to-br from-green-500 to-emerald-600 text-white rounded-2xl p-4">
             <TrendingUp size={18} className="mb-2 opacity-80" />
-            <p className="text-xs text-green-100">Total Revenue</p>
+            <p className="text-xs text-green-100">{tr("px.f3a8370f", "Total Revenue")}</p>
             <p className="text-xl font-bold">৳{summary.totalRevenue.toFixed(0)}</p>
           </div>
           <div className="bg-gradient-to-br from-red-500 to-pink-600 text-white rounded-2xl p-4">
             <ShoppingBag size={18} className="mb-2 opacity-80" />
-            <p className="text-xs text-red-100">Total Due</p>
+            <p className="text-xs text-red-100">{tr("px.92f3f77f", "Total Due")}</p>
             <p className="text-xl font-bold">৳{summary.totalDue.toFixed(0)}</p>
           </div>
         </div>
@@ -132,7 +134,7 @@ function CustomersPageInner() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, phone, or email..."
+            placeholder={tr("px.1f5f6acf", "Search by name, phone, or email...")}
             className="pl-10"
           />
         </div>
@@ -155,12 +157,12 @@ function CustomersPageInner() {
 
         {/* Customers List */}
         {loading ? (
-          <p className="text-center text-slate-500 py-8">Loading customers...</p>
+          <p className="text-center text-slate-500 py-8">{tr("px.8df267e9", "Loading customers...")}</p>
         ) : filtered.length === 0 ? (
           <div className="bg-white p-12 rounded-2xl text-center border border-slate-100">
             <Users size={64} className="mx-auto text-slate-300 mb-4" />
-            <h2 className="text-lg font-bold text-slate-800 mb-2">No customers found</h2>
-            <p className="text-sm text-slate-500">Customers will appear here after their first order</p>
+            <h2 className="text-lg font-bold text-slate-800 mb-2">{tr("px.5288ca15", "No customers found")}</h2>
+            <p className="text-sm text-slate-500">{tr("px.58c8adad", "Customers will appear here after their first order")}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -194,9 +196,9 @@ function CustomersPageInner() {
                       </div>
                       <div className="flex items-center gap-2 mt-1">
                         <span className={"text-[10px] font-medium flex items-center gap-1 " + getStatusStyle(c.status)}>
-                          <Clock size={10} /> {c.daysSinceLast === 0 ? "Today" : c.daysSinceLast + "d ago"}
+                          <Clock size={10} /> {c.daysSinceLast === 0 ? tr("px.24345a14", "Today") : c.daysSinceLast + "d ago"}
                         </span>
-                        <span className="text-[10px] text-slate-400">• Last order {formatDate(c.lastOrderAt)}</span>
+                        <span className="text-[10px] text-slate-400">{tr("px.5f65ec15", "• Last order")}{" "}{formatDate(c.lastOrderAt)}</span>
                       </div>
                     </div>
                     <ChevronRight size={18} className="text-slate-400 flex-shrink-0 mt-3" />
@@ -204,19 +206,19 @@ function CustomersPageInner() {
 
                   <div className="grid grid-cols-4 gap-2 text-xs">
                     <div className="bg-slate-50 p-2 rounded-lg text-center">
-                      <p className="text-slate-500 text-[10px]">Orders</p>
+                      <p className="text-slate-500 text-[10px]">{tr("px.cded0933", "Orders")}</p>
                       <p className="font-bold text-slate-800">{c.totalOrders}</p>
                     </div>
                     <div className="bg-green-50 p-2 rounded-lg text-center">
-                      <p className="text-green-700 text-[10px]">Spent</p>
+                      <p className="text-green-700 text-[10px]">{tr("px.c0d3c936", "Spent")}</p>
                       <p className="font-bold text-green-700">৳{c.totalSpent.toFixed(0)}</p>
                     </div>
                     <div className="bg-blue-50 p-2 rounded-lg text-center">
-                      <p className="text-blue-700 text-[10px]">Profit</p>
+                      <p className="text-blue-700 text-[10px]">{tr("px.8544a477", "Profit")}</p>
                       <p className="font-bold text-blue-700">৳{c.totalProfit.toFixed(0)}</p>
                     </div>
                     <div className={c.totalDue > 0 ? "bg-red-50 p-2 rounded-lg text-center" : "bg-slate-50 p-2 rounded-lg text-center"}>
-                      <p className={c.totalDue > 0 ? "text-red-700 text-[10px]" : "text-slate-500 text-[10px]"}>Due</p>
+                      <p className={c.totalDue > 0 ? "text-red-700 text-[10px]" : "text-slate-500 text-[10px]"}>{tr("px.145caf29", "Due")}</p>
                       <p className={"font-bold " + (c.totalDue > 0 ? "text-red-600" : "text-slate-500")}>৳{c.totalDue.toFixed(0)}</p>
                     </div>
                   </div>

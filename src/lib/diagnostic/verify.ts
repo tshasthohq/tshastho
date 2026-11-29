@@ -65,3 +65,21 @@ export async function ensureLegacyVersion(tx: any, item: any) {
   });
   await tx.diagnosticOrderItem.update({ where: { id: item.id }, data: { reportVersion: 1, reportHash: hash } });
 }
+
+// Order-level patient link token = o.<orderId>.<mac>
+export function signOrder(id: string): string {
+  const s = secret();
+  if (!s) throw new Error("no verify secret");
+  return "o." + id + "." + mac("order." + id, s);
+}
+
+export function readOrderToken(t: string): { id: string } | null {
+  const s = secret();
+  if (!s || !t) return null;
+  const p = t.split(".");
+  if (p.length !== 3 || p[0] !== "o") return null;
+  const a = Buffer.from(p[2]);
+  const b = Buffer.from(mac("order." + p[1], s));
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  return { id: p[1] };
+}

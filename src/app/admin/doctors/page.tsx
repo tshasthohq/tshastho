@@ -5,6 +5,7 @@ type Doc = {
   id: string; licenseNumber: string; fullName: string | null; degrees: string | null;
   specialty: string; district: string | null; claimStatus: string; source: string | null;
   user: { name: string; email: string; phone: string | null } | null;
+  claims?: any[];
 };
 
 const TABS = ['PENDING', 'UNCLAIMED', 'CLAIMED', 'REJECTED'] as const;
@@ -36,10 +37,15 @@ export default function AdminDoctorsPage() {
 
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
-  const act = async (id: string, action: 'APPROVE' | 'REJECT') => {
-    if (action === 'REJECT' && !confirm('Reject this claim? The profile returns to the directory.')) return;
+  const act = async (id: string, action: 'APPROVE' | 'REJECT' | 'REOPEN', extra: any = {}) => {
+    let reason: string | undefined;
+    if (action === 'REJECT') {
+      const r = window.prompt('Reason for rejection (shown to the user):');
+      if (r === null) return;
+      reason = r;
+    }
     const res = await fetch(`/api/admin/doctors/${id}/claim`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason, ...extra }),
     });
     const d = await res.json();
     setMsg(d.message || (d.success ? 'Done' : 'Failed'));
@@ -97,6 +103,17 @@ export default function AdminDoctorsPage() {
               </div>
               <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${COLOR[d.claimStatus]}`}>{d.claimStatus}</span>
             </div>
+            {d.claimStatus === 'UNCLAIMED' && d.claims?.some((c: any) => c.status === 'REJECTED') && (
+              <div className="mt-3 p-3 rounded-lg bg-red-50 text-sm space-y-2">
+                <p className="text-xs font-semibold text-red-700">Previously rejected claims</p>
+                {d.claims.filter((c: any) => c.status === 'REJECTED').map((c: any) => (
+                  <div key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-slate-700">{c.user?.name} · {c.user?.email}{c.reason ? ` · "${c.reason}"` : ''}</span>
+                    <button onClick={() => act(d.id, 'REOPEN', { claimId: c.id })} className="px-3 py-1 bg-slate-800 text-white rounded-lg text-xs font-semibold">Reopen</button>
+                  </div>
+                ))}
+              </div>
+            )}
             {d.claimStatus === 'PENDING' && d.user && (
               <div className="mt-3 p-3 rounded-lg bg-amber-50 text-sm">
                 <p className="font-medium">Claimed by: {d.user.name}</p>

@@ -2,8 +2,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Phone, Mail, MapPin } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function ContactPage() {
+  const { t: tr } = useLanguage();
   const [s, setS] = useState<any>({});
 
   useEffect(() => {
@@ -28,10 +30,10 @@ export default function ContactPage() {
     <main className="min-h-screen bg-slate-50 text-slate-800">
       <div className="max-w-xl mx-auto px-4 py-6 md:py-12">
         <Link href="/" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 mb-6">
-          <ArrowLeft size={16} /> Home
+          <ArrowLeft size={16} />{" "}{tr("px.70f8bb9a", "Home")}
         </Link>
-        <h1 className="text-3xl md:text-5xl font-black text-slate-900 mb-2">Contact Us</h1>
-        <p className="text-slate-500 mb-6">We are here to help with appointments, orders and your account.</p>
+        <h1 className="text-3xl md:text-5xl font-black text-slate-900 mb-2">{tr("px.9ad0ccff", "Contact Us")}</h1>
+        <p className="text-slate-500 mb-6">{tr("px.71f50900", "We are here to help with appointments, orders and your account.")}</p>
 
         <div className="space-y-3">
           {rows.map(({ Icon, label, value, href }) => {
@@ -50,7 +52,7 @@ export default function ContactPage() {
           })}
           {nothing && (
             <div className="bg-white rounded-2xl border border-slate-100 p-5 text-slate-500 text-sm">
-              Contact details will appear here soon.
+              {tr("px.c884210c", "Contact details will appear here soon.")}
             </div>
           )}
         </div>

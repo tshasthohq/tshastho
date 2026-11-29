@@ -1,0 +1,15 @@
+name: Blood Donor Reminders
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger donor reminders
+        run: |
+          curl -fsSL -X POST "${{ secrets.APP_URL }}/api/internal/blood/reminders" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            --max-time 180

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPublicHospital } from '@/lib/hospital-public';
+import HospitalDoctors from './HospitalDoctors';
 
 export default async function HospitalDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -86,6 +87,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
           </section>
         ))}
       </div>
+    <HospitalDoctors hospitalId={h.id} />
     </main>
   );
 }

@@ -9,6 +9,7 @@ import {
   AlertTriangle, X, Calculator, User, Activity, FileText, CheckCircle2,
   Zap, Stethoscope, Clock, Printer, Bookmark
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const COMMON_TESTS = ["CBC", "Blood Sugar (F)", "Blood Sugar (R)", "Creatinine", "Lipid Profile", "ECG", "USG Whole Abdomen", "X-Ray Chest"];
 const COMMON_DIAGNOSES = ["Fever", "URTI", "Gastritis", "Diarrhea", "Hypertension", "Diabetes", "Allergic Rhinitis"];
@@ -51,6 +52,7 @@ const RX_PACKS = [
 const MEDICINE_SUGGESTIONS = ["Napa", "Napa Extend", "Seclo", "Monas", "Amodis", "Sergel", "Maxpro", "Losec", "Fexo", "Alatrol", "Ceevit", "Zinc 20", "Orsaline-N", "Antazol", "Rupatrol", "Cef-3", "Azimax", "Levo-500", "Pantonix", "Xelor", "Tramadol", "Torrent", "Histacin"];
 
 function NewPrescriptionForm() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -230,7 +232,7 @@ function NewPrescriptionForm() {
 
   const handleSaveDraft = () => {
     localStorage.setItem('rx_draft', JSON.stringify({ form, items, selectedPatient }));
-    alert("Draft saved locally! You can safely close this page.");
+    alert(tr("px.524ae94b", "Draft saved locally! You can safely close this page."));
   };
 
   
@@ -275,11 +277,11 @@ function NewPrescriptionForm() {
     const warnings = await checkInteractions();
     if (warnings.length > 0) {
       const lines = warnings.map((w: any) => "• " + (w.severity ? "[" + w.severity + "] " : "") + (w.description || w.message || JSON.stringify(w))).join("\n");
-      if (!window.confirm("Drug interaction warning:\n" + lines + "\n\nSave prescription anyway?")) return;
+      if (!window.confirm(tr("px.4e2bd88c", "Drug interaction warning:") + "\n" + lines + "\n\n" + tr("px.9c618b08", "Save prescription anyway?"))) return;
     }
 
-    if (!selectedPatient) { setMessage("Please select a patient"); return; }
-    if (items.some(i => !i.medicineName.trim())) { setMessage("Please fill all medicine names"); return; }
+    if (!selectedPatient) { setMessage(tr("px.f831635d", "Please select a patient")); return; }
+    if (items.some(i => !i.medicineName.trim())) { setMessage(tr("px.6abad656", "Please fill all medicine names")); return; }
 
     setSaving(true); setMessage("");
 
@@ -303,7 +305,7 @@ function NewPrescriptionForm() {
       if (andPrint) router.push(`/doctor/prescriptions/${data.prescription.id}?print=true`);
       else router.push(`/doctor/prescriptions/${data.prescription.id}`);
     } else {
-      setMessage(data.message || "Failed to create");
+      setMessage(data.message || tr("px.fcecc25c", "Failed to create"));
     }
   };
 
@@ -319,7 +321,7 @@ function NewPrescriptionForm() {
             <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
               <ArrowLeft size={20} />
             </button>
-            <h1 className="font-bold text-slate-800 text-lg">New Prescription</h1>
+            <h1 className="font-bold text-slate-800 text-lg">{tr("px.b882dad9", "New Prescription")}</h1>
           </div>
         </div>
       </div>
@@ -329,7 +331,7 @@ function NewPrescriptionForm() {
         {/* Patient Selection */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <h2 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <User size={18} className="text-blue-600"/> Patient Details
+            <User size={18} className="text-blue-600"/>{" "}{tr("px.626918c6", "Patient Details")}
           </h2>
           
           {selectedPatient ? (
@@ -350,7 +352,7 @@ function NewPrescriptionForm() {
                 </div>
                 {!prefillPatientId && (
                   <button type="button" onClick={() => setSelectedPatient(null)} className="text-sm bg-white/20 px-3 py-1 rounded-lg font-medium hover:bg-white/30 transition-colors">
-                    Change
+                    {tr("px.64fbd995", "Change")}
                   </button>
                 )}
               </div>
@@ -359,9 +361,9 @@ function NewPrescriptionForm() {
                 <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 shadow-sm">
                   <AlertTriangle className="text-red-600 shrink-0 mt-0.5" size={20} />
                   <div>
-                    <div className="text-sm font-bold text-red-800">Allergy Warning!</div>
+                    <div className="text-sm font-bold text-red-800">{tr("px.cf37fa32", "Allergy Warning!")}</div>
                     <div className="text-sm text-red-700 mt-1">
-                      Allergic to: <strong>{patientAllergies.map(a => a.allergen).join(", ")}</strong>
+                      {tr("px.e6bf169c", "Allergic to:")}{" "}<strong>{patientAllergies.map(a => a.allergen).join(", ")}</strong>
                     </div>
                   </div>
                 </div>
@@ -372,12 +374,12 @@ function NewPrescriptionForm() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input 
                 value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)}
-                placeholder="Search patient by name or phone..." 
+                placeholder={tr("px.e5860e0a", "Search patient by name or phone...")} 
                 className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
               />
               <div className="mt-2 max-h-60 overflow-y-auto space-y-1">
                 {filteredPatients.length === 0 ? (
-                  <p className="text-sm text-slate-500 text-center py-4">No patients found.</p>
+                  <p className="text-sm text-slate-500 text-center py-4">{tr("px.52036afa", "No patients found.")}</p>
                 ) : (
                   filteredPatients.map((p) => (
                     <button key={p.id} type="button" onClick={() => setSelectedPatient(p)}
@@ -400,13 +402,13 @@ function NewPrescriptionForm() {
         {/* Clinical Notes */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <h2 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <Activity size={18} className="text-blue-600"/> Clinical Notes
+            <Activity size={18} className="text-blue-600"/>{" "}{tr("px.b191b169", "Clinical Notes")}
           </h2>
           <div className="space-y-5">
             <div className="relative">
-              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">Chief Complaint</label>
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">{tr("px.a0bc2969", "Chief Complaint")}</label>
               <textarea value={form.chiefComplaint} onChange={(e) => setForm({ ...form, chiefComplaint: e.target.value })}
-                rows={2} placeholder="e.g. Fever for 3 days, headache..." 
+                rows={2} placeholder={tr("px.b7d85457", "e.g. Fever for 3 days, headache...")} 
                 className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none resize-none pr-12" />
               <button type="button" onClick={() => toggleDictation('chiefComplaint')} 
                 className={`absolute right-3 bottom-4 p-2 rounded-full transition-colors ${listeningField === 'chiefComplaint' ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>
@@ -415,9 +417,9 @@ function NewPrescriptionForm() {
             </div>
             
             <div className="relative">
-              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">Examination Findings</label>
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">{tr("px.82c533a2", "Examination Findings")}</label>
               <textarea value={form.examination} onChange={(e) => setForm({ ...form, examination: e.target.value })}
-                rows={2} placeholder="e.g. BP: 120/80, Pulse: 72, Temp: 98.6F" 
+                rows={2} placeholder={tr("px.a61c45e0", "e.g. BP: 120/80, Pulse: 72, Temp: 98.6F")} 
                 className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none resize-none pr-12" />
               <button type="button" onClick={() => toggleDictation('examination')}
                 className={`absolute right-3 bottom-4 p-2 rounded-full transition-colors ${listeningField === 'examination' ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>
@@ -427,9 +429,9 @@ function NewPrescriptionForm() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">Diagnosis</label>
+                <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">{tr("px.3be0c08a", "Diagnosis")}</label>
                 <input value={form.diagnosis} onChange={(e) => setForm({ ...form, diagnosis: e.target.value })}
-                  placeholder="Type or click below..." 
+                  placeholder={tr("px.a092bf8f", "Type or click below...")} 
                   className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none mb-2" />
                 
                 {/* QUICK DIAGNOSES */}
@@ -443,9 +445,9 @@ function NewPrescriptionForm() {
                 </div>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">Investigations</label>
+                <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">{tr("px.dc715e36", "Investigations")}</label>
                 <input value={form.investigations} onChange={(e) => setForm({ ...form, investigations: e.target.value })}
-                  placeholder="Type or click below..." 
+                  placeholder={tr("px.a092bf8f", "Type or click below...")} 
                   className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none mb-2" />
                 
                 <div className="flex flex-wrap gap-2">
@@ -467,7 +469,7 @@ function NewPrescriptionForm() {
           <div className="mb-6 bg-slate-50 border border-slate-200 rounded-xl p-4">
             <div className="flex justify-between items-center mb-3">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                <Zap size={14} className="text-amber-500"/> One-Click Rx Packs
+                <Zap size={14} className="text-amber-500"/>{" "}{tr("px.25d8936b", "One-Click Rx Packs")}
               </h3>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -482,7 +484,7 @@ function NewPrescriptionForm() {
 
           <div className="flex justify-between items-center mb-6">
             <h2 className="font-bold text-slate-800 flex items-center gap-2">
-              <FileText size={18} className="text-blue-600"/> Medicines (Rx)
+              <FileText size={18} className="text-blue-600"/>{" "}{tr("px.a483727f", "Medicines (Rx)")}
             </h2>
           </div>
 
@@ -490,7 +492,7 @@ function NewPrescriptionForm() {
             {items.map((item, idx) => (
               <div key={idx} className="border border-slate-200 rounded-xl p-5 bg-slate-50/50 relative group">
                 <div className="flex justify-between items-center mb-4">
-                  <span className="text-sm font-bold text-slate-700 bg-white border border-slate-200 px-3 py-1 rounded-lg">Rx #{idx + 1}</span>
+                  <span className="text-sm font-bold text-slate-700 bg-white border border-slate-200 px-3 py-1 rounded-lg">{tr("px.ee32b2dd", "Rx #")}{idx + 1}</span>
                   {items.length > 1 && (
                     <button type="button" onClick={() => removeItem(idx)} className="text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors">
                       <Trash2 size={16} />
@@ -500,7 +502,7 @@ function NewPrescriptionForm() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <div className="md:col-span-2">
-                    <label className="text-xs font-bold text-slate-600 mb-1 block">Medicine Name *</label>
+                    <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.8ecad55f", "Medicine Name *")}</label>
                     <input 
                       required 
                       autoComplete="off"
@@ -508,7 +510,7 @@ function NewPrescriptionForm() {
                       onChange={(e) => { updateItem(idx, "medicineName", e.target.value); setMedQuery(e.target.value); setActiveMed(idx); }}
                       onKeyDown={(e) => handleKeyDown(e, idx)}
                       ref={el => { medicineInputRefs.current[idx] = el; }}
-                      placeholder="e.g. Napa Extend, Seclo 20" 
+                      placeholder={tr("px.da3c4dcd", "e.g. Napa Extend, Seclo 20")} 
                       className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
                 {activeMed === idx && medResults.length > 0 && item.medicineName.trim().length >= 2 && (
                   <div className="mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
@@ -522,12 +524,12 @@ function NewPrescriptionForm() {
                 )}
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600 mb-1 block">Strength</label>
+                    <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.24d3e4fd", "Strength")}</label>
                     <input value={item.strength} onChange={(e) => updateItem(idx, "strength", e.target.value)}
-                      placeholder="e.g. 500mg" className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
+                      placeholder={tr("px.3a8340ca", "e.g. 500mg")} className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600 mb-1 block">Dosage Form</label>
+                    <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.449d7461", "Dosage Form")}</label>
                     <div className="flex flex-wrap gap-1.5">
                       {DOSAGE_FORMS.map(formType => (
                         <button key={formType} type="button" onClick={() => updateItem(idx, "dosageForm", formType)}
@@ -542,14 +544,14 @@ function NewPrescriptionForm() {
                 </div>
 
                 <div className="mb-4">
-                  <label className="text-xs font-bold text-slate-600 mb-1 block">Dosage</label>
+                  <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.fbd71ca4", "Dosage")}</label>
                   <input value={item.dosage} onChange={(e) => updateItem(idx, "dosage", e.target.value)}
-                    placeholder="e.g. 1 tablet, 5ml, Apply thinly" className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
+                    placeholder={tr("px.f3bd0d4a", "e.g. 1 tablet, 5ml, Apply thinly")} className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-600 mb-1 block">Frequency</label>
+                    <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.89836a87", "Frequency")}</label>
                     <input value={item.frequency} onChange={(e) => updateItem(idx, "frequency", e.target.value)}
                       placeholder="e.g. 1+0+1" className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none mb-2" />
                     <div className="flex gap-1">
@@ -562,9 +564,9 @@ function NewPrescriptionForm() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600 mb-1 block">Duration</label>
+                    <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.1370004d", "Duration")}</label>
                     <input value={item.duration} onChange={(e) => updateItem(idx, "duration", e.target.value)}
-                      placeholder="e.g. 7 days" className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none mb-2" />
+                      placeholder={tr("px.cade7481", "e.g. 7 days")} className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none mb-2" />
                     <div className="flex flex-wrap gap-1">
                       {DURATION_PRESETS.map(preset => (
                         <button key={preset} type="button" onClick={() => updateItem(idx, "duration", preset)}
@@ -576,15 +578,15 @@ function NewPrescriptionForm() {
                   </div>
                   <div>
                     <label className="text-xs font-bold text-slate-600 mb-1 flex items-center justify-between">
-                      Quantity <Calculator size={14} className="text-blue-500"/>
+                      {tr("px.44f6af69", "Quantity")}{" "}<Calculator size={14} className="text-blue-500"/>
                     </label>
                     <input value={item.quantity} onChange={(e) => updateItem(idx, "quantity", e.target.value)}
-                      placeholder="Auto or As directed" className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 font-bold placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none bg-blue-50/50" />
+                      placeholder={tr("px.a4b7b77c", "Auto or As directed")} className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 font-bold placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none bg-blue-50/50" />
                   </div>
                 </div>
 
                 <div className="mb-4">
-                  <label className="text-xs font-bold text-slate-600 mb-2 block">Meal Timing</label>
+                  <label className="text-xs font-bold text-slate-600 mb-2 block">{tr("px.0ac903a3", "Meal Timing")}</label>
                   <div className="flex flex-wrap gap-2">
                     {['30m Before', '1h Before', 'After meal', 'Empty stomach', 'Bedtime', 'Not applicable'].map((meal) => (
                       <button key={meal} type="button" onClick={() => updateItem(idx, "beforeAfterMeal", meal)}
@@ -598,9 +600,9 @@ function NewPrescriptionForm() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-600 mb-1 block">Special Instructions (Optional)</label>
+                  <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.5d4bcd1c", "Special Instructions (Optional)")}</label>
                   <input value={item.instructions} onChange={(e) => updateItem(idx, "instructions", e.target.value)}
-                    placeholder="e.g. Take with plenty of water, Do not crush" className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
+                    placeholder={tr("px.5358e2a6", "e.g. Take with plenty of water, Do not crush")} className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
               </div>
             ))}
@@ -618,31 +620,31 @@ function NewPrescriptionForm() {
         {/* Advice & Follow-up */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <h2 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <CheckCircle2 size={18} className="text-blue-600"/> Advice & Follow-up
+            <CheckCircle2 size={18} className="text-blue-600"/>{" "}{tr("px.4f7ab11b", "Advice & Follow-up")}
           </h2>
           <div className="space-y-5">
             <div>
-              <label className="text-xs font-bold text-slate-600 mb-1 block">Advice</label>
+              <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.8295b736", "Advice")}</label>
               <textarea value={form.advice} onChange={(e) => setForm({ ...form, advice: e.target.value })}
-                rows={2} placeholder="e.g. Drink plenty of water, avoid cold drinks..." 
+                rows={2} placeholder={tr("px.d499a51b", "e.g. Drink plenty of water, avoid cold drinks...")} 
                 className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none resize-none" />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1 block">Follow-up Date</label>
+                <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.71c88cfc", "Follow-up Date")}</label>
                 <input type="date" value={form.followUpDate} onChange={(e) => setForm({ ...form, followUpDate: e.target.value })}
                   className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none mb-2" />
                 <div className="flex gap-1">
-                  <button type="button" onClick={() => setFollowUpPreset(7)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">1 Week</button>
-                  <button type="button" onClick={() => setFollowUpPreset(14)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">2 Weeks</button>
-                  <button type="button" onClick={() => setFollowUpPreset(30)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">1 Month</button>
-                  <button type="button" onClick={() => setFollowUpPreset(90)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">3 Months</button>
+                  <button type="button" onClick={() => setFollowUpPreset(7)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">{tr("px.33bd8d66", "1 Week")}</button>
+                  <button type="button" onClick={() => setFollowUpPreset(14)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">{tr("px.b91f2973", "2 Weeks")}</button>
+                  <button type="button" onClick={() => setFollowUpPreset(30)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">{tr("px.7b01bcf5", "1 Month")}</button>
+                  <button type="button" onClick={() => setFollowUpPreset(90)} className="text-xs font-semibold bg-slate-100 hover:bg-blue-100 text-slate-600 px-2 py-1 rounded border border-slate-200">{tr("px.8ce49e11", "3 Months")}</button>
                 </div>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1 block">Follow-up Notes</label>
+                <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.01c2ea47", "Follow-up Notes")}</label>
                 <input value={form.followUpNotes} onChange={(e) => setForm({ ...form, followUpNotes: e.target.value })}
-                  placeholder="e.g. Bring previous reports" 
+                  placeholder={tr("px.b148b8d0", "e.g. Bring previous reports")} 
                   className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none" />
               </div>
             </div>
@@ -662,12 +664,12 @@ function NewPrescriptionForm() {
         <div className="max-w-4xl mx-auto flex justify-end gap-3">
           <button type="button" onClick={handleSaveDraft} disabled={saving}
             className="w-full md:w-auto flex items-center justify-center gap-2 bg-slate-100 text-slate-700 px-6 py-3 rounded-xl font-bold hover:bg-slate-200 disabled:opacity-50 transition-colors">
-            <Save size={18} /> Save Draft
+            <Save size={18} />{" "}{tr("px.cc1316dd", "Save Draft")}
           </button>
           
           <button type="button" onClick={() => handleSubmit(new Event('submit') as any, true)} disabled={saving}
             className="w-full md:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-md shadow-blue-600/20">
-            <Printer size={18} /> {saving ? "Saving..." : "Save & Print"}
+            <Printer size={18} /> {saving ? tr("px.ae7e8875", "Saving...") : tr("px.7e107f66", "Save & Print")}
           </button>
         </div>
       </div>
@@ -682,8 +684,9 @@ function NewPrescriptionForm() {
 }
 
 export default function NewPrescriptionPage() {
+  const { t: tr } = useLanguage();
   return (
-    <Suspense fallback={<div className="p-6 text-center text-slate-500 font-medium">Loading Form...</div>}>
+    <Suspense fallback={<div className="p-6 text-center text-slate-500 font-medium">{tr("px.b9fc8c32", "Loading Form...")}</div>}>
       <NewPrescriptionForm />
     </Suspense>
   );

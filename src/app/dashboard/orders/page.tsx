@@ -7,6 +7,35 @@ import { Package, Store, Calendar, ChevronRight, Clock, CheckCircle2, Truck, Pil
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
+async function reorderOrder(order: any, btn: HTMLButtonElement, tr: (k: string, f: string) => string) {
+  btn.disabled = true;
+  try {
+    const me = await fetch("/api/user/profile", { credentials: "include", cache: "no-store" }).then((r) => r.json());
+    const email = me?.user?.email;
+    if (!email) { window.location.href = "/login"; return; }
+    let ok = 0, fail = 0;
+    for (const it of order.items || []) {
+      const r = await fetch("/api/cart/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, medicineId: it.medicineId, quantity: it.quantity, unitType: it.unitType || "piece" }),
+      });
+      if (r.ok) ok++; else fail++;
+    }
+    if (ok > 0) {
+      if (fail > 0) alert(tr("or.reFew", "Some items could not be added to your cart."));
+      window.location.href = "/cart";
+    } else {
+      alert(tr("or.reFail", "Could not add these items to your cart."));
+    }
+  } catch {
+    alert(tr("or.reFail", "Could not add these items to your cart."));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 export default function MyOrdersPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -194,7 +223,7 @@ export default function MyOrdersPage() {
                 <Link href={`/dashboard/orders/${order.id}/memo`} className="h-11 flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm px-4 rounded-2xl transition-colors border border-slate-200">
                   <Download size={16} /> {tr("or.memo", "Memo")}
                 </Link>
-                <button className="h-11 w-11 flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-2xl transition-colors border border-emerald-100" title={tr("or.reorder", "Reorder")}>
+                <button onClick={(e) => reorderOrder(order, e.currentTarget, tr)} className="disabled:opacity-50 h-11 w-11 flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-2xl transition-colors border border-emerald-100" title={tr("or.reorder", "Reorder")}>
                   <RefreshCcw size={16} />
                 </button>
               </div>

@@ -1,6 +1,7 @@
 "use client";
 import BackHeader from "@/components/BackHeader";
 import { useState } from "react";
+import { SCREENING_QUESTIONS } from "@/lib/blood-screening";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HeartHandshake, Loader2 } from "lucide-react";
@@ -18,24 +19,42 @@ export default function DonatePage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState(false);
+  const [sc, setSc] = useState<Record<string, boolean | undefined>>({});
+  const [deferredUntil, setDeferredUntil] = useState("");
   const set = (k: string, v: any) => setF((p) => ({ ...p, [k]: v }));
 
   async function submit() {
     setErr("");
     if (!f.bloodGroup || !f.gender || !f.district) { setErr("Blood group, gender and district are required"); return; }
+    if (SCREENING_QUESTIONS.some((q) => typeof sc[q.id] !== "boolean")) { setErr("Please answer all health questions"); return; }
     if (!ok) { setErr("Please confirm you meet the donor requirements"); return; }
     setBusy(true);
     try {
       const r = await fetch("/api/blood/donors", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, eligibleDeclared: ok, division: divisionOf(f.district), lastDonationDate: f.lastDonationDate || null }),
+        body: JSON.stringify({ ...f, eligibleDeclared: ok, screening: sc, division: divisionOf(f.district), lastDonationDate: f.lastDonationDate || null }),
       });
       const d = await r.json();
       if (!r.ok) { setErr(d.error || "Failed"); return; }
+      if (d.deferred?.until) { setDeferredUntil(String(d.deferred.until)); return; }
       router.push("/blood-bank");
     } catch { setErr("Network error"); } finally { setBusy(false); }
   }
 
+  if (deferredUntil) return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl p-8 shadow-xl max-w-sm w-full text-center">
+        <h1 className="text-xl font-extrabold">Thank you for registering</h1>
+        <p className="text-sm text-slate-600 mt-2">
+          {new Date(deferredUntil).getFullYear() > 2100
+            ? "Based on your answers you cannot donate blood. Thank you for your willingness to help."
+            : `Based on your answers you cannot donate right now. You can donate again after ${new Date(deferredUntil).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. We will keep you off the donor list until then.`}
+        </p>
+        <Link href="/blood-bank" className="block bg-red-600 text-white font-bold py-3 rounded-xl mt-5">Back</Link>
+      </div>
+    </div>
+  );
+  
   if (!user) return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl p-8 text-center shadow-xl max-w-sm w-full">
@@ -95,6 +114,21 @@ export default function DonatePage() {
           </label>
         </div>
 
+        <div className="mt-4">
+          <p className="text-xs font-bold text-slate-500 uppercase">Health check</p>
+          <p className="text-xs text-slate-400 mb-2">Your answers are not saved. We only keep whether you can donate now.</p>
+          {SCREENING_QUESTIONS.map((q) => (
+            <div key={q.id} className="py-2 border-b border-slate-100">
+              <p className="text-sm text-slate-700">{q.text}</p>
+              <div className="grid grid-cols-2 gap-2 mt-1.5">
+                {[{ v: true, l: "Yes" }, { v: false, l: "No" }].map((o) => (
+                  <button key={o.l} type="button" onClick={() => setSc((p) => ({ ...p, [q.id]: o.v }))}
+                    className={`py-1.5 rounded-full text-sm font-bold ${sc[q.id] === o.v ? "bg-red-600 text-white" : "bg-slate-50 border border-slate-200 text-slate-700"}`}>{o.l}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
         <label className="flex items-start gap-2 mt-4 text-xs text-slate-600">
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 accent-red-600" />
           <span>{`I confirm I am ${DONOR_LIMITS.minAge}–${DONOR_LIMITS.maxAge} years old, weigh at least ${DONOR_LIMITS.minKg} kg and am in good health. I understand the blood bank will check my haemoglobin and blood pressure before every donation.`}</span>

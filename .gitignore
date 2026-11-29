@@ -46,3 +46,6 @@ backups/
 
 # local backups
 *.bak*
+
+test-results/
+playwright-report/

@@ -6,8 +6,10 @@ import { useState, useEffect } from "react";
 import { Bell, LayoutDashboard, Calendar, Video, MessageSquare, MapPin, Users, FilePlus, FileText, Award, UserPlus, Clock, Building, UserCheck, ShieldAlert, Footprints, DollarSign, CreditCard, QrCode, User, Menu, X, LogOut, CheckCircle, XCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function DoctorNav() {
+  const { t: tr } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -27,6 +29,8 @@ export default function DoctorNav() {
       title: "Clinical",
       links: [
         { name: "Telemedicine", href: "/doctor/telemedicine", icon: Video },
+        { name: "Queue", href: "/doctor/queue", icon: UserCheck },
+        { name: "Reception", href: "/doctor/reception", icon: UserPlus },
         { name: "Local Practice", href: "/doctor/local-practice", icon: MapPin },
         { name: "New Local Rx", href: "/doctor/local-rx/new", icon: FilePlus },
         { name: "Local Rx", href: "/doctor/local-rx", icon: FileText },
@@ -40,6 +44,7 @@ export default function DoctorNav() {
       title: "Practice Management",
       links: [
         { name: "Chambers", href: "/doctor/chambers", icon: Building },
+        { name: "Hospital Requests", href: "/doctor/hospital-requests", icon: Building },
         { name: "Schedule", href: "/doctor/schedule", icon: Calendar },
         { name: "Staff", href: "/doctor/staff", icon: UserCheck },
         { name: "Attendance", href: "/doctor/staff-attendance", icon: UserCheck },
@@ -58,6 +63,7 @@ export default function DoctorNav() {
         { name: "Certificates", href: "/doctor/certificates", icon: Award },
         { name: "Follow-ups", href: "/doctor/follow-ups", icon: Clock },
         { name: "My Code", href: "/doctor/referral", icon: QrCode },
+        { name: "Practice Settings", href: "/doctor/practice-settings", icon: Building },
         { name: "Profile & KYC", href: "/doctor/profile", icon: User },
       ]
     }
@@ -83,6 +89,7 @@ export default function DoctorNav() {
          let staffLinks = [];
          if (perms.canViewAppointments !== false) {
            staffLinks.push({ name: "Telemedicine", href: "/doctor/telemedicine", icon: Video });
+          staffLinks.push({ name: "Reception", href: "/doctor/reception", icon: UserPlus });
          }
          staffLinks.push({ name: 'Logout', href: '/login', icon: LogOut });
          return { title: 'Staff Settings', links: staffLinks };
@@ -117,7 +124,7 @@ export default function DoctorNav() {
       <nav className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-6 overflow-x-auto scrollbar-hide h-full">
-            <span className="text-xl font-black text-blue-600 hidden sm:block">Tshastho</span>
+            <span className="text-xl font-black text-blue-600 hidden sm:block">{tr("px.0050a65c", "Tshastho")}</span>
             <div className="flex items-center gap-1 h-full">
               {filteredMainLinks.map((link: any) => {
                 const isActive = pathname === link.href || (link.href !== '/doctor' && pathname.startsWith(link.href));
@@ -141,11 +148,11 @@ export default function DoctorNav() {
               className="p-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition flex items-center gap-2 text-sm font-semibold"
             >
               <Menu size={20} />
-              <span className="hidden sm:block">Menu</span>
+              <span className="hidden sm:block">{tr("px.57f5f5ef", "Menu")}</span>
             </button>
             <Link
               href="/doctor/notifications"
-              aria-label="Notifications"
+              aria-label={tr("px.753a22b2", "Notifications")}
               className="relative p-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition"
             >
               <Bell size={20} />
@@ -162,7 +169,7 @@ export default function DoctorNav() {
                 router.push('/login');
               }}
               className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition"
-              title="Logout"
+              title={tr("px.e43d612e", "Logout")}
             >
               <LogOut size={20} />
             </button>
@@ -179,7 +186,7 @@ export default function DoctorNav() {
 
           <div className="relative w-full max-w-sm bg-slate-50 h-full shadow-2xl flex flex-col animate-slide-in-right overflow-y-auto">
             <div className="sticky top-0 bg-white border-b border-slate-200 p-4 flex items-center justify-between z-10">
-              <h2 className="text-lg font-bold text-slate-800">Doctor Menu</h2>
+              <h2 className="text-lg font-bold text-slate-800">{tr("px.1f97c74f", "Doctor Menu")}</h2>
               <button
                 onClick={() => setIsMenuOpen(false)}
                 className="p-2 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-full transition"
@@ -192,7 +199,7 @@ export default function DoctorNav() {
               <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
                 <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center text-white text-xl font-bold shadow-inner overflow-hidden shrink-0">
                   {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                    <img src={user.avatarUrl} alt={tr("px.7631b26e", "Avatar")} className="w-full h-full object-cover" />
                   ) : (
                     user?.name?.charAt(0).toUpperCase() || 'D'
                   )}
@@ -200,23 +207,23 @@ export default function DoctorNav() {
                 <div>
                   <h3 className="font-bold text-slate-800 text-lg">{displayName}</h3>
                   <p className="text-xs text-slate-500 font-medium mb-1.5">
-                    {isStaff ? (user?.staffRole || 'Staff') : 'Medicine Specialist'}
+                    {isStaff ? (user?.staffRole || tr("px.a4730a22", "Staff")) : tr("px.987688f6", "Medicine Specialist")}
                   </p>
                   {!isStaff && (
                     <>
                       {kycStatus === 'VERIFIED' && (
                         <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700">
-                          <CheckCircle size={10} /> KYC Verified
+                          <CheckCircle size={10} />{" "}{tr("px.f096633c", "KYC Verified")}
                         </span>
                       )}
                       {kycStatus === 'REJECTED' && (
                         <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-100 text-red-700">
-                          <XCircle size={10} /> KYC Rejected
+                          <XCircle size={10} />{" "}{tr("px.5f37719e", "KYC Rejected")}
                         </span>
                       )}
                       {kycStatus === 'PENDING' && (
                         <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-700">
-                          <Clock size={10} /> KYC Pending
+                          <Clock size={10} />{" "}{tr("px.4fa26ec6", "KYC Pending")}
                         </span>
                       )}
                     </>

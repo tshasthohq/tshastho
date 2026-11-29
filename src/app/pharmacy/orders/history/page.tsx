@@ -7,8 +7,10 @@ import { ArrowLeft, Search, FileText, ShoppingBag, RefreshCw } from "lucide-reac
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function OrderHistoryPageInner() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [allOrders, setAllOrders] = useState<any[]>([]);
@@ -134,9 +136,9 @@ function OrderHistoryPageInner() {
     <div className="min-h-screen bg-slate-50 pb-10">
       <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-50">
         <button onClick={() => router.back()} className="flex items-center gap-2 text-slate-600">
-          <ArrowLeft size={20} /> Back
+          <ArrowLeft size={20} />{" "}{tr("px.b52b36b7", "Back")}
         </button>
-        <h1 className="font-bold text-slate-800">Order History</h1>
+        <h1 className="font-bold text-slate-800">{tr("px.9c3f4c77", "Order History")}</h1>
         <button onClick={loadOrders} className="p-2 text-blue-600" disabled={loading}>
           <RefreshCw size={20} className={loading ? "animate-spin" : ""} />
         </button>
@@ -146,19 +148,19 @@ function OrderHistoryPageInner() {
         {/* Summary */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
-            <p className="text-xs text-slate-500">Orders</p>
+            <p className="text-xs text-slate-500">{tr("px.cded0933", "Orders")}</p>
             <p className="text-xl font-bold text-slate-800">{summary.count}</p>
           </div>
           <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200">
-            <p className="text-xs text-blue-700">Revenue</p>
+            <p className="text-xs text-blue-700">{tr("px.35cf82f9", "Revenue")}</p>
             <p className="text-xl font-bold text-blue-700">৳{summary.totalRevenue.toFixed(0)}</p>
           </div>
           <div className="bg-orange-50 p-4 rounded-2xl border border-orange-200">
-            <p className="text-xs text-orange-700">Cost</p>
+            <p className="text-xs text-orange-700">{tr("px.64ae43e8", "Cost")}</p>
             <p className="text-xl font-bold text-orange-700">৳{summary.totalCost.toFixed(0)}</p>
           </div>
           <div className="bg-green-50 p-4 rounded-2xl border border-green-200">
-            <p className="text-xs text-green-700">Profit</p>
+            <p className="text-xs text-green-700">{tr("px.8544a477", "Profit")}</p>
             <p className="text-xl font-bold text-green-700">৳{summary.totalProfit.toFixed(0)}</p>
           </div>
         </div>
@@ -169,7 +171,7 @@ function OrderHistoryPageInner() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order number, name, or phone..."
+            placeholder={tr("px.5a0d9924", "Search order number, name, or phone...")}
             className="pl-10"
           />
         </div>
@@ -190,11 +192,11 @@ function OrderHistoryPageInner() {
         {dateRange === "CUSTOM" && (
           <div className="bg-white p-3 rounded-xl mb-3 flex gap-2">
             <div className="flex-1">
-              <label className="text-xs text-slate-500">From</label>
+              <label className="text-xs text-slate-500">{tr("px.3f66052a", "From")}</label>
               <Input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
             </div>
             <div className="flex-1">
-              <label className="text-xs text-slate-500">To</label>
+              <label className="text-xs text-slate-500">{tr("px.ae79ea1e", "To")}</label>
               <Input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
             </div>
           </div>
@@ -217,13 +219,13 @@ function OrderHistoryPageInner() {
         {loading ? (
           <div className="bg-white p-12 rounded-2xl text-center">
             <RefreshCw size={32} className="animate-spin mx-auto text-blue-600 mb-3" />
-            <p className="text-sm text-slate-500">Loading orders...</p>
+            <p className="text-sm text-slate-500">{tr("px.34d5edf3", "Loading orders...")}</p>
           </div>
         ) : paged.length === 0 ? (
           <div className="bg-white p-12 rounded-2xl text-center border border-slate-100">
             <ShoppingBag size={64} className="mx-auto text-slate-300 mb-4" />
-            <h2 className="text-lg font-bold text-slate-800 mb-2">No orders found</h2>
-            <p className="text-sm text-slate-500">Try a different filter</p>
+            <h2 className="text-lg font-bold text-slate-800 mb-2">{tr("px.813457bb", "No orders found")}</h2>
+            <p className="text-sm text-slate-500">{tr("px.39e237ff", "Try a different filter")}</p>
           </div>
         ) : (
           <>
@@ -249,23 +251,23 @@ function OrderHistoryPageInner() {
 
                   <div className="grid grid-cols-3 gap-2 text-xs mb-3">
                     <div className="bg-slate-50 p-2 rounded-lg">
-                      <p className="text-slate-500">Amount</p>
+                      <p className="text-slate-500">{tr("px.43dc8532", "Amount")}</p>
                       <p className="font-bold text-slate-800">৳{parseFloat(order.totalAmount).toFixed(0)}</p>
                     </div>
                     <div className="bg-slate-50 p-2 rounded-lg">
-                      <p className="text-slate-500">Cost</p>
+                      <p className="text-slate-500">{tr("px.64ae43e8", "Cost")}</p>
                       <p className="font-bold text-red-500">−৳{parseFloat(order.totalCost).toFixed(0)}</p>
                     </div>
                     <div className="bg-green-50 p-2 rounded-lg">
-                      <p className="text-green-700">Profit</p>
+                      <p className="text-green-700">{tr("px.8544a477", "Profit")}</p>
                       <p className="font-bold text-green-700">৳{parseFloat(order.netProfit).toFixed(0)}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between text-xs">
-                    <p className="text-slate-500">{order.itemCount} item{order.itemCount > 1 ? "s" : ""}</p>
+                    <p className="text-slate-500">{order.itemCount}{" "}{tr("px.3a7d9767", "item")}{order.itemCount > 1 ? "s" : ""}</p>
                     <span className="text-blue-600 font-medium flex items-center gap-1">
-                      <FileText size={12} /> View Memo
+                      <FileText size={12} />{" "}{tr("px.7a6d0b04", "View Memo")}
                     </span>
                   </div>
                 </Link>
@@ -280,17 +282,17 @@ function OrderHistoryPageInner() {
                   onClick={() => setPage(Math.max(1, page - 1))}
                   disabled={page === 1}
                 >
-                  ← Prev
+                  {tr("px.54daf095", "← Prev")}
                 </Button>
                 <span className="text-sm text-slate-600 font-medium">
-                  Page {page} of {totalPages}
+                  {tr("px.fb06270f", "Page")}{" "}{page}{" "}{tr("px.de04fa0e", "of")}{" "}{totalPages}
                 </span>
                 <Button
                   variant="outline"
                   onClick={() => setPage(Math.min(totalPages, page + 1))}
                   disabled={page === totalPages}
                 >
-                  Next →
+                  {tr("px.2f04eb15", "Next →")}
                 </Button>
               </div>
             )}

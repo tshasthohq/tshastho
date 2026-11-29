@@ -15,6 +15,7 @@ import {
   Barcode, Lightbulb, ScanLine, MessageSquare, BarChart3, Receipt,
   Menu, X, ChevronRight, Package, AlertTriangle, LogOut, User, ChevronDown, Globe
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const NAV = [
   { href: "/pharmacy", icon: LayoutDashboard, label: "Dashboard" },
@@ -51,6 +52,7 @@ const NAV = [
 ];
 
 export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: number }) {
+  const { t: tr } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuth();
@@ -68,8 +70,8 @@ export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: num
     <>
       <div className="bg-white border-b border-slate-200 sticky top-0 z-40 px-4 py-3 flex items-center justify-between shadow-sm">
         <Link href="/pharmacy" className="flex items-center gap-2">
-          <Image src="/logo.png" alt="Tshastho" width={120} height={30} className="object-contain" priority />
-          <span className="hidden sm:inline-block text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest border border-indigo-100">Pharmacy</span>
+          <Image src="/logo.png" alt={tr("px.0050a65c", "Tshastho")} width={120} height={30} className="object-contain" priority />
+          <span className="hidden sm:inline-block text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest border border-indigo-100">{tr("px.2f6c536b", "Pharmacy")}</span>
         </Link>
 
         <div className="flex items-center gap-2">
@@ -83,7 +85,7 @@ export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: num
               >
                 {activeBranch?.isGlobal ? <Globe size={16} className="text-indigo-600" /> : <Building2 size={16} className="text-indigo-600" />}
                 <span className="text-sm font-semibold text-slate-700 truncate max-w-[100px] sm:max-w-[150px]">
-                  {activeBranch?.name || "Select Branch"}
+                  {(activeBranch?.isGlobal ? tr("pd.allBr", "All Branches (Global)") : activeBranch?.name) || tr("px.890d7b34", "Select Branch")}
                 </span>
                 <ChevronDown size={14} className="text-slate-400" />
               </button>
@@ -91,7 +93,7 @@ export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: num
               <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
                 <Building2 size={16} className="text-indigo-600" />
                 <span className="text-sm font-semibold text-slate-700 truncate max-w-[120px]">
-                  {activeBranch?.name || (loading ? "Loading..." : "Select Branch")}
+                  {(activeBranch?.isGlobal ? tr("pd.allBr", "All Branches (Global)") : activeBranch?.name) || (loading ? tr("px.b04ba49f", "Loading...") : tr("px.890d7b34", "Select Branch"))}
                 </span>
               </div>
             )}
@@ -100,7 +102,7 @@ export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: num
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setIsBranchOpen(false)} />
                 <div className="absolute top-full mt-2 right-0 w-64 bg-white border border-slate-100 shadow-xl rounded-xl z-50 py-1.5 max-h-64 overflow-y-auto">
-                  {loading && <div className="px-4 py-2 text-sm text-slate-500">Loading branches...</div>}
+                  {loading && <div className="px-4 py-2 text-sm text-slate-500">{tr("px.70656484", "Loading branches...")}</div>}
                   {!loading && branches.map((b) => (
                     <button
                       key={b.id}
@@ -111,9 +113,9 @@ export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: num
                     >
                       <div className="flex items-center gap-2 truncate">
                          {b.isGlobal ? <Globe size={14} className="text-indigo-500" /> : <Building2 size={14} className="text-slate-400" />}
-                         <span className="truncate">{b.name}</span>
+                         <span className="truncate">{b.isGlobal ? tr("pd.allBr", "All Branches (Global)") : b.name}</span>
                       </div>
-                      {b.isMain && <span className="text-[10px] uppercase tracking-wider bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">Main</span>}
+                      {b.isMain && <span className="text-[10px] uppercase tracking-wider bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">{tr("px.62bce942", "Main")}</span>}
                     </button>
                   ))}
                 </div>
@@ -128,7 +130,7 @@ export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: num
           
           <Link href="/pharmacy/profile" className="hidden sm:flex w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full items-center justify-center text-white font-bold text-xs shadow-sm">
             {user?.avatarUrl ? (
-              <img src={user.avatarUrl} alt="User" className="w-full h-full object-cover rounded-full" />
+              <img src={user.avatarUrl} alt={tr("px.9f8a2389", "User")} className="w-full h-full object-cover rounded-full" />
             ) : (
               user?.name?.charAt(0)?.toUpperCase() || "P"
             )}
@@ -151,7 +153,7 @@ export default function PharmacyNav({ pendingOrders = 0 }: { pendingOrders?: num
           
           <div className="relative w-72 max-w-[80vw] h-full bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
             <div className="flex items-center justify-between p-4 border-b border-slate-100">
-              <Image src="/logo.png" alt="Tshastho" width={100} height={24} className="object-contain" />
+              <Image src="/logo.png" alt={tr("px.0050a65c", "Tshastho")} width={100} height={24} className="object-contain" />
               <button onClick={() => setIsOpen(false)} className="p-2 bg-slate-50 text-slate-500 rounded-full hover:bg-slate-200 transition-colors">
                 <X size={18} />
               </button>

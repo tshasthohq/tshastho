@@ -6,8 +6,10 @@ import { ArrowLeft, Calendar, Users, Clock, CheckCircle, AlertCircle, XCircle, M
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function AttendancePageInner() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const [records, setRecords] = useState<any[]>([]);
@@ -66,8 +68,8 @@ function AttendancePageInner() {
   }, [tab, monthlyMonth]);
 
   const handleManualSave = async () => {
-    if (!manualStaffId) { setMessage("Please select a staff"); return; }
-    if (!manualForm.date) { setMessage("Please select date"); return; }
+    if (!manualStaffId) { setMessage(tr("px.885d35bd", "Please select a staff")); return; }
+    if (!manualForm.date) { setMessage(tr("px.d8ade2f3", "Please select date")); return; }
 
     setManualSaving(true);
     const email = user?.email;
@@ -78,13 +80,13 @@ function AttendancePageInner() {
     });
     const data = await res.json();
     if (res.ok) {
-      setMessage("✅ Manual entry saved!");
+      setMessage(tr("px.2abe55ae", "✅ Manual entry saved!"));
       setShowManual(false);
       setManualForm({ date: "", checkInTime: "09:00", checkOutTime: "18:00", status: "PRESENT", note: "" });
       setManualStaffId("");
       loadToday();
     } else {
-      setMessage(data.message || "Failed");
+      setMessage(data.message || tr("px.09fef5d8", "Failed"));
     }
     setManualSaving(false);
     setTimeout(() => setMessage(""), 2500);
@@ -101,9 +103,9 @@ function AttendancePageInner() {
     <div className="min-h-screen bg-slate-50 pb-10">
       <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-50">
         <button onClick={() => router.back()} className="flex items-center gap-2 text-slate-600">
-          <ArrowLeft size={20} /> Back
+          <ArrowLeft size={20} />{" "}{tr("px.b52b36b7", "Back")}
         </button>
-        <h1 className="font-bold text-slate-800">Attendance</h1>
+        <h1 className="font-bold text-slate-800">{tr("px.b689313f", "Attendance")}</h1>
         <button onClick={() => setShowManual(true)} className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
           <Plus size={20} className="text-purple-600" />
         </button>
@@ -116,13 +118,13 @@ function AttendancePageInner() {
             onClick={() => setTab("today")}
             className={"flex-1 py-2.5 rounded-xl text-sm font-medium transition " + (tab === "today" ? "bg-teal-600 text-white" : "text-slate-600")}
           >
-            Today
+            {tr("px.24345a14", "Today")}
           </button>
           <button
             onClick={() => setTab("monthly")}
             className={"flex-1 py-2.5 rounded-xl text-sm font-medium transition " + (tab === "monthly" ? "bg-teal-600 text-white" : "text-slate-600")}
           >
-            Monthly Report
+            {tr("px.792a16ef", "Monthly Report")}
           </button>
         </div>
 
@@ -134,7 +136,7 @@ function AttendancePageInner() {
           <>
             {/* Date Picker */}
             <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
-              <label className="block text-xs font-medium text-slate-700 mb-2">Select Date</label>
+              <label className="block text-xs font-medium text-slate-700 mb-2">{tr("px.49398473", "Select Date")}</label>
               <Input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
             </div>
 
@@ -142,41 +144,41 @@ function AttendancePageInner() {
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
               <div className="bg-white p-4 rounded-2xl border border-slate-100 text-center">
                 <Users size={18} className="text-slate-600 mb-2 mx-auto" />
-                <p className="text-xs text-slate-500">Total</p>
+                <p className="text-xs text-slate-500">{tr("px.b25928c6", "Total")}</p>
                 <p className="text-xl font-bold text-slate-800">{summary.total}</p>
               </div>
               <div className="bg-green-50 p-4 rounded-2xl border border-green-200 text-center">
                 <CheckCircle size={18} className="text-green-600 mb-2 mx-auto" />
-                <p className="text-xs text-green-700">Working</p>
+                <p className="text-xs text-green-700">{tr("px.3b4dfc97", "Working")}</p>
                 <p className="text-xl font-bold text-green-700">{summary.present}</p>
               </div>
               <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200 text-center">
                 <Clock size={18} className="text-blue-600 mb-2 mx-auto" />
-                <p className="text-xs text-blue-700">Completed</p>
+                <p className="text-xs text-blue-700">{tr("px.1798b3ba", "Completed")}</p>
                 <p className="text-xl font-bold text-blue-700">{summary.completed}</p>
               </div>
               <div className="bg-orange-50 p-4 rounded-2xl border border-orange-200 text-center">
                 <AlertCircle size={18} className="text-orange-600 mb-2 mx-auto" />
-                <p className="text-xs text-orange-700">Late</p>
+                <p className="text-xs text-orange-700">{tr("px.4310ed54", "Late")}</p>
                 <p className="text-xl font-bold text-orange-700">{summary.late}</p>
               </div>
               <div className="bg-red-50 p-4 rounded-2xl border border-red-200 text-center">
                 <XCircle size={18} className="text-red-600 mb-2 mx-auto" />
-                <p className="text-xs text-red-700">Absent</p>
+                <p className="text-xs text-red-700">{tr("px.e92452c8", "Absent")}</p>
                 <p className="text-xl font-bold text-red-700">{summary.absent}</p>
               </div>
             </div>
 
             {/* Staff Attendance List */}
             {loading ? (
-              <p className="text-center text-slate-500 py-8">Loading...</p>
+              <p className="text-center text-slate-500 py-8">{tr("px.b04ba49f", "Loading...")}</p>
             ) : records.length === 0 ? (
               <div className="bg-white p-12 rounded-2xl text-center border border-slate-100">
                 <Users size={64} className="mx-auto text-slate-300 mb-4" />
-                <h2 className="text-lg font-bold text-slate-800 mb-2">No staff added yet</h2>
-                <p className="text-sm text-slate-500 mb-4">Add staff first to track attendance</p>
+                <h2 className="text-lg font-bold text-slate-800 mb-2">{tr("px.a8efda23", "No staff added yet")}</h2>
+                <p className="text-sm text-slate-500 mb-4">{tr("px.cc6925d4", "Add staff first to track attendance")}</p>
                 <button onClick={() => router.push("/pharmacy/staff")} className="bg-purple-600 text-white px-6 py-3 rounded-xl font-medium">
-                  Add Staff
+                  {tr("px.9950bf43", "Add Staff")}
                 </button>
               </div>
             ) : (
@@ -213,10 +215,10 @@ function AttendancePageInner() {
                                 {r.staff.staffRole}
                               </span>
                             )}
-                            {isWorking && <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500 text-white font-bold">● WORKING</span>}
-                            {isCompleted && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500 text-white font-bold">✓ DONE</span>}
-                            {isLate && <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-500 text-white font-bold">⚠ LATE</span>}
-                            {isAbsent && <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500 text-white font-bold">✗ ABSENT</span>}
+                            {isWorking && <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500 text-white font-bold">{tr("px.6319c2eb", "● WORKING")}</span>}
+                            {isCompleted && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500 text-white font-bold">{tr("px.995173c2", "✓ DONE")}</span>}
+                            {isLate && <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-500 text-white font-bold">{tr("px.dcbc21fd", "⚠ LATE")}</span>}
+                            {isAbsent && <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500 text-white font-bold">{tr("px.62c80e08", "✗ ABSENT")}</span>}
                           </div>
                           <p className="text-xs text-slate-500">{r.staff.phone}</p>
                         </div>
@@ -226,15 +228,15 @@ function AttendancePageInner() {
                         <>
                           <div className="grid grid-cols-3 gap-2 text-xs mb-2">
                             <div className="bg-slate-50 p-2 rounded-lg text-center">
-                              <p className="text-[10px] text-slate-500">Check In</p>
+                              <p className="text-[10px] text-slate-500">{tr("px.d37a6b7f", "Check In")}</p>
                               <p className="font-bold text-slate-800">{formatTime(att.checkInTime)}</p>
                             </div>
                             <div className="bg-slate-50 p-2 rounded-lg text-center">
-                              <p className="text-[10px] text-slate-500">Check Out</p>
+                              <p className="text-[10px] text-slate-500">{tr("px.87499892", "Check Out")}</p>
                               <p className="font-bold text-slate-800">{formatTime(att.checkOutTime)}</p>
                             </div>
                             <div className="bg-blue-50 p-2 rounded-lg text-center">
-                              <p className="text-[10px] text-blue-700">Hours</p>
+                              <p className="text-[10px] text-blue-700">{tr("px.9e25a34e", "Hours")}</p>
                               <p className="font-bold text-blue-700">{att.totalHours ? parseFloat(att.totalHours).toFixed(1) + "h" : "--"}</p>
                             </div>
                           </div>
@@ -248,7 +250,7 @@ function AttendancePageInner() {
                       )}
 
                       {isAbsent && (
-                        <p className="text-xs text-red-500 text-center py-2">No check-in today</p>
+                        <p className="text-xs text-red-500 text-center py-2">{tr("px.c113d773", "No check-in today")}</p>
                       )}
                     </div>
                   );
@@ -261,7 +263,7 @@ function AttendancePageInner() {
         {tab === "monthly" && (
           <>
             <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
-              <label className="block text-xs font-medium text-slate-700 mb-2">Select Month</label>
+              <label className="block text-xs font-medium text-slate-700 mb-2">{tr("px.3db49962", "Select Month")}</label>
               <Input type="month" value={monthlyMonth} onChange={(e) => setMonthlyMonth(e.target.value)} />
             </div>
 
@@ -270,7 +272,7 @@ function AttendancePageInner() {
             ) : monthlyData.length === 0 ? (
               <div className="bg-white p-12 rounded-2xl text-center border border-slate-100">
                 <Calendar size={64} className="mx-auto text-slate-300 mb-4" />
-                <p className="text-slate-500">No data for this month</p>
+                <p className="text-slate-500">{tr("px.bfcff869", "No data for this month")}</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -285,26 +287,26 @@ function AttendancePageInner() {
                         <p className="text-xs text-slate-500">{r.staff.staffRole}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-xs text-slate-500">Total Hours</p>
+                        <p className="text-xs text-slate-500">{tr("px.ad51f9a7", "Total Hours")}</p>
                         <p className="font-bold text-teal-700">{r.totalHours.toFixed(1)}h</p>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-4 gap-2 text-xs">
                       <div className="bg-green-50 p-2 rounded-lg text-center">
-                        <p className="text-[10px] text-green-700">Present</p>
+                        <p className="text-[10px] text-green-700">{tr("px.4e9f7a31", "Present")}</p>
                         <p className="font-bold text-green-700">{r.present}</p>
                       </div>
                       <div className="bg-orange-50 p-2 rounded-lg text-center">
-                        <p className="text-[10px] text-orange-700">Late</p>
+                        <p className="text-[10px] text-orange-700">{tr("px.4310ed54", "Late")}</p>
                         <p className="font-bold text-orange-700">{r.late}</p>
                       </div>
                       <div className="bg-red-50 p-2 rounded-lg text-center">
-                        <p className="text-[10px] text-red-700">Absent</p>
+                        <p className="text-[10px] text-red-700">{tr("px.e92452c8", "Absent")}</p>
                         <p className="font-bold text-red-700">{r.absent}</p>
                       </div>
                       <div className="bg-slate-50 p-2 rounded-lg text-center">
-                        <p className="text-[10px] text-slate-600">Working Days</p>
+                        <p className="text-[10px] text-slate-600">{tr("px.97511b39", "Working Days")}</p>
                         <p className="font-bold text-slate-700">{r.workingDays}</p>
                       </div>
                     </div>
@@ -322,7 +324,7 @@ function AttendancePageInner() {
           <button className="absolute top-6 right-6 text-white p-2" onClick={() => setSelectedPhoto(null)}>
             <X size={28} />
           </button>
-          <img src={selectedPhoto} alt="Selfie" className="max-w-full max-h-full rounded-2xl" />
+          <img src={selectedPhoto} alt={tr("px.9a655c34", "Selfie")} className="max-w-full max-h-full rounded-2xl" />
         </div>
       )}
 
@@ -331,7 +333,7 @@ function AttendancePageInner() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-end md:items-center justify-center p-0 md:p-4">
           <div className="bg-white w-full md:max-w-md rounded-t-3xl md:rounded-2xl max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b border-slate-100 p-4 flex items-center justify-between z-10">
-              <h2 className="font-bold text-slate-800">Manual Attendance Entry</h2>
+              <h2 className="font-bold text-slate-800">{tr("px.d61732bc", "Manual Attendance Entry")}</h2>
               <button onClick={() => setShowManual(false)} className="p-2 rounded-lg hover:bg-slate-100">
                 <X size={20} />
               </button>
@@ -339,9 +341,9 @@ function AttendancePageInner() {
 
             <div className="p-5 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Select Staff *</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">{tr("px.4088169b", "Select Staff *")}</label>
                 <select value={manualStaffId} onChange={(e) => setManualStaffId(e.target.value)} className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
-                  <option value="">-- Choose Staff --</option>
+                  <option value="">{tr("px.84d5a6b8", "-- Choose Staff --")}</option>
                   {records.map(r => (
                     <option key={r.staff.id} value={r.staff.id}>{r.staff.name} ({r.staff.staffRole})</option>
                   ))}
@@ -349,38 +351,38 @@ function AttendancePageInner() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Date *</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">{tr("px.d36f1955", "Date *")}</label>
                 <Input type="date" value={manualForm.date} onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Check In</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">{tr("px.d37a6b7f", "Check In")}</label>
                   <Input type="time" value={manualForm.checkInTime} onChange={(e) => setManualForm({ ...manualForm, checkInTime: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Check Out</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">{tr("px.87499892", "Check Out")}</label>
                   <Input type="time" value={manualForm.checkOutTime} onChange={(e) => setManualForm({ ...manualForm, checkOutTime: e.target.value })} />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">{tr("px.bae7d5be", "Status")}</label>
                 <select value={manualForm.status} onChange={(e) => setManualForm({ ...manualForm, status: e.target.value })} className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
-                  <option value="PRESENT">Present</option>
-                  <option value="LATE">Late</option>
-                  <option value="HALF_DAY">Half Day</option>
+                  <option value="PRESENT">{tr("px.4e9f7a31", "Present")}</option>
+                  <option value="LATE">{tr("px.4310ed54", "Late")}</option>
+                  <option value="HALF_DAY">{tr("px.8b5883a4", "Half Day")}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Note (Optional)</label>
-                <Input value={manualForm.note} onChange={(e) => setManualForm({ ...manualForm, note: e.target.value })} placeholder="e.g., Emergency leave" />
+                <label className="block text-xs font-medium text-slate-700 mb-1">{tr("px.df9d34ca", "Note (Optional)")}</label>
+                <Input value={manualForm.note} onChange={(e) => setManualForm({ ...manualForm, note: e.target.value })} placeholder={tr("px.eb33343e", "e.g., Emergency leave")} />
               </div>
 
               <Button onClick={handleManualSave} disabled={manualSaving} className="w-full">
                 <Save size={16} className="mr-2" />
-                {manualSaving ? "Saving..." : "Save Entry"}
+                {manualSaving ? tr("px.ae7e8875", "Saving...") : tr("px.ffb54836", "Save Entry")}
               </Button>
             </div>
           </div>

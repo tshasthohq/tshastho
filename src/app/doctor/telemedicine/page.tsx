@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
 import { Video, Phone, MessageSquare, Clock, CheckCircle, XCircle, User, Calendar } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function DoctorTelemedicinePage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,7 @@ export default function DoctorTelemedicinePage() {
     <div className="p-4 max-w-5xl mx-auto pb-24">
       <div className="flex items-center gap-2 mb-4">
         <Video className="text-blue-600" size={22} />
-        <h1 className="text-xl font-bold text-slate-800">Telemedicine</h1>
+        <h1 className="text-xl font-bold text-slate-800">{tr("px.73a68bc9", "Telemedicine")}</h1>
       </div>
 
       <div className="flex gap-2 mb-4">
@@ -55,22 +57,22 @@ export default function DoctorTelemedicinePage() {
           className={`px-4 py-2 rounded-xl text-sm font-medium ${
             tab === "active" ? "bg-blue-600 text-white" : "bg-white border border-slate-200"
           }`}>
-          Active ({sessions.filter(s => ["SCHEDULED", "WAITING", "ACTIVE"].includes(s.status)).length})
+          {tr("px.1c146485", "Active (")}{sessions.filter(s => ["SCHEDULED", "WAITING", "ACTIVE"].includes(s.status)).length})
         </button>
         <button onClick={() => setTab("all")}
           className={`px-4 py-2 rounded-xl text-sm font-medium ${
             tab === "all" ? "bg-blue-600 text-white" : "bg-white border border-slate-200"
           }`}>
-          All ({sessions.length})
+          {tr("px.04a9acfe", "All (")}{sessions.length})
         </button>
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : filtered.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl">
           <Video className="mx-auto text-slate-300 mb-2" size={40} />
-          <p className="text-slate-500 text-sm">No telemedicine sessions</p>
+          <p className="text-slate-500 text-sm">{tr("px.da811e98", "No telemedicine sessions")}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -86,7 +88,7 @@ export default function DoctorTelemedicinePage() {
                     </div>
                     <div className="min-w-0">
                       <div className="font-bold text-slate-800 truncate">
-                        {s.patient?.name || "Patient"}
+                        {s.patient?.name || tr("px.de5c57ff", "Patient")}
                       </div>
                       <div className="text-xs text-slate-500">
                         {s.type} • {s.patient?.phone || "—"}

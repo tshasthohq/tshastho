@@ -59,11 +59,9 @@ export async function POST(req: Request) {
           data: {
             userId: u.id,
             claimStatus: 'PENDING',
-            specialty: data.specialty,
-            experience: data.experience,
-            consultationFee: data.consultationFee,
           },
         });
+        await tx.doctorClaim.create({ data: { doctorId: profile.id, userId: u.id } });
         return u;
       });
       return NextResponse.json(

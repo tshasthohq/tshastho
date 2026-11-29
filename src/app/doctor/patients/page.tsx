@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Users, Search, Phone, Calendar, ArrowRight, Share2, CheckCircle } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function DoctorPatientsPage() {
+  const { t: tr } = useLanguage();
   const [patients, setPatients] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -32,21 +34,21 @@ export default function DoctorPatientsPage() {
   );
 
   if (loading) {
-    return <div className="p-10 text-center text-slate-500">Loading patients...</div>;
+    return <div className="p-10 text-center text-slate-500">{tr("px.f6609077", "Loading patients...")}</div>;
   }
 
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto min-h-[80vh]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">My Patients</h1>
-          <p className="text-slate-500 text-sm">View and manage all your registered patients.</p>
+          <h1 className="text-2xl font-bold text-slate-800">{tr("px.f75a0920", "My Patients")}</h1>
+          <p className="text-slate-500 text-sm">{tr("px.b8916ac4", "View and manage all your registered patients.")}</p>
         </div>
         <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input
             type="text"
-            placeholder="Search by name or phone..."
+            placeholder={tr("px.5560d034", "Search by name or phone...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm shadow-sm"
@@ -61,7 +63,7 @@ export default function DoctorPatientsPage() {
             <Users size={24} />
           </div>
           <div>
-            <p className="text-blue-100 text-sm font-medium">Total Patients</p>
+            <p className="text-blue-100 text-sm font-medium">{tr("px.4ba55674", "Total Patients")}</p>
             <h2 className="text-3xl font-bold">{patients.length}</h2>
           </div>
         </div>
@@ -73,12 +75,12 @@ export default function DoctorPatientsPage() {
             <Users size={40} />
           </div>
           <h3 className="text-slate-800 font-bold text-2xl mb-2">
-            {search ? "No patients match your search" : "No patients yet"}
+            {search ? tr("px.4e7974b7", "No patients match your search") : tr("px.719fe67f", "No patients yet")}
           </h3>
           <p className="text-slate-500 text-sm mb-8 max-w-md">
             {search
-              ? "Try searching with a different name or phone number."
-              : "You haven't received any patients yet. Share your profile link to start getting appointments."}
+              ? tr("px.69f4dfd5", "Try searching with a different name or phone number.")
+              : tr("px.5738b2b3", "You haven't received any patients yet. Share your profile link to start getting appointments.")}
           </p>
           {!search && (
             <div className="flex items-center gap-3">
@@ -87,13 +89,13 @@ export default function DoctorPatientsPage() {
                 className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition shadow-md"
               >
                 {copied ? <CheckCircle size={18} /> : <Share2 size={18} />}
-                {copied ? "Link Copied!" : "Share Profile Link"}
+                {copied ? tr("px.c182fd30", "Link Copied!") : tr("px.234c0c65", "Share Profile Link")}
               </button>
               <Link
                 href="/doctor"
                 className="flex items-center gap-2 bg-slate-100 text-slate-700 px-6 py-3 rounded-xl font-semibold hover:bg-slate-200 transition"
               >
-                Dashboard
+                {tr("px.d87f47b4", "Dashboard")}
               </Link>
             </div>
           )}
@@ -111,9 +113,9 @@ export default function DoctorPatientsPage() {
                   )}
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 text-lg group-hover:text-blue-600 transition-colors">{patient.name || "Unknown Patient"}</h3>
+                  <h3 className="font-bold text-slate-800 text-lg group-hover:text-blue-600 transition-colors">{patient.name || tr("px.694188ac", "Unknown Patient")}</h3>
                   <p className="text-xs text-slate-500 font-medium bg-slate-100 px-2 py-0.5 rounded-md inline-block mt-1">
-                    ID: {(patient.id || '').slice(-6).toUpperCase()}
+                    {tr("px.d789a1e9", "ID:")}{" "}{(patient.id || '').slice(-6).toUpperCase()}
                   </p>
                 </div>
               </div>
@@ -121,11 +123,11 @@ export default function DoctorPatientsPage() {
               <div className="space-y-2 mb-4 bg-slate-50 p-3 rounded-xl">
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <Phone size={16} className="text-blue-500" />
-                  <span>{patient.phone || 'Not provided'}</span>
+                  <span>{patient.phone || tr("px.20a04182", "Not provided")}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <Calendar size={16} className="text-blue-500" />
-                  <span>Joined {new Date(patient.createdAt).toLocaleDateString()}</span>
+                  <span>{tr("px.43a1c626", "Joined")}{" "}{new Date(patient.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
 
@@ -133,7 +135,7 @@ export default function DoctorPatientsPage() {
                 href={`/doctor/patients/${patient.userId || patient.id}`}
                 className="w-full py-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 hover:text-blue-600 transition flex items-center justify-center gap-2"
               >
-                View History <ArrowRight size={16} />
+                {tr("px.8bc3b1ed", "View History")}{" "}<ArrowRight size={16} />
               </Link>
             </div>
           ))}

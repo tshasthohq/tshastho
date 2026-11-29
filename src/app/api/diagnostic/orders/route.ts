@@ -31,7 +31,7 @@ const schema = z.object({
 const dayKey = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(2, 10).replace(/-/g, "");
 
 export async function GET(req: Request) {
-  const c = await diagCtx();
+  const c = await diagCtx(false, "orders.view");
   if (c.error) return c.error;
   const sp = new URL(req.url).searchParams;
   const q = (sp.get("q") || "").trim();
@@ -69,7 +69,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const c = await diagCtx();
+  const c = await diagCtx(false, "orders.create");
   if (c.error) return c.error;
   const diagnosticId = c.diagnostic.id;
 

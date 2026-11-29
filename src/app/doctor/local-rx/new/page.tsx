@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { postLocalRx, cachedGet } from "@/lib/offline/doctor-rx";
 import { ArrowLeft, Search, X, Plus, Trash2, Save, Printer, Mic, MicOff, Zap, FileText, Stethoscope, AlertTriangle, Building2, UserPlus } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 type Item = { medicineName: string; strength: string; dosageForm: string; dosage: string; frequency: string; duration: string; quantity: string; beforeAfterMeal: string; instructions: string };
 const emptyItem = (): Item => ({ medicineName: "", strength: "", dosageForm: "", dosage: "", frequency: "", duration: "", quantity: "", beforeAfterMeal: "", instructions: "" });
@@ -61,6 +62,7 @@ const miniChip = "px-2.5 py-1 rounded-md text-[11px] font-semibold border border
 const sevClass = (s: string) => s === "CONTRAINDICATED" ? "bg-red-50 border-red-300 text-red-800" : s === "MAJOR" ? "bg-orange-50 border-orange-300 text-orange-800" : s === "MODERATE" ? "bg-amber-50 border-amber-300 text-amber-800" : "bg-slate-50 border-slate-200 text-slate-700";
 
 function NewLocalRxForm() {
+  const { t: tr } = useLanguage();
   const T = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -245,7 +247,7 @@ function NewLocalRxForm() {
           <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-lg"><ArrowLeft size={20} /></button>
           <h1 className="font-bold text-slate-800 flex-1">{T("New Local Rx")}</h1>
           <button type="button" onClick={() => setVoiceLang(voiceLang === "en-US" ? "bn-BD" : "en-US")} className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-slate-100 text-slate-600">
-            Voice: {voiceLang === "en-US" ? "EN" : "বাংলা"}
+            {tr("px.8b33973d", "Voice:")}{" "}{voiceLang === "en-US" ? tr("px.734a78cd", "EN") : "বাংলা"}
           </button>
         </div>
       </div>
@@ -341,7 +343,7 @@ function NewLocalRxForm() {
             {items.map((item, idx) => (
               <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold bg-white border border-slate-200 rounded-md px-2.5 py-1">Rx #{idx + 1}</span>
+                  <span className="text-xs font-bold bg-white border border-slate-200 rounded-md px-2.5 py-1">{tr("px.ee32b2dd", "Rx #")}{idx + 1}</span>
                   {items.length > 1 && <button type="button" onClick={() => setItems(items.filter((_, i) => i !== idx))} className="text-red-500 p-1"><Trash2 size={16} /></button>}
                 </div>
                 <div>
@@ -362,7 +364,7 @@ function NewLocalRxForm() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label className={lbl}>{T("Strength")}</label><input className={inp} placeholder="500mg" value={item.strength} onChange={(e) => updateItem(idx, "strength", e.target.value)} /></div>
-                  <div><label className={lbl}>{T("Dosage")}</label><input className={inp} placeholder="1 tablet" value={item.dosage} onChange={(e) => updateItem(idx, "dosage", e.target.value)} /></div>
+                  <div><label className={lbl}>{T("Dosage")}</label><input className={inp} placeholder={tr("px.5282c585", "1 tablet")} value={item.dosage} onChange={(e) => updateItem(idx, "dosage", e.target.value)} /></div>
                 </div>
                 <div>
                   <label className={lbl}>{T("Form")}</label>

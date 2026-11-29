@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { LayoutDashboard, TestTube, LogOut, ClipboardPlus, Receipt, Stethoscope, FlaskConical, BadgeCheck, Palette } from "lucide-react";
+import { LayoutDashboard, TestTube, LogOut, ClipboardPlus, Receipt, Stethoscope, FlaskConical, BadgeCheck, Palette, Wallet, Banknote, CalendarCheck, Fingerprint, CalendarOff, Users } from "lucide-react";
 
 const NAV = [
   { href: "/diagnostic", icon: LayoutDashboard, label: "Dashboard" },
@@ -12,16 +13,53 @@ const NAV = [
   { href: "/diagnostic/orders", icon: Receipt, label: "Orders" },
   { href: "/diagnostic/lab", icon: FlaskConical, label: "Lab" },
   { href: "/diagnostic/referrers", icon: Stethoscope, label: "Doctors & Agents" },
+  { href: "/diagnostic/commission", icon: Wallet, label: "Commission" },
+  { href: "/diagnostic/accounts", icon: Banknote, label: "Accounts" },
   { href: "/diagnostic/tests", icon: TestTube, label: "Tests" },
   { href: "/diagnostic/signers", icon: BadgeCheck, label: "Signatories" },
   { href: "/diagnostic/settings", icon: Palette, label: "Branding" },
   { href: "/diagnostic/letterhead", icon: Palette, label: "Letterhead" },
+  { href: "/diagnostic/staff", icon: Users, label: "Staff" },
+  { href: "/diagnostic/hr", icon: CalendarCheck, label: "Staff HR" },
+  { href: "/diagnostic/attendance", icon: Fingerprint, label: "Attendance" },
+  { href: "/diagnostic/leave", icon: CalendarOff, label: "My Leave" },
+  { href: "/diagnostic/payslips", icon: Wallet, label: "My Payslip" },
 ];
 
 export default function DiagnosticNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuth();
+  const [perms, setPerms] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (user?.role !== "DIAGNOSTIC_STAFF") return;
+    fetch("/api/diagnostic/staff/me", { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => { if (d.success) setPerms(d.perms); })
+      .catch(() => {});
+  }, [user?.role]);
+  const NEED: Record<string, string[] | "owner"> = {
+    "/diagnostic/reception": ["orders.create"],
+    "/diagnostic/orders": ["orders.view"],
+    "/diagnostic/lab": ["lab.enter", "lab.verify", "sample.collect"],
+    "/diagnostic/referrers": ["referrers.manage"],
+    "/diagnostic/commission": "owner",
+    "/diagnostic/accounts": "owner",
+    "/diagnostic/tests": "owner",
+    "/diagnostic/signers": "owner",
+    "/diagnostic/settings": "owner",
+    "/diagnostic/letterhead": "owner",
+    "/diagnostic/staff": "owner",
+    "/diagnostic/hr": "owner",
+  };
+  const visibleNav = NAV.filter((n) => {
+    if (n.href === "/diagnostic/attendance" || n.href === "/diagnostic/leave" || n.href === "/diagnostic/payslips") return user?.role === "DIAGNOSTIC_STAFF";
+    if (user?.role !== "DIAGNOSTIC_STAFF") return true;
+    const need = NEED[n.href];
+    if (need === undefined) return true;
+    if (need === "owner") return false;
+    return !!perms && need.some((p) => perms.includes(p));
+  });
 
   const logout = async () => {
     try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
@@ -46,7 +84,7 @@ export default function DiagnosticNav() {
         </div>
       </div>
       <div className="mx-auto flex max-w-5xl gap-1.5 overflow-x-auto px-4 pb-3">
-        {NAV.map((n) => {
+        {visibleNav.map((n) => {
           const active = n.href === "/diagnostic" ? pathname === n.href : pathname.startsWith(n.href);
           return (
             <Link

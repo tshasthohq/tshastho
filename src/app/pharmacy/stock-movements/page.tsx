@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ArrowDown, ArrowUp, History, Filter } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function StockMovementsPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [movements, setMovements] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +54,7 @@ export default function StockMovementsPage() {
     <div className="p-4 max-w-5xl mx-auto pb-24">
       <div className="flex items-center gap-2 mb-4">
         <History className="text-blue-600" size={24} />
-        <h1 className="text-xl font-bold text-slate-800">Stock Movements</h1>
+        <h1 className="text-xl font-bold text-slate-800">{tr("px.4a28921b", "Stock Movements")}</h1>
       </div>
 
       <div className="flex gap-2 mb-4 overflow-x-auto">
@@ -67,10 +69,10 @@ export default function StockMovementsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : movements.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl text-slate-500">
-          No stock movements found.
+          {tr("px.4df0448e", "No stock movements found.")}
         </div>
       ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
@@ -93,7 +95,7 @@ export default function StockMovementsPage() {
                       <div className="flex-1 min-w-0">
                         <h3 className="font-medium text-slate-800 truncate">{m.medicine?.name}</h3>
                         <p className="text-xs text-slate-500">
-                          {m.batch ? `Batch: ${m.batch.batchNumber}` : "No batch"}
+                          {m.batch ? `Batch: ${m.batch.batchNumber}` : tr("px.514402aa", "No batch")}
                         </p>
                       </div>
                     </div>

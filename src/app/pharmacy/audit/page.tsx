@@ -7,8 +7,10 @@ import {
   Shield, Download, Search, User, Calendar, AlertTriangle, 
   Box, ArrowLeft
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function AuditPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +90,7 @@ export default function AuditPage() {
               <ArrowLeft size={20} className="text-slate-600" />
             </Link>
             <h1 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-              <Shield className="text-indigo-600" size={20}/> Audit Log
+              <Shield className="text-indigo-600" size={20}/>{" "}{tr("px.28dd7536", "Audit Log")}
             </h1>
           </div>
           <div className="flex items-center gap-2">
@@ -96,13 +98,13 @@ export default function AuditPage() {
               onClick={downloadCsv} 
               className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-2 rounded-xl text-xs font-bold border border-emerald-200 transition-colors"
             >
-              <Download size={14} /> CSV
+              <Download size={14} />{" "}{tr("px.32811883", "CSV")}
             </button>
             <Link 
               href="/pharmacy/audit/stock" 
               className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md shadow-indigo-500/20 transition-all"
             >
-              <Box size={14} /> Stock Audit
+              <Box size={14} />{" "}{tr("px.f0805ff1", "Stock Audit")}
             </Link>
           </div>
         </div>
@@ -115,7 +117,7 @@ export default function AuditPage() {
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
             <AlertTriangle size={20} className="text-red-600" />
             <p className="text-sm text-red-800 font-bold">
-              {criticalCount} critical event{criticalCount > 1 ? "s" : ""} in this period.
+              {criticalCount}{" "}{tr("px.b539707b", "critical event")}{criticalCount > 1 ? "s" : ""}{" "}{tr("px.d09f4997", "in this period.")}
             </p>
           </div>
         )}
@@ -126,7 +128,7 @@ export default function AuditPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
               value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search staff, action, resource..." 
+              placeholder={tr("px.5cd344c9", "Search staff, action, resource...")} 
               className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm" 
             />
           </div>
@@ -134,19 +136,19 @@ export default function AuditPage() {
             value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}
             className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm"
           >
-            <option value="">All Severities</option>
-            <option value="INFO">Info</option>
-            <option value="WARNING">Warnings</option>
-            <option value="CRITICAL">Critical</option>
+            <option value="">{tr("px.fcf22572", "All Severities")}</option>
+            <option value="INFO">{tr("px.4b631f69", "Info")}</option>
+            <option value="WARNING">{tr("px.1430f976", "Warnings")}</option>
+            <option value="CRITICAL">{tr("px.04b7b26c", "Critical")}</option>
           </select>
           <select 
             value={days} onChange={(e) => setDays(Number(e.target.value))}
             className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm"
           >
-            <option value={1}>Today</option>
-            <option value={7}>Last 7 days</option>
-            <option value={30}>Last 30 days</option>
-            <option value={90}>Last 90 days</option>
+            <option value={1}>{tr("px.24345a14", "Today")}</option>
+            <option value={7}>{tr("px.df833fe8", "Last 7 days")}</option>
+            <option value={30}>{tr("px.6b329852", "Last 30 days")}</option>
+            <option value={90}>{tr("px.c328508b", "Last 90 days")}</option>
           </select>
         </div>
 
@@ -156,8 +158,8 @@ export default function AuditPage() {
         ) : filtered.length === 0 ? (
           <div className="bg-white p-12 text-center rounded-3xl border border-slate-100 shadow-sm">
             <Shield className="text-slate-300 mx-auto mb-3" size={40} />
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No audit entries</h3>
-            <p className="text-slate-500 text-sm">There are no logs recorded for this period.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.01c8409e", "No audit entries")}</h3>
+            <p className="text-slate-500 text-sm">{tr("px.07b150b8", "There are no logs recorded for this period.")}</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
@@ -169,12 +171,12 @@ export default function AuditPage() {
                       <User size={18} className="text-indigo-600" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-800">{l.user?.name || "System"}</h3>
-                      <p className="text-xs text-slate-500">{l.user?.staffRole || "Owner"}</p>
+                      <h3 className="text-sm font-bold text-slate-800">{l.user?.name || tr("px.bc0792d8", "System")}</h3>
+                      <p className="text-xs text-slate-500">{l.user?.staffRole || tr("px.89ff3122", "Owner")}</p>
                     </div>
                   </div>
                   <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border ${getSeverityColor(l.severity)}`}>
-                    {l.severity || "INFO"}
+                    {l.severity || tr("px.9c9cf999", "INFO")}
                   </span>
                 </div>
 
@@ -185,7 +187,7 @@ export default function AuditPage() {
                   </p>
                   <div className="flex items-center gap-3 text-[11px] text-slate-400">
                     <span className="flex items-center gap-1"><Calendar size={12}/> {new Date(l.createdAt).toLocaleString()}</span>
-                    {l.ipAddress && <span>IP: {l.ipAddress}</span>}
+                    {l.ipAddress && <span>{tr("px.97322c15", "IP:")}{" "}{l.ipAddress}</span>}
                   </div>
                 </div>
               </div>

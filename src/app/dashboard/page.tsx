@@ -113,7 +113,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="mb-5">
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">{tr("dh.g." + greeting, greeting)}{user?.name ? ", " + user.name.split(" ")[0] : ""}! 👋</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">{tr("dh.g." + greeting, greeting)}{user?.name ? <>{", "}<bdi>{user.name.split(" ")[0]}</bdi></> : ""}! 👋</h1>
           <p className="text-sm text-slate-500 font-medium mt-1">{tr("dh.help", "How can we help you today?")}</p>
         </div>
 
@@ -298,7 +298,7 @@ export default function DashboardPage() {
 
         
         {/* Doctor Access & Privacy */}
-        <div className="bg-slate-900 rounded-[20px] p-4 shadow-lg relative overflow-hidden flex items-center justify-between group cursor-pointer mt-2 mb-2">
+        <Link href="/dashboard/consents" className="bg-slate-900 rounded-[20px] p-4 shadow-lg relative overflow-hidden flex items-center justify-between group cursor-pointer mt-2 mb-2">
            <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-white">
                  <Shield size={20} />
@@ -309,7 +309,7 @@ export default function DashboardPage() {
               </div>
            </div>
            <ChevronRight size={18} className="text-slate-500 group-hover:text-white group-hover:translate-x-1 transition-all" />
-        </div>
+        </Link>
 
 {/* Recent Orders Section */}
         <div className="pt-2 pb-6">

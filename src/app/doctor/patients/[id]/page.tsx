@@ -7,12 +7,14 @@ import {
   ArrowLeft, User, AlertTriangle, Heart, Pill, Users, Shield,
   Phone, Droplet, FileText, Clock, XCircle, Plus, X, Save, Activity
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const ALLERGY_TYPES = ["DRUG", "FOOD", "ENVIRONMENTAL", "OTHER"];
 const SEVERITY = ["MILD", "MODERATE", "SEVERE", "LIFE_THREATENING"];
 const CONDITION_TYPES = ["CONDITION", "SURGERY", "HOSPITALIZATION", "PROCEDURE"];
 
 export default function DoctorViewPatientPage() {
+  const { t: tr } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
@@ -38,10 +40,10 @@ export default function DoctorViewPatientPage() {
       fetch(`/api/doctor/patients/${params.id}/history`, { credentials: "include" })
         .then(async (r) => {
           const d = await r.json();
-          if (!r.ok) setError(d.message || "Access denied");
+          if (!r.ok) setError(d.message || tr("px.64343a83", "Access denied"));
           else setData(d);
         })
-        .catch(() => setError("Failed to load"))
+        .catch(() => setError(tr("px.af14db26", "Failed to load")))
         .finally(() => setLoading(false));
     }
   }, [user, params.id]);
@@ -96,10 +98,10 @@ export default function DoctorViewPatientPage() {
         <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
           <XCircle className="text-red-500" size={40} />
         </div>
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Access Denied</h2>
+        <h2 className="text-2xl font-bold text-slate-800 mb-2">{tr("px.1647b9db", "Access Denied")}</h2>
         <p className="text-slate-500 mb-8">{error}</p>
         <button onClick={() => router.back()} className="w-full bg-slate-900 text-white py-3.5 rounded-xl font-bold hover:bg-slate-800 transition">
-          Go Back
+          {tr("px.f03e2d07", "Go Back")}
         </button>
       </div>
     </div>
@@ -127,7 +129,7 @@ export default function DoctorViewPatientPage() {
             <ArrowLeft size={20} />
           </button>
           <span className="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-emerald-500/30">
-            <Shield size={14} /> Access Granted
+            <Shield size={14} />{" "}{tr("px.6c9e9b55", "Access Granted")}
           </span>
         </div>
       </div>
@@ -192,7 +194,7 @@ export default function DoctorViewPatientPage() {
               onClick={() => setShowForm(true)}
               className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-lg shadow-blue-500/20 transition-all transform hover:-translate-y-0.5"
             >
-              <Plus size={18} /> Add Record
+              <Plus size={18} />{" "}{tr("px.26e7da5e", "Add Record")}
             </button>
           </div>
         )}
@@ -214,7 +216,7 @@ export default function DoctorViewPatientPage() {
                   <p className="text-xs font-bold text-slate-400 tracking-wider mb-3">{a.type}</p>
                   {a.reaction && (
                     <div className="bg-slate-50 px-3 py-2 rounded-lg text-sm text-slate-700 border border-slate-100 inline-block">
-                      <span className="font-semibold text-slate-500">Reaction:</span> {a.reaction}
+                      <span className="font-semibold text-slate-500">{tr("px.eec71bd8", "Reaction:")}</span> {a.reaction}
                     </div>
                   )}
                 </div>
@@ -232,11 +234,11 @@ export default function DoctorViewPatientPage() {
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <h3 className="font-bold text-slate-900 text-lg">{c.name}</h3>
-                    {c.isChronic && <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700">Chronic</span>}
+                    {c.isChronic && <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700">{tr("px.579628c0", "Chronic")}</span>}
                   </div>
                   <p className="text-xs font-bold text-slate-400 tracking-wider mb-3">{c.type}</p>
                   <div className="space-y-1.5 text-sm text-slate-600">
-                    {c.diagnosedDate && <p className="flex items-center gap-2"><Clock size={14} className="text-slate-400"/> Diagnosed: {new Date(c.diagnosedDate).toLocaleDateString()}</p>}
+                    {c.diagnosedDate && <p className="flex items-center gap-2"><Clock size={14} className="text-slate-400"/>{" "}{tr("px.5e2be9fb", "Diagnosed:")}{" "}{new Date(c.diagnosedDate).toLocaleDateString()}</p>}
                     {c.hospital && <p className="flex items-center gap-2"><Activity size={14} className="text-slate-400"/> {c.hospital}</p>}
                   </div>
                 </div>
@@ -256,11 +258,11 @@ export default function DoctorViewPatientPage() {
                     {m.medicineName} {m.dosage && <span className="text-sm font-medium text-slate-500">({m.dosage})</span>}
                   </h3>
                   <div className="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-semibold inline-block mb-3">
-                    {m.frequency || "As directed"}
+                    {m.frequency || tr("px.b407c22b", "As directed")}
                   </div>
                   <div className="text-xs text-slate-500 font-medium">
-                    {m.startDate && <span>Started: {new Date(m.startDate).toLocaleDateString()}</span>}
-                    {m.prescribedBy && <span className="ml-3">By: {m.prescribedBy}</span>}
+                    {m.startDate && <span>{tr("px.fe3824e9", "Started:")}{" "}{new Date(m.startDate).toLocaleDateString()}</span>}
+                    {m.prescribedBy && <span className="ml-3">{tr("px.7d61c660", "By:")}{" "}{m.prescribedBy}</span>}
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center">
@@ -290,19 +292,19 @@ export default function DoctorViewPatientPage() {
           {tab === "overview" && (
              <div className="grid grid-cols-2 gap-4">
                 <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Allergies</p>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{tr("px.276d0e2a", "Allergies")}</p>
                   <p className="text-3xl font-bold text-slate-900">{allergies.length}</p>
                 </div>
                 <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Conditions</p>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{tr("px.5506eb61", "Conditions")}</p>
                   <p className="text-3xl font-bold text-slate-900">{conditions.length}</p>
                 </div>
                 <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Medications</p>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{tr("px.d917c7b2", "Medications")}</p>
                   <p className="text-3xl font-bold text-slate-900">{medications.length}</p>
                 </div>
                 <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm text-center">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Past Rx</p>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{tr("px.2a7134ef", "Past Rx")}</p>
                   <p className="text-3xl font-bold text-slate-900">{pastPrescriptions.length}</p>
                 </div>
              </div>
@@ -313,7 +315,7 @@ export default function DoctorViewPatientPage() {
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="flex justify-between items-center p-5 border-b border-slate-100 bg-white shrink-0">
-              <h2 className="font-bold text-lg text-slate-900">Add {tab.charAt(0).toUpperCase() + tab.slice(1, -1)}</h2>
+              <h2 className="font-bold text-lg text-slate-900">{tr("px.61cc55aa", "Add")}{" "}{tab.charAt(0).toUpperCase() + tab.slice(1, -1)}</h2>
               <button onClick={() => setShowForm(false)} className="p-2 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200 transition-colors">
                 <X size={18} />
               </button>
@@ -322,7 +324,7 @@ export default function DoctorViewPatientPage() {
             <div className="overflow-y-auto p-5 space-y-4">
               {tab === "allergies" && (
                 <>
-                  <input value={allergyForm.allergen} onChange={(e) => setAllergyForm({ ...allergyForm, allergen: e.target.value })} placeholder="Allergen name *" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
+                  <input value={allergyForm.allergen} onChange={(e) => setAllergyForm({ ...allergyForm, allergen: e.target.value })} placeholder={tr("px.7493b023", "Allergen name *")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
                   <div className="grid grid-cols-2 gap-3">
                     <select value={allergyForm.type} onChange={(e) => setAllergyForm({ ...allergyForm, type: e.target.value })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900">
                       {ALLERGY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
@@ -331,58 +333,58 @@ export default function DoctorViewPatientPage() {
                       {SEVERITY.map(s => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
                     </select>
                   </div>
-                  <textarea value={allergyForm.reaction} onChange={(e) => setAllergyForm({ ...allergyForm, reaction: e.target.value })} rows={2} placeholder="Reaction (rash, swelling, etc.)" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900 resize-none" />
+                  <textarea value={allergyForm.reaction} onChange={(e) => setAllergyForm({ ...allergyForm, reaction: e.target.value })} rows={2} placeholder={tr("px.05c97551", "Reaction (rash, swelling, etc.)")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900 resize-none" />
                   <button onClick={() => handleAddRecord("ALLERGY", allergyForm)} disabled={saving || !allergyForm.allergen} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-bold transition-all disabled:opacity-50 shadow-lg shadow-blue-500/20 mt-2">
-                    {saving ? "Saving..." : "Add Allergy"}
+                    {saving ? tr("px.ae7e8875", "Saving...") : tr("px.2ce1e5f8", "Add Allergy")}
                   </button>
                 </>
               )}
 
               {tab === "conditions" && (
                 <>
-                  <input value={conditionForm.name} onChange={(e) => setConditionForm({ ...conditionForm, name: e.target.value })} placeholder="Condition name *" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
+                  <input value={conditionForm.name} onChange={(e) => setConditionForm({ ...conditionForm, name: e.target.value })} placeholder={tr("px.2949c453", "Condition name *")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
                   <div className="grid grid-cols-2 gap-3">
                     <select value={conditionForm.type} onChange={(e) => setConditionForm({ ...conditionForm, type: e.target.value })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900">
                       {CONDITION_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                     <input type="date" value={conditionForm.diagnosedDate} onChange={(e) => setConditionForm({ ...conditionForm, diagnosedDate: e.target.value })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
                   </div>
-                  <input value={conditionForm.hospital} onChange={(e) => setConditionForm({ ...conditionForm, hospital: e.target.value })} placeholder="Hospital (optional)" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
+                  <input value={conditionForm.hospital} onChange={(e) => setConditionForm({ ...conditionForm, hospital: e.target.value })} placeholder={tr("px.579665dc", "Hospital (optional)")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
                   <label className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
                     <input type="checkbox" checked={conditionForm.isChronic} onChange={(e) => setConditionForm({ ...conditionForm, isChronic: e.target.checked })} className="w-4 h-4 text-blue-600 rounded" />
-                    <span className="text-sm font-semibold text-slate-700">This is a chronic condition</span>
+                    <span className="text-sm font-semibold text-slate-700">{tr("px.74b4b06f", "This is a chronic condition")}</span>
                   </label>
                   <button onClick={() => handleAddRecord("CONDITION", conditionForm)} disabled={saving || !conditionForm.name} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-bold transition-all disabled:opacity-50 shadow-lg shadow-blue-500/20 mt-2">
-                    {saving ? "Saving..." : "Add Condition"}
+                    {saving ? tr("px.ae7e8875", "Saving...") : tr("px.4803c237", "Add Condition")}
                   </button>
                 </>
               )}
 
               {tab === "medications" && (
                 <>
-                  <input value={medicationForm.medicineName} onChange={(e) => setMedicationForm({ ...medicationForm, medicineName: e.target.value })} placeholder="Medicine name *" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
+                  <input value={medicationForm.medicineName} onChange={(e) => setMedicationForm({ ...medicationForm, medicineName: e.target.value })} placeholder={tr("px.36f4098f", "Medicine name *")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
                   <div className="grid grid-cols-2 gap-3">
-                    <input value={medicationForm.dosage} onChange={(e) => setMedicationForm({ ...medicationForm, dosage: e.target.value })} placeholder="Dosage (500mg)" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
-                    <input value={medicationForm.frequency} onChange={(e) => setMedicationForm({ ...medicationForm, frequency: e.target.value })} placeholder="Frequency (1+0+1)" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
+                    <input value={medicationForm.dosage} onChange={(e) => setMedicationForm({ ...medicationForm, dosage: e.target.value })} placeholder={tr("px.8425cf5d", "Dosage (500mg)")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
+                    <input value={medicationForm.frequency} onChange={(e) => setMedicationForm({ ...medicationForm, frequency: e.target.value })} placeholder={tr("px.38007ba1", "Frequency (1+0+1)")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
                   </div>
                   <input type="date" value={medicationForm.startDate} onChange={(e) => setMedicationForm({ ...medicationForm, startDate: e.target.value })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-medium text-slate-900" />
                   <label className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
                     <input type="checkbox" checked={medicationForm.isOngoing} onChange={(e) => setMedicationForm({ ...medicationForm, isOngoing: e.target.checked })} className="w-4 h-4 text-blue-600 rounded" />
-                    <span className="text-sm font-semibold text-slate-700">Currently taking this medication</span>
+                    <span className="text-sm font-semibold text-slate-700">{tr("px.7d6746f0", "Currently taking this medication")}</span>
                   </label>
                   <button onClick={() => handleAddRecord("MEDICATION", medicationForm)} disabled={saving || !medicationForm.medicineName} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-bold transition-all disabled:opacity-50 shadow-lg shadow-blue-500/20 mt-2">
-                    {saving ? "Saving..." : "Add Medication"}
+                    {saving ? tr("px.ae7e8875", "Saving...") : tr("px.d0940f02", "Add Medication")}
                   </button>
                 </>
               )}
 
               {tab === "family" && (
                 <>
-                  <input value={familyForm.relation} onChange={(e) => setFamilyForm({ ...familyForm, relation: e.target.value })} placeholder="Relation (Father, Mother, etc.) *" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
-                  <input value={familyForm.condition} onChange={(e) => setFamilyForm({ ...familyForm, condition: e.target.value })} placeholder="Condition (Diabetes, etc.) *" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
-                  <textarea value={familyForm.notes} onChange={(e) => setFamilyForm({ ...familyForm, notes: e.target.value })} rows={2} placeholder="Additional notes..." className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900 resize-none" />
+                  <input value={familyForm.relation} onChange={(e) => setFamilyForm({ ...familyForm, relation: e.target.value })} placeholder={tr("px.b1cfb46e", "Relation (Father, Mother, etc.) *")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
+                  <input value={familyForm.condition} onChange={(e) => setFamilyForm({ ...familyForm, condition: e.target.value })} placeholder={tr("px.c2de48df", "Condition (Diabetes, etc.) *")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900" />
+                  <textarea value={familyForm.notes} onChange={(e) => setFamilyForm({ ...familyForm, notes: e.target.value })} rows={2} placeholder={tr("px.d2291b5d", "Additional notes...")} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-900 resize-none" />
                   <button onClick={() => handleAddRecord("FAMILY", familyForm)} disabled={saving || !familyForm.relation || !familyForm.condition} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-bold transition-all disabled:opacity-50 shadow-lg shadow-blue-500/20 mt-2">
-                    {saving ? "Saving..." : "Add Family History"}
+                    {saving ? tr("px.ae7e8875", "Saving...") : tr("px.67667f84", "Add Family History")}
                   </button>
                 </>
               )}

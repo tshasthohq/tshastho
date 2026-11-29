@@ -5,7 +5,7 @@ import { diagCtx } from "@/lib/diagnostic/api";
 const STATUSES = ["PENDING", "SAMPLE_COLLECTED", "RESULT_ENTERED", "VERIFIED", "APPROVED"];
 
 export async function GET(req: Request) {
-  const c = await diagCtx();
+  const c = await diagCtx(false, ["lab.enter", "lab.verify", "sample.collect"]);
   if (c.error) return c.error;
   const diagnosticId = c.diagnostic.id;
   const sp = new URL(req.url).searchParams;

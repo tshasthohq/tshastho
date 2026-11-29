@@ -8,8 +8,10 @@ import {
   ArrowLeft, FileText, CheckCircle, XCircle, User, Pill, Eye, X, ShoppingCart, 
   Printer, Calendar, Clock, AlertTriangle, ArrowRight
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function PharmacyRxRequestsPage() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const [requests, setRequests] = useState<any[]>([]);
@@ -38,7 +40,7 @@ export default function PharmacyRxRequestsPage() {
 
   const handleAction = async (id: string, action: string) => {
     if (action === "REJECT" && !rejectReason.trim()) {
-      alert("Please provide a rejection reason");
+      alert(tr("px.532b5d77", "Please provide a rejection reason"));
       return;
     }
     setProcessing(true);
@@ -56,7 +58,7 @@ export default function PharmacyRxRequestsPage() {
       setRejectReason("");
       load();
     } else {
-      alert("Failed to process request.");
+      alert(tr("px.57b3b2b0", "Failed to process request."));
     }
   };
 
@@ -85,8 +87,8 @@ export default function PharmacyRxRequestsPage() {
               <FileText size={20} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-800">Rx Requests</h1>
-              <p className="text-xs text-slate-500">Manage incoming patient prescriptions</p>
+              <h1 className="text-xl font-bold text-slate-800">{tr("px.8453cf58", "Rx Requests")}</h1>
+              <p className="text-xs text-slate-500">{tr("px.04b93c6f", "Manage incoming patient prescriptions")}</p>
             </div>
           </div>
 
@@ -121,8 +123,8 @@ export default function PharmacyRxRequestsPage() {
             <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <FileText className="text-slate-300" size={32} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No {filter.toLowerCase()} requests</h3>
-            <p className="text-slate-500 text-sm">When patients send prescriptions, they will appear here.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.816c52fd", "No")}{" "}{filter.toLowerCase()}{" "}{tr("px.54faec36", "requests")}</h3>
+            <p className="text-slate-500 text-sm">{tr("px.b1bf3413", "When patients send prescriptions, they will appear here.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -134,7 +136,7 @@ export default function PharmacyRxRequestsPage() {
                       {r.patient?.name?.[0]?.toUpperCase() || "P"}
                     </div>
                     <div>
-                      <div className="font-bold text-slate-800">{r.patient?.name || "Unknown Patient"}</div>
+                      <div className="font-bold text-slate-800">{r.patient?.name || tr("px.694188ac", "Unknown Patient")}</div>
                       <div className="text-xs text-slate-500">{r.patient?.phone || r.patient?.email}</div>
                     </div>
                   </div>
@@ -150,7 +152,7 @@ export default function PharmacyRxRequestsPage() {
                   </div>
                   <div className="text-sm font-medium text-slate-800 flex items-center gap-1.5 mt-2">
                     <Pill size={14} className="text-blue-500"/> 
-                    {r.prescription?.items?.length || 0} Medicines requested
+                    {r.prescription?.items?.length || 0}{" "}{tr("px.5045f9d1", "Medicines requested")}
                   </div>
                 </div>
 
@@ -158,7 +160,7 @@ export default function PharmacyRxRequestsPage() {
                   onClick={() => { setSelected(r); setRejectReason(""); }}
                   className="w-full bg-slate-900 text-white hover:bg-slate-800 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Eye size={16} /> Review Request
+                  <Eye size={16} />{" "}{tr("px.2dcf3fc3", "Review Request")}
                 </button>
               </div>
             ))}
@@ -174,7 +176,7 @@ export default function PharmacyRxRequestsPage() {
             {/* Modal Header */}
             <div className="flex justify-between items-center p-5 border-b border-slate-100 bg-slate-50/50 rounded-t-3xl">
               <div>
-                <h2 className="text-lg font-bold text-slate-800">Rx Request Details</h2>
+                <h2 className="text-lg font-bold text-slate-800">{tr("px.41028549", "Rx Request Details")}</h2>
                 <p className="text-xs text-slate-500 font-mono mt-0.5">{selected.requestNumber}</p>
               </div>
               <button onClick={() => setSelected(null)} className="p-2 bg-white border border-slate-200 text-slate-500 rounded-full hover:bg-slate-100 transition-colors">
@@ -195,7 +197,7 @@ export default function PharmacyRxRequestsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] text-slate-500 uppercase font-bold">Date</div>
+                  <div className="text-[10px] text-slate-500 uppercase font-bold">{tr("px.eb9a4bc1", "Date")}</div>
                   <div className="text-sm font-medium">{new Date(selected.createdAt).toLocaleDateString()}</div>
                 </div>
               </div>
@@ -205,7 +207,7 @@ export default function PharmacyRxRequestsPage() {
                 <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
                   <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
                     <div className="font-bold text-sm text-slate-800 flex items-center gap-2">
-                      <FileText size={16} className="text-blue-600"/> Prescribed Medicines
+                      <FileText size={16} className="text-blue-600"/>{" "}{tr("px.d6c60fc4", "Prescribed Medicines")}
                     </div>
                     <div className="text-[10px] font-mono text-slate-500">{selected.prescription.prescriptionNo}</div>
                   </div>
@@ -214,9 +216,9 @@ export default function PharmacyRxRequestsPage() {
                     <table className="w-full text-sm text-left">
                       <thead className="text-[10px] uppercase text-slate-400 border-b border-slate-100">
                         <tr>
-                          <th className="pb-2">Medicine</th>
-                          <th className="pb-2">Dosage</th>
-                          <th className="pb-2 text-right">Qty</th>
+                          <th className="pb-2">{tr("px.cd8c2df2", "Medicine")}</th>
+                          <th className="pb-2">{tr("px.fbd71ca4", "Dosage")}</th>
+                          <th className="pb-2 text-right">{tr("px.1e5ff9e5", "Qty")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50">
@@ -241,8 +243,8 @@ export default function PharmacyRxRequestsPage() {
                   {/* Prescription Notes / Diagnosis */}
                   {(selected.prescription.diagnosis || selected.prescription.advice) && (
                     <div className="bg-slate-50 p-4 border-t border-slate-200 text-xs">
-                      {selected.prescription.diagnosis && <p className="mb-1"><span className="font-bold text-slate-700">Diagnosis:</span> <span className="text-slate-600">{selected.prescription.diagnosis}</span></p>}
-                      {selected.prescription.advice && <p><span className="font-bold text-slate-700">Advice:</span> <span className="text-slate-600">{selected.prescription.advice}</span></p>}
+                      {selected.prescription.diagnosis && <p className="mb-1"><span className="font-bold text-slate-700">{tr("px.d4ef703f", "Diagnosis:")}</span> <span className="text-slate-600">{selected.prescription.diagnosis}</span></p>}
+                      {selected.prescription.advice && <p><span className="font-bold text-slate-700">{tr("px.fc29049a", "Advice:")}</span> <span className="text-slate-600">{selected.prescription.advice}</span></p>}
                     </div>
                   )}
                 </div>
@@ -254,13 +256,13 @@ export default function PharmacyRxRequestsPage() {
                   <div className="space-y-4">
                     <div className="bg-red-50 p-4 rounded-xl border border-red-100">
                       <label className="text-xs font-bold text-red-800 mb-2 block flex items-center gap-1">
-                        <AlertTriangle size={14}/> Rejection Reason (Only required if rejecting)
+                        <AlertTriangle size={14}/>{" "}{tr("px.b9883dd7", "Rejection Reason (Only required if rejecting)")}
                       </label>
                       <textarea 
                         value={rejectReason} 
                         onChange={(e) => setRejectReason(e.target.value)}
                         rows={2} 
-                        placeholder="e.g. Out of stock, invalid prescription..." 
+                        placeholder={tr("px.c1aef4b5", "e.g. Out of stock, invalid prescription...")} 
                         className="w-full px-4 py-2 border border-red-200 rounded-lg text-sm focus:ring-2 focus:ring-red-500 outline-none resize-none bg-white" 
                       />
                     </div>
@@ -271,14 +273,14 @@ export default function PharmacyRxRequestsPage() {
                         disabled={processing}
                         className="w-full bg-white border-2 border-red-200 text-red-600 py-3 rounded-xl font-bold text-sm hover:bg-red-50 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
                       >
-                        <XCircle size={18} /> Reject
+                        <XCircle size={18} />{" "}{tr("px.2b03b592", "Reject")}
                       </button>
                       <button 
                         onClick={() => handleAction(selected.id, "ACCEPT")} 
                         disabled={processing}
                         className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-emerald-700 disabled:opacity-50 shadow-md shadow-emerald-600/20 transition-colors flex items-center justify-center gap-2"
                       >
-                        <CheckCircle size={18} /> Accept
+                        <CheckCircle size={18} />{" "}{tr("px.bb54db51", "Accept")}
                       </button>
                     </div>
                   </div>
@@ -287,13 +289,13 @@ export default function PharmacyRxRequestsPage() {
                 {selected.status === "ACCEPTED" && (
                   <div className="bg-blue-50 p-5 rounded-2xl border border-blue-200 text-center">
                     <CheckCircle className="mx-auto text-blue-500 mb-2" size={32}/>
-                    <h3 className="font-bold text-blue-900 mb-1">Prescription Accepted</h3>
-                    <p className="text-xs text-blue-700 mb-4">You have accepted this prescription. Create a sale to proceed.</p>
+                    <h3 className="font-bold text-blue-900 mb-1">{tr("px.57b139d1", "Prescription Accepted")}</h3>
+                    <p className="text-xs text-blue-700 mb-4">{tr("px.5fbc6bea", "You have accepted this prescription. Create a sale to proceed.")}</p>
                     <Link 
                       href={`/pharmacy/pos?patientId=${selected.patient?.id}&prescriptionId=${selected.prescription?.id}`}
                       className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-blue-700 shadow-md shadow-blue-600/20 transition-colors flex items-center justify-center gap-2"
                     >
-                      <ShoppingCart size={18} /> Create Sale in POS
+                      <ShoppingCart size={18} />{" "}{tr("px.5d363ea8", "Create Sale in POS")}
                     </Link>
                   </div>
                 )}
@@ -301,9 +303,9 @@ export default function PharmacyRxRequestsPage() {
                 {selected.status === "REJECTED" && (
                   <div className="bg-red-50 p-5 rounded-2xl border border-red-200">
                     <div className="flex items-center gap-2 text-red-800 font-bold mb-1">
-                      <XCircle size={18}/> Request Rejected
+                      <XCircle size={18}/>{" "}{tr("px.28ef14fd", "Request Rejected")}
                     </div>
-                    <p className="text-sm text-red-700">Reason: {selected.rejectionReason || "No reason provided."}</p>
+                    <p className="text-sm text-red-700">{tr("px.2c25e64f", "Reason:")}{" "}{selected.rejectionReason || tr("px.6dc0c7bb", "No reason provided.")}</p>
                   </div>
                 )}
               </div>

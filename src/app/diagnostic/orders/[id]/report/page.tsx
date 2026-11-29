@@ -2,11 +2,14 @@
 
 import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import Barcode from "react-barcode";
 import { QRCodeSVG } from "qrcode.react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
+import ShareReport from "@/components/diagnostic/ShareReport";
+
+const PUB_USER: any = { role: "PUBLIC" };
 
 const dt = (s: any) =>
   s ? new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
@@ -73,7 +76,11 @@ function Signer({ title, s, fallback, big }: { title: string; s: any; fallback?:
 }
 
 export default function ReportPage() {
-  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF", "SUPER_ADMIN"]);
+  const pathname = usePathname();
+  const pub = !!pathname && pathname.startsWith("/r/");
+  const { user: authUser, loading: authLoading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF", "SUPER_ADMIN"], { skip: pub });
+  const user = pub ? PUB_USER : authUser;
+  const loading = pub ? false : authLoading;
   const { id } = useParams<{ id: string }>();
   const [o, setO] = useState<any>(null);
   const [center, setCenter] = useState<any>(null);
@@ -82,18 +89,26 @@ export default function ReportPage() {
   const [verifyTokens, setVerifyTokens] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const [only, setOnly] = useState<string | null>(null);
+  const [locked, setLocked] = useState<any>(null);
 
   useEffect(() => { setOnly(new URLSearchParams(window.location.search).get("item")); }, []);
 
   useEffect(() => {
     if (!user) return;
-    fetch(`/api/diagnostic/orders/${id}?memo=1`, { credentials: "include" })
+    fetch(`/api/diagnostic/orders/${id}?memo=1${pub ? "&pt=" + encodeURIComponent(new URLSearchParams(window.location.search).get("pt") || "") : ""}`, { credentials: "include" }).then((r) => { if (r.status === 402) r.clone().json().then((j) => setLocked(j)).catch(() => {}); return r; })
       .then((r) => r.json())
       .then((d) => { if (d.success) { setO(d.order); setCenter(d.center); setPrevious(d.previous || {}); setMethods(d.methods || {}); setVerifyTokens(d.verifyTokens || {}); } else setErr(d.message || "Failed"); })
       .catch(() => setErr("Server error"));
   }, [user, id]);
 
   if (loading || !user) return <p className="p-6 text-slate-500">Loading...</p>;
+  if (locked) return (
+    <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center shadow-lg">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-2xl">🔒</div>
+      <h1 className="text-lg font-bold text-slate-800">রিপোর্ট এখন লক করা আছে</h1>
+      <p className="mt-2 text-sm text-slate-500">বাকি ৳{Number(locked.due).toLocaleString("en-US")} পরিশোধ করলে রিপোর্ট দেখা ও ডাউনলোড করা যাবে। অনুগ্রহ করে ডায়াগনস্টিক সেন্টারে যোগাযোগ করুন।</p>
+    </div>
+  );
   if (err) return <p className="p-6 text-red-600">{err}</p>;
   if (!o) return <p className="p-6 text-slate-500">Loading...</p>;
 
@@ -123,8 +138,9 @@ export default function ReportPage() {
 
       <div className="print:hidden mb-4 flex flex-wrap gap-2">
         <button onClick={() => window.print()} className={ui.btn}>Print report</button>
-        <Link href={`/diagnostic/orders/${id}`} className={ui.btnGhost}>← Order</Link>
-        <Link href="/diagnostic/lab" className={ui.btnGhost}>Lab</Link>
+        {!pub && <Link href={`/diagnostic/orders/${id}`} className={ui.btnGhost}>← Order</Link>}
+        {!pub && <Link href="/diagnostic/lab" className={ui.btnGhost}>Lab</Link>}
+        {!pub && <ShareReport orderId={id} />}
         {items.map((it: any) => verifyTokens[it.id] ? (
           <a key={it.id} href={"/verify/" + verifyTokens[it.id]} target="_blank" rel="noreferrer" className={ui.btnGhost}>Verify page</a>
         ) : null)}

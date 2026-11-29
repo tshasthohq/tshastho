@@ -1,3 +1,4 @@
+import { staffCan } from "@/lib/diagnostic/perms";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -79,7 +80,7 @@ const ERR: Record<string, string> = {
 };
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const c = await diagCtx();
+  const c = await diagCtx(false, ["lab.enter", "lab.verify", "sample.collect"]);
   if (c.error) return c.error;
   const { id } = await params;
   const diagnosticId = c.diagnostic.id;
@@ -89,7 +90,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d = parsed.data;
-  if (d.action === "verify" && !isOwner) {
+  if (!isOwner && c.staff) {
+    const need = ({ collect: "sample.collect", result: "lab.enter", verify: "lab.verify" } as Record<string, string>)[d.action] ?? "lab.verify";
+    if (!staffCan(String(c.staff.role), c.staff.permissions, need)) {
+      return NextResponse.json({ message: "Apnar role-e ei kaj-er permission nai" }, { status: 403 });
+    }
+  }
+  if (d.action === "verify" && !isOwner && !c.staff) {
     return NextResponse.json({ message: "Shudhu owner/pathologist verify korte parbe" }, { status: 403 });
   }
 

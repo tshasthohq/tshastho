@@ -14,6 +14,13 @@ export default function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [show, setShow] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  // page dekhar age banner jate screen na dheke
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const id = setTimeout(() => setReady(true), 30000);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     // Already dismissed হলে দেখাব না
@@ -56,22 +63,22 @@ export default function PWAInstallPrompt() {
     localStorage.setItem("pwa_dismissed", "1");
   };
 
-  if (!show) return null;
+  if (!show || !ready) return null;
 
   return (
     <div className="fixed bottom-20 md:bottom-4 left-4 right-4 z-[100] md:max-w-md md:left-auto md:right-4">
-      <div className="bg-gradient-to-br from-purple-600 to-indigo-700 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-3 animate-in slide-in-from-bottom duration-300">
+      <div className="bg-gradient-to-br from-blue-600 to-emerald-600 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-3 animate-in slide-in-from-bottom duration-300">
         <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
           <Download size={22} />
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-bold text-sm">{tr("pwa.title", "Install Tshastho App")}</p>
           {isIOS ? (
-            <p className="text-xs text-purple-100 leading-snug">
+            <p className="text-xs text-blue-50 leading-snug">
               {tr("pwa.tap", "Tap")} <span className="font-bold">{tr("pwa.share", "Share")}</span> → <span className="font-bold">{tr("pwa.add", "Add to Home Screen")}</span>
             </p>
           ) : (
-            <p className="text-xs text-purple-100 leading-snug">
+            <p className="text-xs text-blue-50 leading-snug">
               {tr("pwa.fast", "Fast access from home screen")}
             </p>
           )}
@@ -79,7 +86,7 @@ export default function PWAInstallPrompt() {
         {!isIOS && deferredPrompt && (
           <button
             onClick={handleInstall}
-            className="bg-white text-purple-700 font-bold text-xs px-3 py-2 rounded-lg flex-shrink-0"
+            className="bg-white text-blue-700 font-bold text-xs px-3 py-2 rounded-lg flex-shrink-0"
           >
             {tr("pwa.install", "Install")}
           </button>

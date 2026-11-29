@@ -1,3 +1,4 @@
+import { zonedToUtc } from '@/lib/doctor/tz';
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
 
     // 2. Check slot availability
     const sched = data.scheduleId ? await prisma.doctorSchedule.findUnique({ where: { id: data.scheduleId } }) : null;
+    const clinicTz = (sched?.chamberId ? (await prisma.doctorChamber.findUnique({ where: { id: sched.chamberId }, select: { timezone: true } }))?.timezone : null) || 'Asia/Dhaka';
     const isSerial = !!sched && sched.doctorId === data.doctorId && sched.bookingMode === 'SERIAL';
     const available = await isSlotAvailable(data.doctorId, data.date, data.time, data.scheduleId);
     if (!available) return errorResponse(ErrorCodes.CONFLICT, 'This slot is no longer available', 409);
@@ -52,11 +54,23 @@ export async function POST(req: Request) {
     });
     if (existing) return errorResponse(ErrorCodes.CONFLICT, 'You already booked this slot', 409);
 
-    const fee = Number(data.fee) || Number(doctor.consultationFee) || 0;
+    const isOnline = data.slotType === 'ONLINE';
+    const chamberFee = sched?.chamberId
+      ? Number((await prisma.doctorChamber.findUnique({ where: { id: sched.chamberId }, select: { defaultFee: true } }))?.defaultFee) || 0
+      : 0;
+    const fee = isOnline
+      ? (Number(doctor.onlineFee) || Number(doctor.consultationFee) || 0)
+      : (Number(sched?.consultationFee) || chamberFee || Number(doctor.offlineFee) || Number(doctor.consultationFee) || 0);
     let paymentStatus = 'UNPAID';
 
     // 4. Create Appointment & handle Payment in a Transaction
     const result = await prisma.$transaction(async (tx) => {
+      // serialize concurrent bookings for the same doctor + date
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.doctorId + '|' + data.date}))`;
+      if (!isSerial) {
+        const stillFree = await isSlotAvailable(data.doctorId, data.date, data.time, data.scheduleId);
+        if (!stillFree) throw new Error('SLOT_TAKEN');
+      }
       // Handle Wallet Payment
       if (data.paymentMethod === 'WALLET' || data.slotType === 'ONLINE') {
         const wallet = await tx.walletAccount.findUnique({ where: { userId: user.id } });
@@ -65,14 +79,16 @@ export async function POST(req: Request) {
         }
 
         // Deduct wallet
-        await tx.walletAccount.update({
-          where: { id: wallet.id },
+        const debit = await tx.walletAccount.updateMany({
+          where: { id: wallet.id, balance: { gte: fee } },
           data: {
             balance: { decrement: fee },
             availableBalance: { decrement: fee },
             totalSpent: { increment: fee },
           },
         });
+
+        if (debit.count === 0) throw new Error('Insufficient wallet balance. Please top up or choose Cash.');
 
         // Create Wallet Transaction
         await tx.walletTransaction.create({
@@ -98,6 +114,7 @@ export async function POST(req: Request) {
           _max: { serialNo: true },
         });
         const serialNo = (agg._max.serialNo || 0) + 1;
+        if (sched.maxSerials && serialNo > sched.maxSerials) throw new Error('SERIALS_FULL');
         const sm = sched.startTime.split(':').map(Number);
         const dur = Number(sched.slotDuration) || 10;
         const mins = sm[0] * 60 + sm[1] + (serialNo - 1) * dur;
@@ -130,7 +147,7 @@ export async function POST(req: Request) {
             roomId: 'tsh-' + crypto.randomBytes(8).toString('hex'),
             type: 'VIDEO',
             status: 'SCHEDULED',
-            scheduledAt: new Date(`${data.date}T${serialInfo ? serialInfo.time : data.time}:00+06:00`),
+            scheduledAt: zonedToUtc(data.date, serialInfo ? serialInfo.time : data.time, clinicTz),
           }
         });
       }
@@ -160,7 +177,7 @@ export async function POST(req: Request) {
       });
 
       return appointment;
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     // APPT_BOOK_PUSH: transaction commit hobar por doctor-ke push
     try {
@@ -177,6 +194,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, appointment: result }, { status: 201 });
 
   } catch (error: any) {
+    if (error?.message === 'SLOT_TAKEN') {
+      return errorResponse(ErrorCodes.CONFLICT, 'This slot was just booked. Please choose another.', 409);
+    }
+    if (error?.message === 'SERIALS_FULL') {
+      return errorResponse(ErrorCodes.CONFLICT, 'All serials for this day are booked.', 409);
+    }
     if (error?.code === 'P2002') {
       return errorResponse(ErrorCodes.CONFLICT, 'Someone just took that serial. Please try again.', 409);
     }

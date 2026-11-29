@@ -6,11 +6,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, Printer, CheckCircle, Calendar, MapPin, Phone, X, Activity } from "lucide-react";
 import Image from "next/image";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function PatientPrescriptionViewPage() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
+  const { t: tr } = useLanguage();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -53,18 +55,18 @@ export default function PatientPrescriptionViewPage() {
     const d = await res.json();
     setSending(false);
     if (res.ok) {
-      setSendMessage("✅ Sent to pharmacy successfully!");
+      setSendMessage("✅ " + tr("rv.sent", "Sent to pharmacy successfully!"));
       setTimeout(() => {
         setShowPharmacyPicker(false);
         setSendMessage("");
       }, 2000);
     } else {
-      setSendMessage(d.message || "Failed to send.");
+      setSendMessage(d.message || tr("rv.sendFail", "Failed to send."));
     }
   };
 
-  if (loading) return <div className="p-6 text-center text-slate-500 font-medium">Loading Prescription...</div>;
-  if (!data?.prescription) return <div className="p-6 text-center text-slate-500 font-medium">Prescription not found.</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500 font-medium">{tr("rv.loading", "Loading Prescription...")}</div>;
+  if (!data?.prescription) return <div className="p-6 text-center text-slate-500 font-medium">{tr("rv.notFound", "Prescription not found.")}</div>;
 
   const p = data.prescription;
   const doc = p.doctor;
@@ -72,13 +74,13 @@ export default function PatientPrescriptionViewPage() {
   let ageDisplay = "";
   if (p.patient?.patientProfile?.dateOfBirth) {
     const age = Math.floor((new Date().getTime() - new Date(p.patient.patientProfile.dateOfBirth).getTime()) / 31536000000);
-    ageDisplay = `${age} yrs`;
+    ageDisplay = `${age} ${tr("rv.yrs", "yrs")}`;
   }
   const genderDisplay = p.patient?.patientProfile?.gender || "N/A";
   const finalAgeGender = ageDisplay ? `${ageDisplay} / ${genderDisplay}` : genderDisplay;
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-24 print:bg-white print:pb-0">
+    <div className="min-h-screen bg-gradient-to-b from-[#eaf3ff] via-[#f6f9ff] to-white pb-28 print:bg-none print:bg-white print:pb-0">
       
       <style jsx global>{`
         @media print {
@@ -95,16 +97,14 @@ export default function PatientPrescriptionViewPage() {
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
-              <ArrowLeft size={20} className="text-slate-700" />
+              <ArrowLeft size={20} className="text-slate-700 rtl:rotate-180" />
             </button>
-            <h1 className="font-bold text-slate-800 text-lg">My Prescription</h1>
+            <h1 className="font-bold text-slate-800 text-lg">{tr("rv.my", "My Prescription")}</h1>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={openPharmacyPicker} className="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-4 py-2 rounded-xl text-sm font-bold hover:bg-emerald-100 transition">
-              Send to Pharmacy
-            </button>
+            <button onClick={openPharmacyPicker} className="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-4 py-2 rounded-xl text-sm font-bold hover:bg-emerald-100 transition">{tr("rv.sendPh", "Send to Pharmacy")}</button>
             <button onClick={() => window.print()} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-700 transition shadow-md shadow-blue-600/20">
-              <Printer size={16} /> Print
+              <Printer size={16} /> {tr("rv.print", "Print")}
             </button>
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function PatientPrescriptionViewPage() {
                     <Image src="/logo.png" alt="Logo" width={140} height={40} className="mb-1 object-contain" />
                     <div className="text-[10px] text-slate-500">Connected Healthcare. Trusted Care.</div>
                   </div>
-                  <div className="text-right w-1/2">
+                  <div className="text-end w-1/2">
                     <div className="font-bold text-slate-800 text-lg">{doc?.name || "Doctor"}</div>
                     {doc?.qualifications && (
                       <div className="text-[11px] text-slate-500 mt-0.5">
@@ -158,7 +158,7 @@ export default function PatientPrescriptionViewPage() {
                         <Image src="/logo.png" alt="Logo" width={180} height={50} className="mb-2 object-contain" priority />
                         <div className="text-xs text-slate-500 font-medium">Connected Healthcare. Trusted Care.</div>
                       </div>
-                      <div className="text-right w-1/2">
+                      <div className="text-end w-1/2">
                         <div className="font-bold text-slate-800 text-xl">{doc?.name || "Doctor"}</div>
                         {doc?.qualifications && (
                           <div className="text-xs text-slate-500 mt-0.5">
@@ -175,8 +175,8 @@ export default function PatientPrescriptionViewPage() {
                       <div className="print:hidden mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
                         <CheckCircle size={20} className="text-emerald-600" />
                         <div>
-                          <div className="text-sm font-bold text-emerald-800">Verified Prescription</div>
-                          <div className="text-xs text-emerald-700">This prescription has been verified and is valid for purchase.</div>
+                          <div className="text-sm font-bold text-emerald-800">{tr("rv.verified", "Verified Prescription")}</div>
+                          <div className="text-xs text-emerald-700">{tr("rv.verifiedSub", "This prescription has been verified and is valid for purchase.")}</div>
                         </div>
                       </div>
                     )}
@@ -184,21 +184,21 @@ export default function PatientPrescriptionViewPage() {
                     {/* Patient Info Bar */}
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-8 flex flex-wrap gap-x-10 gap-y-4 items-center avoid-break">
                       <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Patient Name</div>
+                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("rv.pname", "Patient Name")}</div>
                         <div className="font-bold text-slate-800">{p.patient?.name || "N/A"}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Age / Gender</div>
+                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("rv.agegender", "Age / Gender")}</div>
                         <div className="font-medium text-slate-700 uppercase">{finalAgeGender}</div>
                       </div>
                       {p.patient?.patientProfile?.bloodGroup && (
                         <div>
-                          <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Blood Group</div>
+                          <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("rv.blood", "Blood Group")}</div>
                           <div className="font-medium text-red-600">{p.patient.patientProfile.bloodGroup}</div>
                         </div>
                       )}
-                      <div className="ml-auto text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Date</div>
+                      <div className="ms-auto text-end">
+                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{tr("rv.date", "Date")}</div>
                         <div className="font-medium text-slate-700">{new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
                       </div>
                     </div>
@@ -208,13 +208,13 @@ export default function PatientPrescriptionViewPage() {
                       <div className="space-y-4">
                         {p.chiefComplaint && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Chief Complaint</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("rv.cc", "Chief Complaint")}</div>
                             <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.chiefComplaint}</p>
                           </div>
                         )}
                         {p.examination && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Examination</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("rv.exam", "Examination")}</div>
                             <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.examination}</p>
                           </div>
                         )}
@@ -222,13 +222,13 @@ export default function PatientPrescriptionViewPage() {
                       <div className="space-y-4">
                         {p.diagnosis && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Diagnosis</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("rv.dx", "Diagnosis")}</div>
                             <p className="text-sm font-semibold text-slate-800 whitespace-pre-wrap">{p.diagnosis}</p>
                           </div>
                         )}
                         {p.investigations && (
                           <div>
-                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Investigations</div>
+                            <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("rv.inv", "Investigations")}</div>
                             <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.investigations}</p>
                           </div>
                         )}
@@ -244,10 +244,10 @@ export default function PatientPrescriptionViewPage() {
                         <thead className="bg-slate-100 text-slate-600 text-xs uppercase font-bold border-b border-slate-200">
                           <tr>
                             <th className="px-4 py-3 w-10 text-center">#</th>
-                            <th className="px-4 py-3">Medicine & Strength</th>
-                            <th className="px-4 py-3">Dosage</th>
-                            <th className="px-4 py-3">Frequency</th>
-                            <th className="px-4 py-3">Duration / Qty</th>
+                            <th className="px-4 py-3">{tr("rv.th.med", "Medicine & Strength")}</th>
+                            <th className="px-4 py-3">{tr("rv.th.dose", "Dosage")}</th>
+                            <th className="px-4 py-3">{tr("rv.th.freq", "Frequency")}</th>
+                            <th className="px-4 py-3">{tr("rv.th.dur", "Duration / Qty")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -266,7 +266,7 @@ export default function PatientPrescriptionViewPage() {
                               <td className="px-4 py-3 text-slate-700">{item.frequency || "-"}</td>
                               <td className="px-4 py-3 text-slate-700">
                                 <div>{item.duration || "-"}</div>
-                                {item.quantity && <div className="text-xs text-slate-500 font-medium">Qty: {item.quantity}</div>}
+                                {item.quantity && <div className="text-xs text-slate-500 font-medium">{tr("rv.qty", "Qty:")} {item.quantity}</div>}
                               </td>
                             </tr>
                           ))}
@@ -278,14 +278,14 @@ export default function PatientPrescriptionViewPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12 avoid-break">
                       {p.advice && (
                         <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-4">
-                          <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Advice</div>
+                          <div className="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">{tr("rv.advice", "Advice")}</div>
                           <p className="text-sm text-slate-700 whitespace-pre-wrap">{p.advice}</p>
                         </div>
                       )}
                       {p.followUpDate && (
                         <div className="bg-amber-50/50 border border-amber-100 rounded-lg p-4">
                           <div className="text-xs font-bold text-amber-800 uppercase tracking-widest mb-1 flex items-center gap-1">
-                            <Calendar size={12} /> Follow-up Date
+                            <Calendar size={12} /> {tr("rv.fu", "Follow-up Date")}
                           </div>
                           <p className="text-sm font-semibold text-slate-800">{new Date(p.followUpDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
                           {p.followUpNotes && <p className="text-xs text-slate-600 mt-1 whitespace-pre-wrap">{p.followUpNotes}</p>}
@@ -298,12 +298,12 @@ export default function PatientPrescriptionViewPage() {
                       <div className="flex items-end gap-6">
                         <div className="text-center">
                           <QRCodeSVG value={`https://tshastho.com/verify/rx/${p.prescriptionNo}`} size={80} level="M" className="opacity-80" />
-                          <div className="text-[9px] text-slate-400 mt-1 uppercase tracking-wider">Scan to Verify</div>
+                          <div className="text-[9px] text-slate-400 mt-1 uppercase tracking-wider">{tr("rv.scan", "Scan to Verify")}</div>
                         </div>
                         <div className="text-xs text-slate-400 space-y-1 mb-2">
-                          <p>Prescription No: <span className="font-mono text-slate-600 font-semibold">{p.prescriptionNo}</span></p>
-                          <p>Generated on: {new Date(p.createdAt).toLocaleString('en-GB')}</p>
-                          <p className="text-[10px] mt-2 text-slate-400">This is a digitally generated prescription.</p>
+                          <p>{tr("rv.no", "Prescription No:")} <span className="font-mono text-slate-600 font-semibold">{p.prescriptionNo}</span></p>
+                          <p>{tr("rv.gen", "Generated on:")} {new Date(p.createdAt).toLocaleString('en-GB')}</p>
+                          <p className="text-[10px] mt-2 text-slate-400">{tr("rv.digital", "This is a digitally generated prescription.")}</p>
                         </div>
                       </div>
                       <div className="text-center w-48">
@@ -316,7 +316,7 @@ export default function PatientPrescriptionViewPage() {
                         )}
                         <div className="border-t border-slate-400 w-full mb-1"></div>
                         <div className="text-xs font-bold text-slate-800 tracking-wider">{doc?.name || "Doctor"}</div>
-                        <div className="text-[10px] text-slate-500">Doctor's Signature</div>
+                        <div className="text-[10px] text-slate-500">{tr("rv.sig", "Doctor's Signature")}</div>
                       </div>
                     </div>
 
@@ -330,12 +330,12 @@ export default function PatientPrescriptionViewPage() {
 
       {/* Pharmacy Picker Modal (Hidden on Print) */}
       {showPharmacyPicker && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4 print:hidden">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-4 print:hidden">
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[80vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-300">
             <div className="flex justify-between items-center p-5 border-b border-slate-100">
               <div>
-                <h2 className="font-bold text-lg text-slate-800">Select Pharmacy</h2>
-                <p className="text-xs text-slate-500 mt-1">Send this prescription directly to a pharmacy.</p>
+                <h2 className="font-bold text-lg text-slate-800">{tr("rv.selPh", "Select Pharmacy")}</h2>
+                <p className="text-xs text-slate-500 mt-1">{tr("rv.selPhSub", "Send this prescription directly to a pharmacy.")}</p>
               </div>
               <button onClick={() => setShowPharmacyPicker(false)} className="p-2 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200 transition-colors">
                 <X size={18} />
@@ -347,7 +347,7 @@ export default function PatientPrescriptionViewPage() {
               {pharmacies.length === 0 ? (
                 <div className="text-center py-8">
                   <Activity size={32} className="mx-auto text-slate-300 mb-2" />
-                  <p className="text-sm text-slate-500">No pharmacies available right now.</p>
+                  <p className="text-sm text-slate-500">{tr("rv.noPh", "No pharmacies available right now.")}</p>
                 </div>
               ) : (
                 pharmacies.map((ph: any) => (

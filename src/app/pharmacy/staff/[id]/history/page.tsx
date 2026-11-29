@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Printer, Calendar, Wallet, TrendingUp, CheckCircle, Clock, FileText, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface Payment {
   id: string;
@@ -37,6 +38,7 @@ interface StaffInfo {
 }
 
 export default function SalaryHistoryPage() {
+  const { t: tr } = useLanguage();
   const { user, loading: authLoading } = useAuth();
 
   const router = useRouter();
@@ -46,6 +48,7 @@ export default function SalaryHistoryPage() {
   const [staff, setStaff] = useState<StaffInfo | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shop, setShop] = useState<any>(null);
   const [selected, setSelected] = useState<Payment | null>(null);
 
   const loadHistory = async () => {
@@ -69,6 +72,10 @@ export default function SalaryHistoryPage() {
   };
 
   useEffect(() => { loadHistory(); }, [staffId]);
+  useEffect(() => {
+    fetch("/api/pharmacy/profile", { credentials: "include", cache: "no-store" })
+      .then(r => r.json()).then(d => { if (d.pharmacy) setShop(d.pharmacy); }).catch(() => {});
+  }, []);
 
   const monthName = (m: string) => {
     const [y, mm] = m.split("-");
@@ -93,9 +100,9 @@ export default function SalaryHistoryPage() {
       <div className="min-h-screen bg-slate-50 pb-10 print:hidden">
         <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-50">
           <button onClick={() => router.back()} className="flex items-center gap-2 text-slate-600">
-            <ArrowLeft size={20} /> Back
+            <ArrowLeft size={20} />{" "}{tr("px.b52b36b7", "Back")}
           </button>
-          <h1 className="font-bold text-slate-800">Salary History</h1>
+          <h1 className="font-bold text-slate-800">{tr("px.f6ce559d", "Salary History")}</h1>
           <div className="w-6"></div>
         </header>
 
@@ -114,15 +121,15 @@ export default function SalaryHistoryPage() {
               </div>
               <div className="grid grid-cols-3 gap-2 mt-3">
                 <div className="bg-white/10 rounded-xl p-2 text-center">
-                  <p className="text-[10px] text-purple-100">Basic</p>
+                  <p className="text-[10px] text-purple-100">{tr("px.aa2c96da", "Basic")}</p>
                   <p className="font-bold">৳{staff.basicSalary.toFixed(0)}</p>
                 </div>
                 <div className="bg-white/10 rounded-xl p-2 text-center">
-                  <p className="text-[10px] text-purple-100">Records</p>
+                  <p className="text-[10px] text-purple-100">{tr("px.e51c5525", "Records")}</p>
                   <p className="font-bold">{payments.length}</p>
                 </div>
                 <div className="bg-white/10 rounded-xl p-2 text-center">
-                  <p className="text-[10px] text-purple-100">Paid</p>
+                  <p className="text-[10px] text-purple-100">{tr("px.dc9d4584", "Paid")}</p>
                   <p className="font-bold">৳{payments.filter(p => p.status === "PAID").reduce((s, p) => s + Number(p.paidAmount), 0).toFixed(0)}</p>
                 </div>
               </div>
@@ -133,7 +140,7 @@ export default function SalaryHistoryPage() {
           {payments.length === 0 ? (
             <div className="bg-white rounded-2xl p-10 text-center border border-slate-100">
               <FileText size={40} className="mx-auto text-slate-300 mb-3" />
-              <p className="text-slate-500">No salary records yet</p>
+              <p className="text-slate-500">{tr("px.df612b9f", "No salary records yet")}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -146,7 +153,7 @@ export default function SalaryHistoryPage() {
                       </div>
                       <div>
                         <p className="font-bold text-slate-800">{monthName(p.month)}</p>
-                        <p className="text-xs text-slate-500">{p.presentDays}/{p.totalDays} days present</p>
+                        <p className="text-xs text-slate-500">{p.presentDays}/{p.totalDays}{" "}{tr("px.68685b30", "days present")}</p>
                       </div>
                     </div>
                     <div className="text-right">
@@ -157,19 +164,19 @@ export default function SalaryHistoryPage() {
 
                   <div className="grid grid-cols-4 gap-2 text-xs mb-3">
                     <div className="bg-slate-50 rounded-lg p-2 text-center">
-                      <p className="text-slate-500 text-[10px]">Attendance</p>
+                      <p className="text-slate-500 text-[10px]">{tr("px.b689313f", "Attendance")}</p>
                       <p className="font-bold">৳{Number(p.attendanceAmount).toFixed(0)}</p>
                     </div>
                     <div className="bg-slate-50 rounded-lg p-2 text-center">
-                      <p className="text-slate-500 text-[10px]">Commission</p>
+                      <p className="text-slate-500 text-[10px]">{tr("px.4bfc46bc", "Commission")}</p>
                       <p className="font-bold">৳{Number(p.commissionAmount).toFixed(0)}</p>
                     </div>
                     <div className="bg-slate-50 rounded-lg p-2 text-center">
-                      <p className="text-slate-500 text-[10px]">Deduction</p>
+                      <p className="text-slate-500 text-[10px]">{tr("px.b5b89eff", "Deduction")}</p>
                       <p className="font-bold text-red-600">৳{Number(p.deduction).toFixed(0)}</p>
                     </div>
                     <div className="bg-slate-50 rounded-lg p-2 text-center">
-                      <p className="text-slate-500 text-[10px]">Paid</p>
+                      <p className="text-slate-500 text-[10px]">{tr("px.dc9d4584", "Paid")}</p>
                       <p className="font-bold text-green-700">৳{Number(p.paidAmount).toFixed(0)}</p>
                     </div>
                   </div>
@@ -180,7 +187,7 @@ export default function SalaryHistoryPage() {
                       className="flex-1 text-xs h-9"
                       onClick={() => handlePrint(p)}
                     >
-                      <Printer size={14} className="mr-1" /> Payslip
+                      <Printer size={14} className="mr-1" />{" "}{tr("px.34465c52", "Payslip")}
                     </Button>
                     {p.note && (
                       <div className="flex-1 text-[10px] text-slate-500 flex items-center justify-end">
@@ -199,54 +206,55 @@ export default function SalaryHistoryPage() {
       {selected && (
         <div className="hidden print:block p-8" id="payslip">
           <div className="text-center border-b-2 border-slate-800 pb-4 mb-6">
-            <h1 className="text-3xl font-bold">TSHASTHO PHARMACY</h1>
-            <p className="text-sm text-slate-600 mt-1">Salary Payslip</p>
+            <h1 className="text-3xl font-bold uppercase">{shop?.shopName || ""}</h1>
+            {shop?.address && <p className="text-xs text-slate-600 mt-1">{shop.address}{shop.city ? ", " + shop.city : ""}</p>}
+            <p className="text-sm text-slate-600 mt-1">{tr("px.8db4b4a0", "Salary Payslip")}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4 mb-6 text-sm">
             <div>
-              <p><span className="font-bold">Employee:</span> {staff?.name}</p>
-              <p><span className="font-bold">Role:</span> {staff?.staffRole}</p>
+              <p><span className="font-bold">{tr("px.6d33b568", "Employee:")}</span> {staff?.name}</p>
+              <p><span className="font-bold">{tr("px.61e4c27b", "Role:")}</span> {staff?.staffRole}</p>
             </div>
             <div className="text-right">
-              <p><span className="font-bold">Month:</span> {monthName(selected.month)}</p>
-              <p><span className="font-bold">Status:</span> {selected.status}</p>
+              <p><span className="font-bold">{tr("px.bb80ceda", "Month:")}</span> {monthName(selected.month)}</p>
+              <p><span className="font-bold">{tr("px.11dc9e19", "Status:")}</span> {selected.status}</p>
             </div>
           </div>
 
           <table className="w-full border-collapse border border-slate-300 mb-6 text-sm">
             <tbody>
-              <tr><td className="border border-slate-300 p-2">Basic Salary</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.basicSalary).toFixed(2)}</td></tr>
-              <tr><td className="border border-slate-300 p-2">Present Days</td><td className="border border-slate-300 p-2 text-right">{selected.presentDays} / {selected.totalDays}</td></tr>
-              <tr><td className="border border-slate-300 p-2">Attendance Amount</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.attendanceAmount).toFixed(2)}</td></tr>
-              <tr><td className="border border-slate-300 p-2">Commission</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.commissionAmount).toFixed(2)}</td></tr>
-              <tr><td className="border border-slate-300 p-2">Bonus</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.bonus).toFixed(2)}</td></tr>
-              <tr><td className="border border-slate-300 p-2">Deduction</td><td className="border border-slate-300 p-2 text-right text-red-600">- ৳{Number(selected.deduction).toFixed(2)}</td></tr>
-              <tr><td className="border border-slate-300 p-2">Advance Deducted</td><td className="border border-slate-300 p-2 text-right text-red-600">- ৳{Number(selected.advanceDeducted).toFixed(2)}</td></tr>
-              <tr className="bg-slate-100 font-bold"><td className="border border-slate-300 p-2">NET PAYABLE</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.netPayable).toFixed(2)}</td></tr>
-              <tr className="bg-green-50 font-bold"><td className="border border-slate-300 p-2">PAID AMOUNT</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.paidAmount).toFixed(2)}</td></tr>
-              <tr><td className="border border-slate-300 p-2">Payment Method</td><td className="border border-slate-300 p-2 text-right">{selected.paymentMethod}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.d5980929", "Basic Salary")}</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.basicSalary).toFixed(2)}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.c4551e54", "Present Days")}</td><td className="border border-slate-300 p-2 text-right">{selected.presentDays} / {selected.totalDays}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.2b2092a0", "Attendance Amount")}</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.attendanceAmount).toFixed(2)}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.4bfc46bc", "Commission")}</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.commissionAmount).toFixed(2)}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.4d963cfa", "Bonus")}</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.bonus).toFixed(2)}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.b5b89eff", "Deduction")}</td><td className="border border-slate-300 p-2 text-right text-red-600">- ৳{Number(selected.deduction).toFixed(2)}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.f9d4487f", "Advance Deducted")}</td><td className="border border-slate-300 p-2 text-right text-red-600">- ৳{Number(selected.advanceDeducted).toFixed(2)}</td></tr>
+              <tr className="bg-slate-100 font-bold"><td className="border border-slate-300 p-2">{tr("px.e987b4ee", "NET PAYABLE")}</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.netPayable).toFixed(2)}</td></tr>
+              <tr className="bg-green-50 font-bold"><td className="border border-slate-300 p-2">{tr("px.94f5e9a5", "PAID AMOUNT")}</td><td className="border border-slate-300 p-2 text-right">৳{Number(selected.paidAmount).toFixed(2)}</td></tr>
+              <tr><td className="border border-slate-300 p-2">{tr("px.f383f6a2", "Payment Method")}</td><td className="border border-slate-300 p-2 text-right">{selected.paymentMethod}</td></tr>
               {selected.paidAt && (
-                <tr><td className="border border-slate-300 p-2">Paid On</td><td className="border border-slate-300 p-2 text-right">{new Date(selected.paidAt).toLocaleDateString()}</td></tr>
+                <tr><td className="border border-slate-300 p-2">{tr("px.af8312ba", "Paid On")}</td><td className="border border-slate-300 p-2 text-right">{new Date(selected.paidAt).toLocaleDateString()}</td></tr>
               )}
             </tbody>
           </table>
 
           {selected.note && (
-            <p className="text-sm mb-6"><span className="font-bold">Note:</span> {selected.note}</p>
+            <p className="text-sm mb-6"><span className="font-bold">{tr("px.83423c19", "Note:")}</span> {selected.note}</p>
           )}
 
           <div className="grid grid-cols-2 gap-12 mt-16 text-center text-sm">
             <div>
-              <div className="border-t border-slate-800 pt-2">Employee Signature</div>
+              <div className="border-t border-slate-800 pt-2">{tr("px.685a2e81", "Employee Signature")}</div>
             </div>
             <div>
-              <div className="border-t border-slate-800 pt-2">Authorized Signature</div>
+              <div className="border-t border-slate-800 pt-2">{tr("px.76604be3", "Authorized Signature")}</div>
             </div>
           </div>
 
           <p className="text-center text-xs text-slate-500 mt-10">
-            Generated by Tshastho · {new Date().toLocaleString()}
+            {tr("px.713535e5", "Generated by Tshastho ·")}{" "}{new Date().toLocaleString()}
           </p>
         </div>
       )}

@@ -28,11 +28,43 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const accepted = await prisma.bloodRequestResponse.findMany({ where: { requestId: id, status: "ACCEPTED" }, select: { donorId: true } });
       await prisma.$transaction([
         prisma.bloodRequest.update({ where: { id }, data: { status } }),
-        prisma.bloodRequestResponse.updateMany({ where: { requestId: id, status: "ACCEPTED" }, data: { status: "DONATED" } }),
-        prisma.bloodDonor.updateMany({ where: { id: { in: accepted.map((r) => r.donorId) } }, data: { lastDonationDate: new Date(), totalDonations: { increment: 1 } } }),
       ]);
+      try {
+        const donors = await prisma.bloodDonor.findMany({
+          where: { id: { in: accepted.map((r) => r.donorId) } },
+          select: { userId: true },
+        });
+        if (donors.length) {
+          await prisma.notification.createMany({
+            data: donors.map((d) => ({
+              userId: d.userId,
+              title: "Blood request fulfilled",
+              message: "The request you accepted has been fulfilled. If you donated, tap 'I donated today' on your blood profile to record it.",
+              type: "info",
+              category: "BLOOD_ALERT",
+              link: "/blood-bank/me",
+            })),
+          });
+        }
+      } catch (e) {
+        console.error("[BLOOD_FULFILL_NOTIFY]", e);
+      }
+
     } else {
       await prisma.bloodRequest.update({ where: { id }, data: { status } });
+    }
+
+    if (status === "CANCELLED" && user.role === "SUPER_ADMIN" && request.requesterId !== user.id) {
+      await prisma.notification.create({
+        data: {
+          userId: request.requesterId,
+          title: "Blood request cancelled",
+          message: "Your blood request was cancelled by our team because it did not meet our guidelines. Please contact support if you think this is a mistake.",
+          type: "alert",
+          category: "BLOOD_ALERT",
+          link: "/blood-bank/me",
+        },
+      });
     }
 
     return NextResponse.json({ success: true, status });

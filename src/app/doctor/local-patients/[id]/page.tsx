@@ -5,8 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
 import { ArrowLeft, User, Phone, MapPin, Droplet, Calendar, FileText, Plus, Eye, Edit, Shield } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function PatientDetailPage() {
+  const { t: tr } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
@@ -26,8 +28,8 @@ export default function PatientDetailPage() {
     }).finally(() => setLoading(false));
   }, [user, params.id]);
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
-  if (!patient) return <div className="p-6 text-center text-slate-500">Patient not found</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
+  if (!patient) return <div className="p-6 text-center text-slate-500">{tr("px.b58405bc", "Patient not found")}</div>;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
@@ -36,7 +38,7 @@ export default function PatientDetailPage() {
           <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-lg">
             <ArrowLeft size={20} />
           </button>
-          <h1 className="font-bold text-slate-800">Patient Profile</h1>
+          <h1 className="font-bold text-slate-800">{tr("px.7ebacae4", "Patient Profile")}</h1>
         </div>
       </div>
 
@@ -50,7 +52,7 @@ export default function PatientDetailPage() {
             <div className="flex-1">
               <h2 className="text-lg font-bold text-slate-800">{patient.name}</h2>
               <div className="flex flex-wrap gap-3 mt-1 text-xs text-slate-500">
-                {patient.age && <span>{patient.age} years</span>}
+                {patient.age && <span>{patient.age}{" "}{tr("px.e21ee77d", "years")}</span>}
                 {patient.gender && <span>{patient.gender}</span>}
                 {patient.bloodGroup && (
                   <span className="flex items-center gap-1">
@@ -75,56 +77,56 @@ export default function PatientDetailPage() {
             )}
             {patient.notes && (
               <div className="bg-amber-50 text-amber-800 p-2 rounded-lg text-xs">
-                <span className="font-medium">Notes:</span> {patient.notes}
+                <span className="font-medium">{tr("px.9c3befe7", "Notes:")}</span> {patient.notes}
               </div>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 mt-4">
             <div className="bg-slate-50 p-3 rounded-xl">
-              <div className="text-[10px] text-slate-500">Total Visits</div>
+              <div className="text-[10px] text-slate-500">{tr("px.bdfaca1c", "Total Visits")}</div>
               <div className="text-lg font-bold text-slate-800">{patient.totalVisits || 0}</div>
             </div>
             <div className="bg-slate-50 p-3 rounded-xl">
-              <div className="text-[10px] text-slate-500">Last Visit</div>
+              <div className="text-[10px] text-slate-500">{tr("px.25229e81", "Last Visit")}</div>
               <div className="text-sm font-bold text-slate-800">
                 {patient.lastVisitDate ? new Date(patient.lastVisitDate).toLocaleDateString() : "—"}
               </div>
             </div>
           </div>
         </div>
-// PART2
+{tr("px.3ae073f5", "// PART2")}
 
         {/* Actions */}
         <div className="grid grid-cols-2 gap-3">
           <Link href={`/doctor/local-rx/new?patientId=${patient.id}`}
             className="bg-blue-600 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2">
-            <Plus size={16} /> New Prescription
+            <Plus size={16} />{" "}{tr("px.b882dad9", "New Prescription")}
           </Link>
           <Link href="/doctor/walk-in-earnings"
             className="bg-slate-100 text-slate-700 py-3 rounded-xl font-medium flex items-center justify-center gap-2">
-            <FileText size={16} /> Add Earning
+            <FileText size={16} />{" "}{tr("px.b676ca4e", "Add Earning")}
           </Link>
           <Link href={`/doctor/patients/${patient.id}`}
             className="bg-purple-50 text-purple-600 py-3 rounded-xl font-medium flex items-center justify-center gap-2">
-            <Shield size={16} /> Medical History
+            <Shield size={16} />{" "}{tr("px.49eae6ae", "Medical History")}
           </Link>
         </div>
 
         {/* Prescription History */}
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-slate-800">Prescription History</h3>
-            <span className="text-xs text-slate-500">{prescriptions.length} total</span>
+            <h3 className="font-bold text-slate-800">{tr("px.fdbf464b", "Prescription History")}</h3>
+            <span className="text-xs text-slate-500">{prescriptions.length}{" "}{tr("px.5a537e20", "total")}</span>
           </div>
 
           {prescriptions.length === 0 ? (
             <div className="text-center py-6">
               <FileText className="mx-auto text-slate-300 mb-2" size={32} />
-              <p className="text-slate-500 text-sm">No prescriptions yet</p>
+              <p className="text-slate-500 text-sm">{tr("px.e6872232", "No prescriptions yet")}</p>
               <Link href={`/doctor/local-rx/new?patientId=${patient.id}`}
                 className="inline-flex items-center gap-1 text-sm text-blue-600 font-medium mt-2">
-                <Plus size={14} /> Create first prescription
+                <Plus size={14} />{" "}{tr("px.de545b3f", "Create first prescription")}
               </Link>
             </div>
           ) : (
@@ -138,7 +140,7 @@ export default function PatientDetailPage() {
                   </div>
                   {rx.diagnosis && (
                     <div className="text-sm text-slate-700 truncate">
-                      <span className="text-slate-500">Dx:</span> {rx.diagnosis}
+                      <span className="text-slate-500">{tr("px.a0a8a7d9", "Dx:")}</span> {rx.diagnosis}
                     </div>
                   )}
                   <div className="flex items-center justify-between mt-2">

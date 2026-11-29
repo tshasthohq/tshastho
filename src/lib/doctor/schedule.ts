@@ -34,10 +34,9 @@ export type SlotInfo = {
 };
 
 export async function getAvailableSlots(doctorId: string, dateStr: string): Promise<SlotInfo[]> {
-  const date = new Date(dateStr);
-  date.setHours(0, 0, 0, 0);
+  const date = new Date(dateStr.slice(0, 10) + 'T00:00:00.000Z');
   const nextDay = new Date(date);
-  nextDay.setDate(nextDay.getDate() + 1);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
 
   const leave = await prisma.doctorLeave.findFirst({
     where: {
@@ -65,7 +64,7 @@ export async function getAvailableSlots(doctorId: string, dateStr: string): Prom
   });
   const bookedTimes = appointments.map(a => a.time);
 
-  const dayOfWeek = DAY_NAMES[date.getDay()];
+  const dayOfWeek = DAY_NAMES[date.getUTCDay()];
   const schedules = await prisma.doctorSchedule.findMany({
     where: { doctorId, dayOfWeek, isActive: true },
     include: { chamber: true }
@@ -105,7 +104,7 @@ export async function getAvailableSlots(doctorId: string, dateStr: string): Prom
         consultationFee: src.consultationFee ? Number(src.consultationFee) : undefined,
         bookedCount: activeCount,
         maxPatients: cap,
-        isAvailable: activeCount < cap,
+        isAvailable: nextSerial <= cap,
         scheduleId: src.id,
         bookingMode: 'SERIAL',
         nextSerial,

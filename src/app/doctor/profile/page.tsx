@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { User, Award, FileText, Plus, X, Upload, Trash2, Save, CheckCircle, Briefcase, Building2, Star, MessageSquare } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const DOC_TYPES = ["LICENSE", "DEGREE", "CERTIFICATE", "NID", "PHOTO", "OTHER"];
 
 export default function DoctorProfilePage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
-  if (user?.role === 'DOCTOR_STAFF') return <div className="p-8 text-center font-bold text-red-500">Access Denied. You are a staff member. You cannot edit the doctor's profile.</div>;
+  if (user?.role === 'DOCTOR_STAFF') return <div className="p-8 text-center font-bold text-red-500">{tr("px.e166e90e", "Access Denied. You are a staff member. You cannot edit the doctor's profile.")}</div>;
   const [tab, setTab] = useState<"basic" | "specialties" | "qualifications" | "experience" | "awards" | "memberships" | "documents" | "reviews">("basic");
   const [profile, setProfile] = useState<any>(null);
   const [specialties, setSpecialties] = useState<any[]>([]);
@@ -98,7 +100,7 @@ export default function DoctorProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    setMessage("Uploading signature...");
+    setMessage(tr("px.e47414a3", "Uploading signature..."));
     
     const fd = new FormData(); 
     fd.append("file", file);
@@ -118,14 +120,14 @@ export default function DoctorProfilePage() {
           body: JSON.stringify({ ...basicForm, signatureUrl: data.url }),
         });
         
-        setMessage("✅ Signature saved successfully!");
+        setMessage(tr("px.6b893486", "✅ Signature saved successfully!"));
         setTimeout(() => setMessage(""), 3000);
       } else {
-        setMessage("❌ Failed to upload signature.");
+        setMessage(tr("px.361b8974", "❌ Failed to upload signature."));
       }
     } catch (err) {
       console.error(err);
-      setMessage("❌ Network error.");
+      setMessage(tr("px.5f79d824", "❌ Network error."));
     } finally {
       setUploading(false);
     }
@@ -138,8 +140,8 @@ export default function DoctorProfilePage() {
       credentials: "include", body: JSON.stringify(basicForm),
     });
     setSaving(false);
-    if (res.ok) setMessage("✅ Saved!");
-    else setMessage("Failed to save");
+    if (res.ok) setMessage(tr("px.9ef8cf47", "✅ Saved!"));
+    else setMessage(tr("px.23778b5f", "Failed to save"));
     setTimeout(() => setMessage(""), 3000);
   };
 
@@ -197,7 +199,7 @@ export default function DoctorProfilePage() {
   };
 
   const saveDocument = async () => {
-    if (!newDoc.fileUrl) { setMessage("Please upload a file first"); return; }
+    if (!newDoc.fileUrl) { setMessage(tr("px.5f7db907", "Please upload a file first")); return; }
     setSaving(true);
     await fetch("/api/doctor/documents", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -206,12 +208,12 @@ export default function DoctorProfilePage() {
     setSaving(false);
     setNewDoc({ type: "LICENSE", title: "", fileUrl: "" });
     load();
-    setMessage("✅ Document added");
+    setMessage(tr("px.203babcd", "✅ Document added"));
     setTimeout(() => setMessage(""), 3000);
   };
 
   const deleteDocument = async (id: string) => {
-    if (!confirm("Delete this document?")) return;
+    if (!confirm(tr("px.1ce55938", "Delete this document?"))) return;
     await fetch(`/api/doctor/documents?id=${id}`, { method: "DELETE", credentials: "include" });
     load();
   };
@@ -233,7 +235,7 @@ export default function DoctorProfilePage() {
     load();
   };
   const deleteExperience = async (id: string) => {
-    if (!confirm("Delete this experience?")) return;
+    if (!confirm(tr("px.49ba687f", "Delete this experience?"))) return;
     await fetch(`/api/doctor/experiences?id=${id}`, { method: "DELETE", credentials: "include" });
     load();
   };
@@ -245,7 +247,7 @@ export default function DoctorProfilePage() {
     load();
   };
   const deleteAward = async (id: string) => {
-    if (!confirm("Delete this award?")) return;
+    if (!confirm(tr("px.9041e6d8", "Delete this award?"))) return;
     await fetch(`/api/doctor/awards?id=${id}`, { method: "DELETE", credentials: "include" });
     load();
   };
@@ -257,12 +259,12 @@ export default function DoctorProfilePage() {
     load();
   };
   const deleteMembership = async (id: string) => {
-    if (!confirm("Delete this membership?")) return;
+    if (!confirm(tr("px.bd59ac38", "Delete this membership?"))) return;
     await fetch(`/api/doctor/memberships?id=${id}`, { method: "DELETE", credentials: "include" });
     load();
   };
 
-  if (loading) return <div className="p-10 text-center text-slate-500">Loading profile...</div>;
+  if (loading) return <div className="p-10 text-center text-slate-500">{tr("px.a9e1eeaf", "Loading profile...")}</div>;
 
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -282,15 +284,15 @@ export default function DoctorProfilePage() {
           method: "POST", headers: { "Content-Type": "application/json" },
           credentials: "include", body: JSON.stringify({ ...basicForm, avatarUrl: data.url }),
         });
-        setMessage("✅ Profile photo updated!");
+        setMessage(tr("px.cc1377ea", "✅ Profile photo updated!"));
         await load(); // Refresh data silently
         setTimeout(() => setMessage(""), 3000);
       } else {
-        setMessage("❌ Upload failed.");
+        setMessage(tr("px.ec18b1c3", "❌ Upload failed."));
         setTimeout(() => setMessage(""), 3000);
       }
     } catch (err) {
-      setMessage("❌ Network error occurred.");
+      setMessage(tr("px.3a21b2ae", "❌ Network error occurred."));
       setTimeout(() => setMessage(""), 3000);
     } finally {
       setUploadingAvatar(false);
@@ -338,7 +340,7 @@ export default function DoctorProfilePage() {
         <div className="relative group">
           <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-white shadow-lg bg-slate-100 flex items-center justify-center relative">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              <img src={avatarUrl} alt={tr("px.7631b26e", "Avatar")} className="w-full h-full object-cover" />
             ) : (
               <span className="text-4xl font-bold text-blue-500">{user?.name?.charAt(0).toUpperCase() || "D"}</span>
             )}
@@ -355,22 +357,22 @@ export default function DoctorProfilePage() {
         </div>
 
         <div className="flex-1 text-center md:text-left">
-          <h1 className="text-2xl font-bold text-slate-800">Dr. {user?.name || profile?.user?.name || "Doctor"}</h1>
-          <p className="text-blue-600 font-medium">{basicForm.specialty || "Specialist"}</p>
+          <h1 className="text-2xl font-bold text-slate-800">{tr("px.ff9676a8", "Dr.")}{" "}{user?.name || profile?.user?.name || tr("px.e2a84ab0", "Doctor")}</h1>
+          <p className="text-blue-600 font-medium">{basicForm.specialty || tr("px.30bca35a", "Specialist")}</p>
           
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-3">
             {/* Premium Status Badge */}
             {profile?.verificationStatus === "VERIFIED" ? (
               <span className="px-3 py-1 rounded-full text-xs font-bold border bg-green-50 text-green-700 border-green-200 flex items-center gap-1">
-                <CheckCircle size={12} /> Verified
+                <CheckCircle size={12} />{" "}{tr("px.aed3b8c6", "Verified")}
               </span>
             ) : profile?.verificationStatus === "REJECTED" ? (
               <span className="px-3 py-1 rounded-full text-xs font-bold border bg-red-50 text-red-700 border-red-200 flex items-center gap-1">
-                <X size={12} /> Rejected
+                <X size={12} />{" "}{tr("px.27eeb7a2", "Rejected")}
               </span>
             ) : (
-              <span className="px-3 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200 flex items-center gap-1" title="Your profile is under review by Admin">
-                <FileText size={12} /> Pending Approval
+              <span className="px-3 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200 flex items-center gap-1" title={tr("px.ed13796b", "Your profile is under review by Admin")}>
+                <FileText size={12} />{" "}{tr("px.7ba0a4f0", "Pending Approval")}
               </span>
             )}
             
@@ -396,15 +398,15 @@ export default function DoctorProfilePage() {
         </div>
         <div className="flex-1">
           <div className="flex justify-between items-end mb-1">
-            <h3 className="font-bold text-slate-800 text-sm">Profile Strength</h3>
+            <h3 className="font-bold text-slate-800 text-sm">{tr("px.1da62069", "Profile Strength")}</h3>
             {completionPercentage < 100 && (
-              <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded-full animate-pulse">Action Needed</span>
+              <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded-full animate-pulse">{tr("px.b25d3a8e", "Action Needed")}</span>
             )}
           </div>
           <p className="text-xs text-slate-500">
             {completionPercentage === 100 
-              ? "Excellent! Your profile is fully complete." 
-              : "Complete your profile to build trust with patients."}
+              ? tr("px.31a0789b", "Excellent! Your profile is fully complete.") 
+              : tr("px.a638d32c", "Complete your profile to build trust with patients.")}
           </p>
           <div className="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
             <div className={`h-full rounded-full transition-all duration-1000 ${completionPercentage === 100 ? 'bg-green-500' : 'bg-blue-600'}`} style={{ width: `${completionPercentage}%` }}></div>
@@ -437,130 +439,130 @@ export default function DoctorProfilePage() {
         <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Primary Specialty</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.d791a4d3", "Primary Specialty")}</label>
               <input value={basicForm.specialty} onChange={(e) => setBasicForm({ ...basicForm, specialty: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g. Cardiology" />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.06b7df9e", "e.g. Cardiology")} />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">License Number</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.1d5971eb", "License Number")}</label>
               <input value={basicForm.licenseNumber} onChange={(e) => setBasicForm({ ...basicForm, licenseNumber: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="BMDC-XXXXX" />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.4f8a3170", "BMDC-XXXXX")} />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Experience (Years)</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.d28199d5", "Experience (Years)")}</label>
               <input type="number" value={basicForm.experience} onChange={(e) => setBasicForm({ ...basicForm, experience: Number(e.target.value) })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Consultation Fee (৳)</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.747e5765", "Consultation Fee (৳)")}</label>
               <input type="number" value={basicForm.consultationFee} onChange={(e) => setBasicForm({ ...basicForm, consultationFee: Number(e.target.value) })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Booking Phone</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.d91bbf1b", "Booking Phone")}</label>
               <input value={basicForm.bookingPhone} onChange={(e) => setBasicForm({ ...basicForm, bookingPhone: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Gender</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.8a754c61", "Gender")}</label>
               <select value={basicForm.gender} onChange={(e) => setBasicForm({ ...basicForm, gender: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <option value="">Select Gender</option>
-                <option value="MALE">Male</option>
-                <option value="FEMALE">Female</option>
-                <option value="OTHER">Other</option>
+                <option value="">{tr("px.e9070112", "Select Gender")}</option>
+                <option value="MALE">{tr("px.3f3a489c", "Male")}</option>
+                <option value="FEMALE">{tr("px.b7c17e97", "Female")}</option>
+                <option value="OTHER">{tr("px.6e6a6f20", "Other")}</option>
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Chamber Address</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.ff93a832", "Chamber Address")}</label>
               <input value={basicForm.chamberAddress} onChange={(e) => setBasicForm({ ...basicForm, chamberAddress: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Hospital Affiliation</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.8717c63d", "Hospital Affiliation")}</label>
               <input value={basicForm.hospitalAffiliation} onChange={(e) => setBasicForm({ ...basicForm, hospitalAffiliation: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g. Dhaka Medical College" />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.5fb6dea5", "e.g. Dhaka Medical College")} />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Languages Spoken</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.09f736a7", "Languages Spoken")}</label>
               <input value={basicForm.languages} onChange={(e) => setBasicForm({ ...basicForm, languages: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Bengali, English, Hindi" />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.8fa085d6", "Bengali, English, Hindi")} />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Sub-specialties</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.8bd4beb5", "Sub-specialties")}</label>
               <input value={basicForm.subSpecialties} onChange={(e) => setBasicForm({ ...basicForm, subSpecialties: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g., Interventional Cardiology" />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.a0576181", "e.g., Interventional Cardiology")} />
             </div>
                         <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Bio / About</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.0ac8fedf", "Bio / About")}</label>
               <textarea rows={4} value={basicForm.bio} onChange={(e) => setBasicForm({ ...basicForm, bio: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Write a brief introduction about yourself..." />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.1525a855", "Write a brief introduction about yourself...")} />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-4">
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Online Fee (৳)</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.7dbe622f", "Online Fee (৳)")}</label>
               <input type="number" value={basicForm.onlineFee} onChange={(e) => setBasicForm({ ...basicForm, onlineFee: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g. 300" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Offline Fee (৳)</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.966c608b", "Offline Fee (৳)")}</label>
               <input type="number" value={basicForm.offlineFee} onChange={(e) => setBasicForm({ ...basicForm, offlineFee: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g. 500" />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Video Intro URL (YouTube)</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.cd7657a9", "Video Intro URL (YouTube)")}</label>
               <input value={basicForm.videoIntroUrl} onChange={(e) => setBasicForm({ ...basicForm, videoIntroUrl: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="https://youtube.com/watch?v=..." />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.739cbdd1", "https://youtube.com/watch?v=...")} />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Services Offered</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.990da056", "Services Offered")}</label>
               <input value={basicForm.services} onChange={(e) => setBasicForm({ ...basicForm, services: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g. ECG, Diabetes Care, Minor Surgery (comma separated)" />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.fa96cb44", "e.g. ECG, Diabetes Care, Minor Surgery (comma separated)")} />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Accepted Insurances</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{tr("px.9db43ebf", "Accepted Insurances")}</label>
               <input value={basicForm.insurances} onChange={(e) => setBasicForm({ ...basicForm, insurances: e.target.value })}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g. MetLife, Guardian (comma separated)" />
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder={tr("px.5ebef3da", "e.g. MetLife, Guardian (comma separated)")} />
             </div>
           </div>
           
           <div className="flex flex-wrap gap-6 p-4 bg-slate-50 rounded-xl border border-slate-200 mt-4">
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
               <input type="checkbox" checked={basicForm.onlineAvailable} onChange={(e) => setBasicForm({ ...basicForm, onlineAvailable: e.target.checked })} className="w-4 h-4 text-blue-600 rounded" />
-              Available for Online Consultation
+              {tr("px.1935fdaa", "Available for Online Consultation")}
             </label>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
               <input type="checkbox" checked={basicForm.inPersonAvailable} onChange={(e) => setBasicForm({ ...basicForm, inPersonAvailable: e.target.checked })} className="w-4 h-4 text-blue-600 rounded" />
-              Available for In-person Visit
+              {tr("px.9cc8a11f", "Available for In-person Visit")}
             </label>
             <label className="flex items-center gap-2 text-sm font-medium text-red-600 cursor-pointer">
               <input type="checkbox" checked={basicForm.emergencyAvailable} onChange={(e) => setBasicForm({ ...basicForm, emergencyAvailable: e.target.checked })} className="w-4 h-4 text-red-600 rounded" />
-              Available for Emergency
+              {tr("px.7e4c41a7", "Available for Emergency")}
             </label>
           </div>
 
           <div className="pt-4 border-t border-slate-100">
-            <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">Digital Signature (For Prescriptions)</label>
+            <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">{tr("px.08e45eec", "Digital Signature (For Prescriptions)")}</label>
             <div className="flex items-center gap-4">
               {signatureUrl ? (
                 <div className="relative border border-slate-200 rounded-lg p-2 bg-white">
-                  <img src={signatureUrl} alt="Signature" className="h-12 object-contain" />
+                  <img src={signatureUrl} alt={tr("px.2f32be1d", "Signature")} className="h-12 object-contain" />
                   <button onClick={() => setSignatureUrl("")} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"><X size={12} /></button>
                 </div>
               ) : (
                 <label className="flex items-center gap-2 bg-slate-100 text-slate-700 px-4 py-2 rounded-lg cursor-pointer hover:bg-slate-200 transition">
-                  <Upload size={16} /> <span className="text-sm font-medium">Upload Signature</span>
+                  <Upload size={16} /> <span className="text-sm font-medium">{tr("px.d24bcf42", "Upload Signature")}</span>
                   <input type="file" accept="image/*" className="hidden" onChange={uploadSignature} />
                 </label>
               )}
-              {uploading && <span className="text-sm text-blue-600">Uploading...</span>}
+              {uploading && <span className="text-sm text-blue-600">{tr("px.070e328e", "Uploading...")}</span>}
             </div>
           </div>
                     <div className="flex justify-end pt-4 border-t border-slate-100">
             <button onClick={saveBasic} disabled={saving} className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-blue-700 transition disabled:opacity-50 shadow-sm">
-              <Save size={18} /> {saving ? "Saving..." : "Save Changes"}
+              <Save size={18} /> {saving ? tr("px.ae7e8875", "Saving...") : tr("px.fa2984b3", "Save Changes")}
             </button>
           </div>
         </div>
@@ -573,23 +575,23 @@ export default function DoctorProfilePage() {
               <div key={idx} className="flex items-center gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
                 <div className="flex-1">
                   <p className="text-sm font-bold text-slate-800">{s.name}</p>
-                  {s.isPrimary && <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold uppercase mt-1 inline-block">Primary</span>}
+                  {s.isPrimary && <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold uppercase mt-1 inline-block">{tr("px.a9a96ec0", "Primary")}</span>}
                 </div>
                 <button onClick={() => removeSpecialty(idx)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"><Trash2 size={18} /></button>
               </div>
             ))}
-            {specialties.length === 0 && <p className="text-center text-slate-500 text-sm py-4">No specialties added yet.</p>}
+            {specialties.length === 0 && <p className="text-center text-slate-500 text-sm py-4">{tr("px.7a26ce28", "No specialties added yet.")}</p>}
           </div>
           <div className="pt-4 border-t border-slate-100">
-            <h4 className="font-bold text-slate-800 mb-3 text-sm">Add New Specialty</h4>
+            <h4 className="font-bold text-slate-800 mb-3 text-sm">{tr("px.824186f6", "Add New Specialty")}</h4>
             <div className="flex flex-col md:flex-row gap-3">
               <input value={newSpecialty.name} onChange={(e) => setNewSpecialty({ ...newSpecialty, name: e.target.value })}
-                placeholder="Specialty name" className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                placeholder={tr("px.e5cabdd4", "Specialty name")} className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
               <label className="flex items-center gap-2 text-sm text-slate-600 whitespace-nowrap">
-                <input type="checkbox" checked={newSpecialty.isPrimary} onChange={(e) => setNewSpecialty({ ...newSpecialty, isPrimary: e.target.checked })} className="w-4 h-4" /> Set as Primary
+                <input type="checkbox" checked={newSpecialty.isPrimary} onChange={(e) => setNewSpecialty({ ...newSpecialty, isPrimary: e.target.checked })} className="w-4 h-4" />{" "}{tr("px.4578edcf", "Set as Primary")}
               </label>
               <button onClick={addSpecialty} className="flex items-center justify-center gap-1 bg-slate-800 text-white px-6 py-3 rounded-xl text-sm font-bold hover:bg-slate-900 transition">
-                <Plus size={16} /> Add
+                <Plus size={16} />{" "}{tr("px.61cc55aa", "Add")}
               </button>
             </div>
           </div>
@@ -608,18 +610,18 @@ export default function DoctorProfilePage() {
                 <button onClick={() => removeQualification(idx)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"><Trash2 size={18} /></button>
               </div>
             ))}
-            {qualifications.length === 0 && <p className="text-center text-slate-500 text-sm py-4">No qualifications added yet.</p>}
+            {qualifications.length === 0 && <p className="text-center text-slate-500 text-sm py-4">{tr("px.79735d33", "No qualifications added yet.")}</p>}
           </div>
           <div className="pt-4 border-t border-slate-100">
-            <h4 className="font-bold text-slate-800 mb-3 text-sm">Add Qualification</h4>
+            <h4 className="font-bold text-slate-800 mb-3 text-sm">{tr("px.75139330", "Add Qualification")}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-              <input value={newQual.degree} onChange={(e) => setNewQual({ ...newQual, degree: e.target.value })} placeholder="Degree (e.g. MBBS)" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input value={newQual.institution} onChange={(e) => setNewQual({ ...newQual, institution: e.target.value })} placeholder="Institution" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input type="number" value={newQual.year} onChange={(e) => setNewQual({ ...newQual, year: Number(e.target.value) })} placeholder="Year" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input value={newQual.country} onChange={(e) => setNewQual({ ...newQual, country: e.target.value })} placeholder="Country" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newQual.degree} onChange={(e) => setNewQual({ ...newQual, degree: e.target.value })} placeholder={tr("px.0fe0a550", "Degree (e.g. MBBS)")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newQual.institution} onChange={(e) => setNewQual({ ...newQual, institution: e.target.value })} placeholder={tr("px.429f9450", "Institution")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input type="number" value={newQual.year} onChange={(e) => setNewQual({ ...newQual, year: Number(e.target.value) })} placeholder={tr("px.879e3232", "Year")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newQual.country} onChange={(e) => setNewQual({ ...newQual, country: e.target.value })} placeholder={tr("px.d523ebbd", "Country")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <button onClick={addQualification} className="w-full flex items-center justify-center gap-1 bg-slate-800 text-white py-3 rounded-xl text-sm font-bold hover:bg-slate-900 transition">
-              <Plus size={16} /> Add Qualification
+              <Plus size={16} />{" "}{tr("px.75139330", "Add Qualification")}
             </button>
           </div>
         </div>
@@ -638,29 +640,29 @@ export default function DoctorProfilePage() {
                 <div className="flex-1">
                   <h4 className="font-bold text-slate-800">{exp.designation}</h4>
                   <p className="text-sm text-slate-600">{exp.hospitalName}</p>
-                  <p className="text-xs text-slate-500 mt-1">{exp.startYear} - {exp.isCurrent ? "Present" : exp.endYear}</p>
+                  <p className="text-xs text-slate-500 mt-1">{exp.startYear} - {exp.isCurrent ? tr("px.4e9f7a31", "Present") : exp.endYear}</p>
                 </div>
                 <button onClick={() => deleteExperience(exp.id)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"><Trash2 size={18} /></button>
               </div>
             ))}
-            {experiences.length === 0 && <p className="text-center text-slate-500 text-sm py-4">No experience added yet.</p>}
+            {experiences.length === 0 && <p className="text-center text-slate-500 text-sm py-4">{tr("px.d2fa2c4a", "No experience added yet.")}</p>}
           </div>
 
           <div className="pt-4 border-t border-slate-100">
-            <h4 className="font-bold text-slate-800 mb-3 text-sm">Add Experience</h4>
+            <h4 className="font-bold text-slate-800 mb-3 text-sm">{tr("px.2dacf83b", "Add Experience")}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-              <input value={newExp.hospitalName} onChange={(e) => setNewExp({ ...newExp, hospitalName: e.target.value })} placeholder="Hospital/Clinic Name" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input value={newExp.designation} onChange={(e) => setNewExp({ ...newExp, designation: e.target.value })} placeholder="Designation (e.g. Senior Consultant)" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input type="number" value={newExp.startYear} onChange={(e) => setNewExp({ ...newExp, startYear: e.target.value })} placeholder="Start Year (e.g. 2018)" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newExp.hospitalName} onChange={(e) => setNewExp({ ...newExp, hospitalName: e.target.value })} placeholder={tr("px.19424fd1", "Hospital/Clinic Name")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newExp.designation} onChange={(e) => setNewExp({ ...newExp, designation: e.target.value })} placeholder={tr("px.84932bb2", "Designation (e.g. Senior Consultant)")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input type="number" value={newExp.startYear} onChange={(e) => setNewExp({ ...newExp, startYear: e.target.value })} placeholder={tr("px.0762b137", "Start Year (e.g. 2018)")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
               <div className="flex items-center gap-2">
-                <input type="number" value={newExp.endYear} onChange={(e) => setNewExp({ ...newExp, endYear: e.target.value })} disabled={newExp.isCurrent} placeholder="End Year" className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:opacity-50" />
+                <input type="number" value={newExp.endYear} onChange={(e) => setNewExp({ ...newExp, endYear: e.target.value })} disabled={newExp.isCurrent} placeholder={tr("px.b4bffdb8", "End Year")} className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:opacity-50" />
                 <label className="flex items-center gap-2 text-sm text-slate-600 whitespace-nowrap">
-                  <input type="checkbox" checked={newExp.isCurrent} onChange={(e) => setNewExp({ ...newExp, isCurrent: e.target.checked, endYear: "" })} className="w-4 h-4 rounded" /> Current
+                  <input type="checkbox" checked={newExp.isCurrent} onChange={(e) => setNewExp({ ...newExp, isCurrent: e.target.checked, endYear: "" })} className="w-4 h-4 rounded" />{" "}{tr("px.4fc0e2bc", "Current")}
                 </label>
               </div>
             </div>
             <button onClick={addExperience} className="w-full flex items-center justify-center gap-1 bg-slate-800 text-white py-3 rounded-xl text-sm font-bold hover:bg-slate-900 transition">
-              <Plus size={16} /> Add Experience
+              <Plus size={16} />{" "}{tr("px.2dacf83b", "Add Experience")}
             </button>
           </div>
         </div>
@@ -678,23 +680,23 @@ export default function DoctorProfilePage() {
                 <div className="flex-1">
                   <h4 className="font-bold text-slate-800">{award.title}</h4>
                   <p className="text-sm text-slate-600">{award.issuer}</p>
-                  <p className="text-xs text-slate-500 mt-1">Year: {award.year}</p>
+                  <p className="text-xs text-slate-500 mt-1">{tr("px.4e1a1fae", "Year:")}{" "}{award.year}</p>
                 </div>
                 <button onClick={() => deleteAward(award.id)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"><Trash2 size={18} /></button>
               </div>
             ))}
-            {awards.length === 0 && <p className="text-center text-slate-500 text-sm py-4">No awards added yet.</p>}
+            {awards.length === 0 && <p className="text-center text-slate-500 text-sm py-4">{tr("px.c9ec3425", "No awards added yet.")}</p>}
           </div>
 
           <div className="pt-4 border-t border-slate-100">
-            <h4 className="font-bold text-slate-800 mb-3 text-sm">Add Award</h4>
+            <h4 className="font-bold text-slate-800 mb-3 text-sm">{tr("px.e3d0e270", "Add Award")}</h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-              <input value={newAward.title} onChange={(e) => setNewAward({ ...newAward, title: e.target.value })} placeholder="Award Title" className="md:col-span-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input value={newAward.issuer} onChange={(e) => setNewAward({ ...newAward, issuer: e.target.value })} placeholder="Issued By (Optional)" className="md:col-span-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input type="number" value={newAward.year} onChange={(e) => setNewAward({ ...newAward, year: e.target.value })} placeholder="Year (e.g. 2023)" className="md:col-span-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newAward.title} onChange={(e) => setNewAward({ ...newAward, title: e.target.value })} placeholder={tr("px.f4cd792f", "Award Title")} className="md:col-span-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newAward.issuer} onChange={(e) => setNewAward({ ...newAward, issuer: e.target.value })} placeholder={tr("px.9ca75c27", "Issued By (Optional)")} className="md:col-span-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input type="number" value={newAward.year} onChange={(e) => setNewAward({ ...newAward, year: e.target.value })} placeholder={tr("px.7d9bbdbf", "Year (e.g. 2023)")} className="md:col-span-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <button onClick={addAward} className="w-full flex items-center justify-center gap-1 bg-slate-800 text-white py-3 rounded-xl text-sm font-bold hover:bg-slate-900 transition">
-              <Plus size={16} /> Add Award
+              <Plus size={16} />{" "}{tr("px.e3d0e270", "Add Award")}
             </button>
           </div>
         </div>
@@ -716,17 +718,17 @@ export default function DoctorProfilePage() {
                 <button onClick={() => deleteMembership(mem.id)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"><Trash2 size={18} /></button>
               </div>
             ))}
-            {memberships.length === 0 && <p className="text-center text-slate-500 text-sm py-4">No memberships added yet.</p>}
+            {memberships.length === 0 && <p className="text-center text-slate-500 text-sm py-4">{tr("px.5c035e78", "No memberships added yet.")}</p>}
           </div>
 
           <div className="pt-4 border-t border-slate-100">
-            <h4 className="font-bold text-slate-800 mb-3 text-sm">Add Membership</h4>
+            <h4 className="font-bold text-slate-800 mb-3 text-sm">{tr("px.6331328e", "Add Membership")}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-              <input value={newMembership.organization} onChange={(e) => setNewMembership({ ...newMembership, organization: e.target.value })} placeholder="Organization (e.g. BMA)" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-              <input value={newMembership.role} onChange={(e) => setNewMembership({ ...newMembership, role: e.target.value })} placeholder="Role (e.g. Life Member)" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newMembership.organization} onChange={(e) => setNewMembership({ ...newMembership, organization: e.target.value })} placeholder={tr("px.5b27d70b", "Organization (e.g. BMA)")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newMembership.role} onChange={(e) => setNewMembership({ ...newMembership, role: e.target.value })} placeholder={tr("px.028ab708", "Role (e.g. Life Member)")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <button onClick={addMembership} className="w-full flex items-center justify-center gap-1 bg-slate-800 text-white py-3 rounded-xl text-sm font-bold hover:bg-slate-900 transition">
-              <Plus size={16} /> Add Membership
+              <Plus size={16} />{" "}{tr("px.6331328e", "Add Membership")}
             </button>
           </div>
         </div>
@@ -738,21 +740,21 @@ export default function DoctorProfilePage() {
         <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h3 className="font-bold text-slate-800 text-lg">Patient Reviews</h3>
-              <p className="text-sm text-slate-500">See what your patients are saying about you.</p>
+              <h3 className="font-bold text-slate-800 text-lg">{tr("px.04a04812", "Patient Reviews")}</h3>
+              <p className="text-sm text-slate-500">{tr("px.d97eb602", "See what your patients are saying about you.")}</p>
             </div>
             <div className="bg-blue-50 px-4 py-2 rounded-xl text-center">
               <div className="flex items-center justify-center gap-1 text-blue-600">
                 <Star className="fill-blue-600" size={20} />
                 <span className="text-2xl font-bold">{Number(profile?.averageRating || 0).toFixed(1)}</span>
               </div>
-              <p className="text-[10px] text-blue-600 font-bold mt-1 uppercase tracking-wider">{profile?.totalReviews || 0} Reviews</p>
+              <p className="text-[10px] text-blue-600 font-bold mt-1 uppercase tracking-wider">{profile?.totalReviews || 0}{" "}{tr("px.b83c4cda", "Reviews")}</p>
             </div>
           </div>
 
           <div className="space-y-4">
             {doctorReviews.length === 0 ? (
-              <p className="text-center text-slate-500 text-sm py-10">No reviews yet. Patients can review you from your public profile.</p>
+              <p className="text-center text-slate-500 text-sm py-10">{tr("px.2dbbdf04", "No reviews yet. Patients can review you from your public profile.")}</p>
             ) : (
               doctorReviews.map((review: any) => (
                 <div key={review.id} className="border-b border-slate-50 pb-4 last:border-0 last:pb-0">
@@ -766,7 +768,7 @@ export default function DoctorProfilePage() {
                         )}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-slate-800">{review.patient?.name || 'Anonymous Patient'}</p>
+                        <p className="text-sm font-bold text-slate-800">{review.patient?.name || tr("px.13a07afe", "Anonymous Patient")}</p>
                         <p className="text-[10px] text-slate-400">{new Date(review.createdAt).toLocaleDateString()}</p>
                       </div>
                     </div>
@@ -802,32 +804,32 @@ export default function DoctorProfilePage() {
                 <button onClick={() => deleteDocument(d.id)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition"><Trash2 size={18} /></button>
               </div>
             ))}
-            {documents.length === 0 && <p className="text-center text-slate-500 text-sm py-4">No documents uploaded yet.</p>}
+            {documents.length === 0 && <p className="text-center text-slate-500 text-sm py-4">{tr("px.ec7eb3c9", "No documents uploaded yet.")}</p>}
           </div>
           <div className="pt-4 border-t border-slate-100">
-            <h4 className="font-bold text-slate-800 mb-3 text-sm">Upload New Document</h4>
+            <h4 className="font-bold text-slate-800 mb-3 text-sm">{tr("px.bd3ca489", "Upload New Document")}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
               <select value={newDoc.type} onChange={(e) => setNewDoc({ ...newDoc, type: e.target.value })} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
                 {DOC_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
-              <input value={newDoc.title} onChange={(e) => setNewDoc({ ...newDoc, title: e.target.value })} placeholder="Document Title (Optional)" className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input value={newDoc.title} onChange={(e) => setNewDoc({ ...newDoc, title: e.target.value })} placeholder={tr("px.315ee97d", "Document Title (Optional)")} className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             {newDoc.fileUrl ? (
               <div className="flex items-center gap-2 bg-green-50 text-green-700 p-3 rounded-xl mb-3">
-                <CheckCircle size={18} /> <span className="text-sm font-medium flex-1">File uploaded successfully</span>
+                <CheckCircle size={18} /> <span className="text-sm font-medium flex-1">{tr("px.9f56991e", "File uploaded successfully")}</span>
                 <button onClick={() => setNewDoc({ ...newDoc, fileUrl: "" })} className="p-1 hover:bg-green-100 rounded"><X size={16} /></button>
               </div>
             ) : (
               <label className="flex items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 cursor-pointer hover:bg-slate-100 transition mb-3">
                 <div className="flex flex-col items-center">
                   <Upload size={24} className="text-slate-400 mb-2" />
-                  <span className="text-sm font-medium text-slate-500">{uploading ? "Uploading..." : "Click to choose file"}</span>
+                  <span className="text-sm font-medium text-slate-500">{uploading ? tr("px.070e328e", "Uploading...") : tr("px.eca69179", "Click to choose file")}</span>
                 </div>
                 <input type="file" accept="image/*,application/pdf" onChange={uploadFile} className="hidden" />
               </label>
             )}
             <button onClick={saveDocument} disabled={saving || !newDoc.fileUrl} className="w-full bg-slate-800 text-white py-3 rounded-xl font-bold text-sm hover:bg-slate-900 transition disabled:opacity-50">
-              {saving ? "Adding..." : "Add Document"}
+              {saving ? tr("px.268c06a2", "Adding...") : tr("px.be059c99", "Add Document")}
             </button>
           </div>
         </div>

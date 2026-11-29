@@ -37,6 +37,11 @@ export default function PrivacyPage() {
         { h: "Notifications", p: [
           "Push notifications are optional. You can turn them off any time in your browser or device settings.",
         ] },
+        { h: "Blood donation information", p: [
+          "If you register as a blood donor, we store your blood group, gender, location, last donation date, donation count and availability. We use this to match you with patients and to remind you when you can donate again.",
+          "Your phone number is not shown on public donor listings. It is shared with a patient only when you accept their request.",
+          "You can download your donor data or delete your donor profile at any time from My blood profile, under Data and privacy. Deleting removes your donor profile, donation history and camp bookings.",
+        ] },
         { h: "How long we keep information", p: [
           "We keep information for as long as your account is active and as needed to provide the service, meet legal and medical record-keeping duties, and resolve disputes.",
         ] },

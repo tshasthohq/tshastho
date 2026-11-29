@@ -9,6 +9,10 @@ async function getDoctor(user: any) {
   return await getDoctorContext(user);
 }
 
+const isValidTimezone = (tz: string) => {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+};
+
 const schema = z.object({
   name: z.string().min(2),
   address: z.string().min(3),
@@ -22,6 +26,7 @@ const schema = z.object({
   isPrimary: z.boolean().default(false),
   operatingHours: z.string().optional(),
   notes: z.string().optional(),
+  timezone: z.string().refine(isValidTimezone, 'Invalid timezone').default('Asia/Dhaka'),
 });
 
 export async function GET() {

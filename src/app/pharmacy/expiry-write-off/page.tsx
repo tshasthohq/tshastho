@@ -7,8 +7,10 @@ import {
   Trash2, CheckCircle, XCircle, Clock, Calendar, 
   ArrowLeft, Package, AlertTriangle, ShieldCheck
 , Search } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function ExpiryWriteOffPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ export default function ExpiryWriteOffPage() {
   useEffect(() => { if (user) load(); }, [user]);
 
   const handleAction = async (id: string, action: string) => {
-    if (action === "COMPLETE" && !confirm("This will permanently write off the stock. Continue?")) return;
+    if (action === "COMPLETE" && !confirm(tr("px.b2f716b6", "This will permanently write off the stock. Continue?"))) return;
     setProcessing(id);
     try {
       const res = await fetch("/api/pharmacy/expiry-write-off", {
@@ -41,9 +43,9 @@ export default function ExpiryWriteOffPage() {
         body: JSON.stringify({ id, action }),
       });
       if (res.ok) load();
-      else alert("Action failed");
+      else alert(tr("px.57af9495", "Action failed"));
     } catch (e) {
-      alert("Network error");
+      alert(tr("px.6cc153f0", "Network error"));
     } finally {
       setProcessing(null);
     }
@@ -75,7 +77,7 @@ export default function ExpiryWriteOffPage() {
               <ArrowLeft size={20} className="text-slate-600" />
             </Link>
             <h1 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-              <Trash2 className="text-red-500" size={20}/> Expiry Write-off
+              <Trash2 className="text-red-500" size={20}/>{" "}{tr("px.a26eb788", "Expiry Write-off")}
             </h1>
           </div>
         </div>
@@ -88,7 +90,7 @@ export default function ExpiryWriteOffPage() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
           <input 
             value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by medicine name or batch..." 
+            placeholder={tr("px.b5edc6e3", "Search by medicine name or batch...")} 
             className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm font-medium shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all" 
           />
         </div>
@@ -98,8 +100,8 @@ export default function ExpiryWriteOffPage() {
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
             <AlertTriangle className="text-amber-500" size={24} />
             <div>
-              <p className="font-bold text-amber-800">Action Required</p>
-              <p className="text-xs text-amber-700">{pendingCount} expired batch(es) need write-off approval.</p>
+              <p className="font-bold text-amber-800">{tr("px.4cd4f414", "Action Required")}</p>
+              <p className="text-xs text-amber-700">{pendingCount}{" "}{tr("px.7f33d8ad", "expired batch(es) need write-off approval.")}</p>
             </div>
           </div>
         )}
@@ -114,8 +116,8 @@ export default function ExpiryWriteOffPage() {
             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="text-emerald-400" size={40} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No pending write-offs</h3>
-            <p className="text-slate-500 text-sm">Your inventory is clean and up to date.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.cdd0b43d", "No pending write-offs")}</h3>
+            <p className="text-slate-500 text-sm">{tr("px.87b1657e", "Your inventory is clean and up to date.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -129,7 +131,7 @@ export default function ExpiryWriteOffPage() {
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-800 text-base">{r.medicine?.name}</h3>
-                      <p className="text-xs text-slate-500 font-mono mt-0.5">Batch: {r.batch?.batchNumber || "N/A"}</p>
+                      <p className="text-xs text-slate-500 font-mono mt-0.5">{tr("px.ececfc22", "Batch:")}{" "}{r.batch?.batchNumber || "N/A"}</p>
                     </div>
                   </div>
                   <span className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold uppercase tracking-wider ${getStatusStyle(r.status)}`}>
@@ -139,34 +141,34 @@ export default function ExpiryWriteOffPage() {
 
                 <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
                   <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Quantity</p>
-                    <p className="font-bold text-slate-800 text-sm">{r.quantity} pcs</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">{tr("px.44f6af69", "Quantity")}</p>
+                    <p className="font-bold text-slate-800 text-sm">{r.quantity}{" "}{tr("px.853268f8", "pcs")}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Expiry Date</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">{tr("px.8d007050", "Expiry Date")}</p>
                     <p className="font-bold text-red-600 text-sm">{r.batch?.expiryDate ? new Date(r.batch.expiryDate).toLocaleDateString() : "N/A"}</p>
                   </div>
                 </div>
 
                 <div className="text-xs text-slate-500">
-                  Reason: <span className="font-medium text-slate-700">{r.reason}</span>
+                  {tr("px.2c25e64f", "Reason:")}{" "}<span className="font-medium text-slate-700">{r.reason}</span>
                 </div>
 
                 {/* Actions */}
                 {r.status === "PENDING" && (
                   <div className="grid grid-cols-2 gap-2 mt-2">
                     <button onClick={() => handleAction(r.id, "APPROVE")} disabled={processing === r.id} className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50">
-                      <ShieldCheck size={14} /> Approve
+                      <ShieldCheck size={14} />{" "}{tr("px.7b2c7f14", "Approve")}
                     </button>
                     <button onClick={() => handleAction(r.id, "REJECT")} disabled={processing === r.id} className="bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50">
-                      <XCircle size={14} /> Reject
+                      <XCircle size={14} />{" "}{tr("px.2b03b592", "Reject")}
                     </button>
                   </div>
                 )}
 
                 {r.status === "APPROVED" && (
                   <button onClick={() => handleAction(r.id, "COMPLETE")} disabled={processing === r.id} className="w-full mt-2 bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 transition-colors disabled:opacity-50">
-                    <Trash2 size={14} /> Complete Write-off
+                    <Trash2 size={14} />{" "}{tr("px.9079e218", "Complete Write-off")}
                   </button>
                 )}
 

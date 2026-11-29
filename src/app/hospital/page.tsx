@@ -139,6 +139,36 @@ export default async function HospitalDashboardPage() {
                 ))}
               </ul>
 
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/team`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Manage team
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/departments`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Manage departments
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/services`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Manage services
+                </Link>
+              )}
+              {h.status !== 'SUSPENDED' && ['OWNER', 'ADMIN'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/profile`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Edit profile
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/branches`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Manage branches
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/doctors`} className="mr-2 mt-4 inline-block rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+                  Manage doctors
+                </Link>
+              )}
               {h.status === 'APPROVED' && (
                 <Link href={`/hospitals/${h.slug}`} className="mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
                   View public page

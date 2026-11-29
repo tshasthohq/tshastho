@@ -2,6 +2,7 @@
 // Exchange Medicine dashboard — Item 38
 import { useCallback, useEffect, useState } from 'react';
 import ExchangeModal from '@/components/pharmacy/ExchangeModal';
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface Exchange {
   id: string;
@@ -19,6 +20,7 @@ interface Exchange {
 }
 
 export default function ExchangesPage() {
+  const { t: tr } = useLanguage();
   const [items, setItems] = useState<Exchange[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -44,10 +46,10 @@ export default function ExchangesPage() {
     try {
       const res = await fetch(`/api/pharmacy/exchanges/${id}/${action}`, { method: 'POST' });
       const j = await res.json();
-      if (j?.success) { setMsg(`✓ ${action}ed`); load(); }
-      else setMsg(j?.error ?? 'Failed');
+      if (j?.success) { setMsg(`✓ ${tr("px.exdone", "Done")}`); load(); }
+      else setMsg(j?.error ?? tr("px.09fef5d8", "Failed"));
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Error');
+      setMsg(e instanceof Error ? e.message : tr("px.7f2f6a15", "Error"));
     } finally { setBusy(''); }
   };
 
@@ -62,40 +64,40 @@ export default function ExchangesPage() {
     <div className="mx-auto max-w-6xl space-y-4 p-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Exchange Medicine</h1>
-          <p className="text-sm text-gray-500">Return + replacement in one transaction</p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("px.03630346", "Exchange Medicine")}</h1>
+          <p className="text-sm text-gray-500">{tr("px.832201da", "Return + replacement in one transaction")}</p>
         </div>
         <button type="button" onClick={() => setShowCreate(true)} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-          + New Exchange
+          {tr("px.bcd47de2", "+ New Exchange")}
         </button>
       </div>
 
       <div className="flex items-center gap-2">
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded border border-gray-300 px-3 py-1.5 text-sm">
-          <option value="">All status</option>
-          <option value="PENDING">Pending</option>
-          <option value="APPROVED">Approved</option>
-          <option value="PROCESSED">Processed</option>
+          <option value="">{tr("px.543fccc9", "All status")}</option>
+          <option value="PENDING">{tr("px.96f608c1", "Pending")}</option>
+          <option value="APPROVED">{tr("px.41b81eb8", "Approved")}</option>
+          <option value="PROCESSED">{tr("px.8291b246", "Processed")}</option>
         </select>
-        <span className="text-sm text-gray-600">{total} exchange{total !== 1 ? 's' : ''}</span>
+        <span className="text-sm text-gray-600">{total}{" "}{tr("px.a3497f3e", "exchange")}{total !== 1 ? 's' : ''}</span>
         {msg && <span className="text-xs text-gray-700">{msg}</span>}
       </div>
 
-      {loading ? <p className="text-sm text-gray-500">Loading…</p>
-       : items.length === 0 ? <p className="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">No exchanges yet</p>
+      {loading ? <p className="text-sm text-gray-500">{tr("px.33ce4174", "Loading…")}</p>
+       : items.length === 0 ? <p className="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">{tr("px.ba5d6c89", "No exchanges yet")}</p>
        : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-3 py-2 text-left">Exchange #</th>
-                <th className="px-3 py-2 text-left">Date</th>
-                <th className="px-3 py-2 text-left">Customer</th>
-                <th className="px-3 py-2 text-right">IN</th>
-                <th className="px-3 py-2 text-right">OUT</th>
-                <th className="px-3 py-2 text-right">Difference</th>
-                <th className="px-3 py-2 text-center">Status</th>
-                <th className="px-3 py-2 text-center">Actions</th>
+                <th className="px-3 py-2 text-left">{tr("px.d2549542", "Exchange #")}</th>
+                <th className="px-3 py-2 text-left">{tr("px.eb9a4bc1", "Date")}</th>
+                <th className="px-3 py-2 text-left">{tr("px.0e85749a", "Customer")}</th>
+                <th className="px-3 py-2 text-right">{tr("px.6fca55ca", "IN")}</th>
+                <th className="px-3 py-2 text-right">{tr("px.5d84eb9e", "OUT")}</th>
+                <th className="px-3 py-2 text-right">{tr("px.b16f1f66", "Difference")}</th>
+                <th className="px-3 py-2 text-center">{tr("px.bae7d5be", "Status")}</th>
+                <th className="px-3 py-2 text-center">{tr("px.c3cd636a", "Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -118,10 +120,10 @@ export default function ExchangesPage() {
                     </td>
                     <td className="px-3 py-2 text-center">
                       {e.status === 'PENDING' && (
-                        <button type="button" disabled={busy === e.id} onClick={() => act(e.id, 'approve')} className="rounded bg-blue-600 px-2 py-1 text-[10px] font-medium text-white hover:bg-blue-700 disabled:opacity-50">Approve</button>
+                        <button type="button" disabled={busy === e.id} onClick={() => act(e.id, 'approve')} className="rounded bg-blue-600 px-2 py-1 text-[10px] font-medium text-white hover:bg-blue-700 disabled:opacity-50">{tr("px.7b2c7f14", "Approve")}</button>
                       )}
                       {e.status === 'APPROVED' && (
-                        <button type="button" disabled={busy === e.id} onClick={() => act(e.id, 'process')} className="rounded bg-emerald-600 px-2 py-1 text-[10px] font-medium text-white hover:bg-emerald-700 disabled:opacity-50">Process</button>
+                        <button type="button" disabled={busy === e.id} onClick={() => act(e.id, 'process')} className="rounded bg-emerald-600 px-2 py-1 text-[10px] font-medium text-white hover:bg-emerald-700 disabled:opacity-50">{tr("px.12f4c13a", "Process")}</button>
                       )}
                     </td>
                   </tr>

@@ -31,7 +31,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const c = await diagCtx();
+  const c = await diagCtx(false, "referrers.manage");
   if (c.error) return c.error;
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ message: "Naam din (min 2 okkhor)" }, { status: 400 });

@@ -5,10 +5,12 @@ import { useAuth } from "@/hooks/useAuth";
 import dynamic from "next/dynamic";
 import { MapPin, Clock, CheckCircle, Camera, AlertTriangle, User } from "lucide-react";
 import { getCurrentPosition, haversineMeters } from "@/lib/attendance/gps";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const SelfieCapture = dynamic(() => import("@/components/attendance/SelfieCapture"), { ssr: false });
 
 export default function StaffAttendancePage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [staff, setStaff] = useState<any>(null);
   const [today, setToday] = useState<any>(null);
@@ -117,28 +119,28 @@ export default function StaffAttendancePage() {
         load();
         setTimeout(() => setMessage(""), 3000);
       } else {
-        setMessage(data.message || "Failed");
+        setMessage(data.message || tr("px.09fef5d8", "Failed"));
       }
     } catch (err) {
-      setMessage(err.message || "Failed");
+      setMessage(err.message || tr("px.09fef5d8", "Failed"));
     }
     setProcessing(false);
   };
 
   const startAction = (action: "CHECK_IN" | "CHECK_OUT") => {
     if (rule?.requireGps && !gps) {
-      setMessage("📍 Location required. Please enable GPS.");
+      setMessage(tr("px.19a3c21c", "📍 Location required. Please enable GPS."));
       return;
     }
     if (rule?.requireGps && distance !== null && rule?.radiusMeters && distance > rule.radiusMeters) {
-      setMessage(`⚠️ You are ${distance}m away. Max allowed: ${rule.radiusMeters}m`);
+      setMessage(`${tr("px.3c031e9d", "⚠️ You are")} ${distance}${tr("px.890efb3d", "m away. Max allowed:")} ${rule.radiusMeters}${tr("px.6b0d31c0", "m")}`);
       return;
     }
     setShowCamera(action);
   };
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
-  if (!staff) return <div className="p-6 text-center text-slate-500">Not a staff member</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
+  if (!staff) return <div className="p-6 text-center text-slate-500">{tr("px.369b3160", "Not a staff member")}</div>;
 
   const isCheckedIn = today && !today.checkOutAt;
 
@@ -157,7 +159,7 @@ export default function StaffAttendancePage() {
       {/* Chamber Selector */}
       {chambers.length > 1 && (
         <div className="mb-4">
-          <label className="text-xs font-medium text-slate-600 mb-1 block">Chamber</label>
+          <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.e6ab5c4f", "Chamber")}</label>
           <select value={selectedChamberId} onChange={(e) => setSelectedChamberId(e.target.value)}
             className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
             {chambers.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -173,20 +175,20 @@ export default function StaffAttendancePage() {
           <MapPin size={14} className={gps ? "text-green-600" : "text-slate-400"} />
           {gps ? (
             <div>
-              <span className="text-green-700 font-medium">Location captured</span>
+              <span className="text-green-700 font-medium">{tr("px.fb0de0c4", "Location captured")}</span>
               {distance !== null && (
-                <span className="text-slate-500 ml-2">• {distance}m from chamber</span>
+                <span className="text-slate-500 ml-2">• {distance}{tr("px.f4f91739", "m from chamber")}</span>
               )}
             </div>
           ) : gpsError ? (
             <span className="text-red-600">{gpsError}</span>
           ) : (
-            <span className="text-slate-500">Getting location...</span>
+            <span className="text-slate-500">{tr("px.e0571a04", "Getting location...")}</span>
           )}
         </div>
         {rule && (
           <div className="text-[10px] text-slate-500 mt-1">
-            Rule: {rule.radiusMeters}m radius • Start: {rule.workingHoursStart} • Grace: {rule.lateGraceMinutes}min
+            {tr("px.90deabb7", "Rule:")}{" "}{rule.radiusMeters}{tr("px.6231d571", "m radius • Start:")}{" "}{rule.workingHoursStart}{" "}{tr("px.f7a43ded", "• Grace:")}{" "}{rule.lateGraceMinutes}{tr("px.b6c935d4", "min")}
           </div>
         )}
       </div>
@@ -195,26 +197,26 @@ export default function StaffAttendancePage() {
       {today ? (
         <div className={`rounded-2xl p-5 mb-4 border-2 ${isCheckedIn ? "bg-green-50 border-green-300" : "bg-slate-50 border-slate-200"}`}>
           <div className="text-center mb-3">
-            <div className="text-xs text-slate-500 mb-1">Today's Status</div>
+            <div className="text-xs text-slate-500 mb-1">{tr("px.2160437a", "Today's Status")}</div>
             <div className={`text-2xl font-bold ${isCheckedIn ? "text-green-700" : "text-slate-700"}`}>
-              {isCheckedIn ? "Checked In" : "Complete"}
+              {isCheckedIn ? tr("px.fd932879", "Checked In") : tr("px.1f5a1abf", "Complete")}
             </div>
             {today.isLate && (
               <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-[10px] font-medium">
-                <AlertTriangle size={10} /> Late by {today.lateMinutes}min
+                <AlertTriangle size={10} />{" "}{tr("px.1d513116", "Late by")}{" "}{today.lateMinutes}{tr("px.b6c935d4", "min")}
               </div>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="bg-white/60 p-2 rounded-lg text-center">
-              <div className="text-[10px] text-slate-500">Check In</div>
+              <div className="text-[10px] text-slate-500">{tr("px.d37a6b7f", "Check In")}</div>
               <div className="font-bold text-slate-800">
                 {new Date(today.checkInAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </div>
             </div>
             <div className="bg-white/60 p-2 rounded-lg text-center">
-              <div className="text-[10px] text-slate-500">Check Out</div>
+              <div className="text-[10px] text-slate-500">{tr("px.87499892", "Check Out")}</div>
               <div className="font-bold text-slate-800">
                 {today.checkOutAt ? new Date(today.checkOutAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
               </div>
@@ -224,7 +226,7 @@ export default function StaffAttendancePage() {
       ) : (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-4 text-center">
           <Clock className="mx-auto text-slate-300 mb-2" size={32} />
-          <p className="text-sm text-slate-500">Not checked in yet</p>
+          <p className="text-sm text-slate-500">{tr("px.133c06ad", "Not checked in yet")}</p>
         </div>
       )}
 
@@ -239,20 +241,20 @@ export default function StaffAttendancePage() {
         {!isCheckedIn && (
           <button onClick={() => startAction("CHECK_IN")} disabled={processing}
             className="w-full bg-green-600 text-white py-4 rounded-xl font-bold disabled:opacity-50 flex items-center justify-center gap-2">
-            <Camera size={18} /> Check In with Selfie
+            <Camera size={18} />{" "}{tr("px.230d0d5b", "Check In with Selfie")}
           </button>
         )}
         {isCheckedIn && (
           <button onClick={() => startAction("CHECK_OUT")} disabled={processing}
             className="w-full bg-red-600 text-white py-4 rounded-xl font-bold disabled:opacity-50 flex items-center justify-center gap-2">
-            <Camera size={18} /> Check Out with Selfie
+            <Camera size={18} />{" "}{tr("px.9c247cbf", "Check Out with Selfie")}
           </button>
         )}
       </div>
 
       {/* Info */}
       <div className="mt-6 text-[10px] text-slate-400 text-center">
-        Your selfie and location will be recorded for attendance verification.
+        {tr("px.cb11d0eb", "Your selfie and location will be recorded for attendance verification.")}
       </div>
 
       {/* Camera Modal */}

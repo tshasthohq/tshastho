@@ -6,6 +6,7 @@ import { BadgeCheck, Loader2, Phone, HeartHandshake, Droplet } from "lucide-reac
 import BackHeader from "@/components/BackHeader";
 import { groupLabel } from "@/lib/bd-locations";
 import { useAuth } from "@/hooks/useAuth";
+import { badgeFor, nextEligibleDate } from "@/lib/blood-milestones";
 
 const ST: Record<string, string> = {
   OPEN: "bg-amber-100 text-amber-700",
@@ -166,7 +167,26 @@ export default function MyBloodPage() {
                   {data.eligible ? "You are eligible and visible to requesters" : "Currently not shown in search (paused or donated recently)"}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 mt-4">
+                {(() => {
+                const b = badgeFor(donor.totalDonations || 0);
+                const nd = nextEligibleDate(donor.lastDonationDate, donor.gender);
+                return (
+                  <div className="mt-4 rounded-xl bg-amber-50 border border-amber-100 p-3">
+                    <p className="font-bold text-sm text-amber-800">{b.current ? `🏅 ${b.current.label}` : "No badge yet"}</p>
+                    <p className="text-xs text-amber-700 mt-0.5">
+                      {b.next ? `${b.toNext} more donation${b.toNext > 1 ? "s" : ""} to reach ${b.next.label}` : "You reached the top badge. Thank you!"}
+                    </p>
+                    {b.current && (
+                      <Link href="/blood-bank/me/certificate" className="inline-block mt-2 text-xs font-bold text-amber-800 underline">View certificate</Link>
+                    )}
+                    {nd && !data.eligible && nd.getTime() > Date.now() && (
+                      <p className="text-xs text-amber-700 mt-1">You can donate again on {nd.toLocaleDateString()}</p>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="grid grid-cols-2 gap-3 mt-4">
                   <button disabled={busy === "me"} onClick={() => patchMe({ action: "toggle", isAvailable: !donor.isAvailable })}
                     className="py-3 rounded-xl font-bold text-sm bg-slate-100 text-slate-800 disabled:opacity-60">
                     {donor.isAvailable ? "Pause donating" : "Resume donating"}
@@ -232,6 +252,9 @@ export default function MyBloodPage() {
             )}
           </>
         )}
+        <div className="text-center pt-4 pb-6">
+          <Link href="/blood-bank/me/privacy" className="text-xs font-bold text-slate-500 underline">Data and privacy: download or delete my donor data</Link>
+        </div>
       </div>
     </div>
   );

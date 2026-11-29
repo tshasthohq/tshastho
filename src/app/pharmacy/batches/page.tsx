@@ -7,8 +7,10 @@ import {
   Package, AlertTriangle, Clock, Search, ArrowLeft, 
   Calendar, CheckCircle2, Truck, Box
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function BatchesPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [batches, setBatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +76,7 @@ export default function BatchesPage() {
               <ArrowLeft size={20} className="text-slate-600" />
             </Link>
             <h1 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-              <Box className="text-indigo-600" size={20}/> Batches & Expiry
+              <Box className="text-indigo-600" size={20}/>{" "}{tr("px.a1768b48", "Batches & Expiry")}
             </h1>
           </div>
         </div>
@@ -85,7 +87,7 @@ export default function BatchesPage() {
         {/* Summary Cards */}
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Batches</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">{tr("px.c22d763a", "Total Batches")}</p>
             <p className="text-xl font-black text-slate-800">{batches.length}</p>
           </div>
           <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 shadow-sm text-center">
@@ -93,7 +95,7 @@ export default function BatchesPage() {
             <p className="text-xl font-black text-orange-700">{expiringCount}</p>
           </div>
           <div className="bg-red-50 p-4 rounded-2xl border border-red-100 shadow-sm text-center">
-            <p className="text-[10px] font-bold text-red-600 uppercase tracking-wider mb-1">Expired</p>
+            <p className="text-[10px] font-bold text-red-600 uppercase tracking-wider mb-1">{tr("px.a689a999", "Expired")}</p>
             <p className="text-xl font-black text-red-700">{expiredCount}</p>
           </div>
         </div>
@@ -104,7 +106,7 @@ export default function BatchesPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
             <input 
               value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by medicine name or batch no..." 
+              placeholder={tr("px.573227b2", "Search by medicine name or batch no...")} 
               className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm font-medium shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all" 
             />
           </div>
@@ -140,8 +142,8 @@ export default function BatchesPage() {
             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <Package className="text-slate-300" size={32} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No batches found</h3>
-            <p className="text-slate-500 text-sm">Batches are created when you receive a purchase order.</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-1">{tr("px.389e4bfb", "No batches found")}</h3>
+            <p className="text-slate-500 text-sm">{tr("px.30c33248", "Batches are created when you receive a purchase order.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -154,7 +156,7 @@ export default function BatchesPage() {
                   <div className="flex justify-between items-start">
                     <div>
                       <h3 className="font-bold text-slate-800 text-base leading-tight">{b.medicine?.name}</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{b.medicine?.brand || "No brand"}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">{b.medicine?.brand || tr("px.4b46a784", "No brand")}</p>
                     </div>
                     <span className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold uppercase tracking-wider ${getExpiryColor(days)}`}>
                       {days < 0 ? `Expired ${Math.abs(days)}d ago` : `${days}d left`}
@@ -164,12 +166,12 @@ export default function BatchesPage() {
                   {/* Batch Info */}
                   <div className="grid grid-cols-2 gap-3 mt-1">
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Batch No</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">{tr("px.e7d4ae81", "Batch No")}</p>
                       <p className="font-mono text-sm font-semibold text-slate-700">{b.batchNumber}</p>
                     </div>
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Quantity</p>
-                      <p className="font-bold text-sm text-slate-800">{b.quantity} pcs</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">{tr("px.44f6af69", "Quantity")}</p>
+                      <p className="font-bold text-sm text-slate-800">{b.quantity}{" "}{tr("px.853268f8", "pcs")}</p>
                     </div>
                   </div>
 
@@ -177,11 +179,11 @@ export default function BatchesPage() {
                   <div className="flex flex-col gap-1.5 mt-auto pt-3 border-t border-slate-100 text-xs text-slate-500">
                     <div className="flex items-center gap-2">
                       <Calendar size={14} className="text-indigo-400" />
-                      Expiry: <span className="font-medium text-slate-700">{new Date(b.expiryDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                      {tr("px.d1694635", "Expiry:")}{" "}<span className="font-medium text-slate-700">{new Date(b.expiryDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Truck size={14} className="text-emerald-400" />
-                      Supplier: <span className="font-medium text-slate-700">{b.supplier?.name || "N/A"}</span>
+                      {tr("px.1c8a2129", "Supplier:")}{" "}<span className="font-medium text-slate-700">{b.supplier?.name || "N/A"}</span>
                     </div>
                   </div>
 

@@ -39,7 +39,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       status: r.status,
       phone: r.donor.showPhone ? r.donor.user?.phone || null : null,
     }));
-    return NextResponse.json({ responders });
+    const offers = await prisma.bloodBankOffer.findMany({
+      where: { requestId: id, status: "ACTIVE", holdUntil: { gt: new Date() } },
+      select: { units: true, bloodBank: { select: { name: true, phone: true } } },
+      orderBy: { createdAt: "asc" },
+    });
+    const banks = offers.map((o) => ({
+      name: `${o.bloodBank.name} (blood bank, ${o.units} bag${o.units > 1 ? "s" : ""})`,
+      verified: true, totalDonations: 0, status: "ACCEPTED", phone: o.bloodBank.phone,
+    }));
+    return NextResponse.json({ responders: [...banks, ...responders] });
   } catch (e) {
     console.error("[BLOOD_RESPONDERS]", e);
     return NextResponse.json({ error: "Failed to load responders" }, { status: 500 });

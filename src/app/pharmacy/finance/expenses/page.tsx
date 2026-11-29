@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Plus, Receipt, X, Trash2 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const CATEGORIES = ["RENT", "SALARY", "UTILITY", "TRANSPORT", "PURCHASE", "MAINTENANCE", "MARKETING", "TAX", "MISC"];
 
 export default function ExpensesPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [expenses, setExpenses] = useState<any[]>([]);
   const [summary, setSummary] = useState<any[]>([]);
@@ -46,7 +48,7 @@ export default function ExpensesPage() {
       setForm({ category: "MISC", amount: 0, description: "", expenseDate: "", notes: "" });
       load();
     } else {
-      setMessage(data.message || "Failed to save");
+      setMessage(data.message || tr("px.23778b5f", "Failed to save"));
     }
   };
 
@@ -58,16 +60,16 @@ export default function ExpensesPage() {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
           <Receipt className="text-red-600" size={22} />
-          <h1 className="text-xl font-bold text-slate-800">Expenses</h1>
+          <h1 className="text-xl font-bold text-slate-800">{tr("px.8d437dbf", "Expenses")}</h1>
         </div>
         <button onClick={() => setShowForm(true)}
           className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium">
-          <Plus size={16} /> Add
+          <Plus size={16} />{" "}{tr("px.61cc55aa", "Add")}
         </button>
       </div>
 
       <div className="bg-red-50 border border-red-100 rounded-2xl p-4 mb-4">
-        <div className="text-xs text-red-700 mb-1">Total Expenses</div>
+        <div className="text-xs text-red-700 mb-1">{tr("px.750134b6", "Total Expenses")}</div>
         <div className="text-2xl font-bold text-red-700">৳ {totalExpense.toFixed(2)}</div>
       </div>
 
@@ -76,7 +78,7 @@ export default function ExpensesPage() {
           className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap ${
             filter === "" ? "bg-blue-600 text-white" : "bg-white border border-slate-200"
           }`}>
-          All
+          {tr("px.6a720856", "All")}
         </button>
         {CATEGORIES.map((c) => (
           <button key={c} onClick={() => setFilter(c)}
@@ -89,10 +91,10 @@ export default function ExpensesPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : expenses.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl text-slate-500">
-          No expenses found.
+          {tr("px.d69be438", "No expenses found.")}
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100">
@@ -123,45 +125,45 @@ export default function ExpensesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white">
-              <h2 className="font-bold">New Expense</h2>
+              <h2 className="font-bold">{tr("px.7c3ae05c", "New Expense")}</h2>
               <button onClick={() => setShowForm(false)}><X size={20} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-3">
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Category *</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.b1e976a0", "Category *")}</label>
                 <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
                   {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Amount (৳) *</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.792223a8", "Amount (৳) *")}</label>
                 <input required type="number" min={0} step="0.01" value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Description *</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.b5bba38a", "Description *")}</label>
                 <input required value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="e.g. Shop rent for October"
+                  placeholder={tr("px.7b9bd0cb", "e.g. Shop rent for October")}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Date</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.eb9a4bc1", "Date")}</label>
                 <input type="date" value={form.expenseDate}
                   onChange={(e) => setForm({ ...form, expenseDate: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Notes</label>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">{tr("px.70440046", "Notes")}</label>
                 <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   rows={2} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
               </div>
               {message && <p className="text-sm text-red-600">{message}</p>}
               <button type="submit" disabled={saving}
                 className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-                {saving ? "Saving..." : "Save Expense"}
+                {saving ? tr("px.ae7e8875", "Saving...") : tr("px.b89a5c08", "Save Expense")}
               </button>
             </form>
           </div>

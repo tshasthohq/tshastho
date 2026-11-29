@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Receipt, Download, User } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function VatInvoicesPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,27 +50,27 @@ export default function VatInvoicesPage() {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
           <Receipt className="text-blue-600" size={22} />
-          <h1 className="text-xl font-bold text-slate-800">VAT Invoices</h1>
+          <h1 className="text-xl font-bold text-slate-800">{tr("px.bb7304aa", "VAT Invoices")}</h1>
         </div>
         {invoices.length > 0 && (
           <button onClick={downloadCsv}
             className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-xl text-sm font-medium">
-            <Download size={14} /> CSV
+            <Download size={14} />{" "}{tr("px.32811883", "CSV")}
           </button>
         )}
       </div>
 
       <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-4">
-        <div className="text-xs text-blue-700">Total VAT Collected</div>
+        <div className="text-xs text-blue-700">{tr("px.b255df32", "Total VAT Collected")}</div>
         <div className="text-2xl font-bold text-blue-700">৳ {totalVat.toFixed(2)}</div>
-        <div className="text-xs text-blue-600 mt-1">{invoices.length} invoices</div>
+        <div className="text-xs text-blue-600 mt-1">{invoices.length}{" "}{tr("px.c3e815af", "invoices")}</div>
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-500 p-8">{tr("px.b04ba49f", "Loading...")}</div>
       ) : invoices.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-2xl text-slate-500 text-sm">
-          No VAT invoices yet. Enable VAT in Tax Config to start tracking.
+          {tr("px.1b1b658d", "No VAT invoices yet. Enable VAT in Tax Config to start tracking.")}
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100">
@@ -87,7 +89,7 @@ export default function VatInvoicesPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs text-slate-500">VAT {i.vatRate}%</div>
+                  <div className="text-xs text-slate-500">{tr("px.5f54ad7b", "VAT")}{" "}{i.vatRate}%</div>
                   <div className="font-bold text-blue-600">৳{Number(i.vatAmount).toFixed(2)}</div>
                 </div>
               </div>

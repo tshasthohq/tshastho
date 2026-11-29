@@ -1,3 +1,4 @@
+import { limitByIp } from "@/lib/blood-rate-limit";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseGroup, clean } from "@/lib/blood";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 const RANK: Record<string, number> = { AVAILABLE: 0, LOW: 1, OUT: 2 };
 
 export async function GET(req: Request) {
+  const lim = limitByIp(req, "blood-banks", 60, 60_000);
+  if (!lim.ok) return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429, headers: { "Retry-After": String(lim.retryAfter) } });
   try {
     const sp = new URL(req.url).searchParams;
     const group = parseGroup(sp.get("bloodGroup"));

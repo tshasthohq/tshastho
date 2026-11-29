@@ -5,8 +5,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
 import { Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle, ArrowLeft, FileUp } from "lucide-react";
 import PharmacyNav from "@/components/pharmacy/PharmacyNav";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function BulkImportPage() {
+  const { t: tr } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
   const [mode, setMode] = useState<"skip" | "update">("skip");
@@ -63,7 +65,7 @@ export default function BulkImportPage() {
       const text = await file.text();
       const rows = parseCsv(text);
       if (rows.length === 0) {
-        setError("CSV is empty or invalid");
+        setError(tr("px.37401409", "CSV is empty or invalid"));
         setUploading(false);
         return;
       }
@@ -78,10 +80,10 @@ export default function BulkImportPage() {
       if (res.ok) {
         setResult(data);
       } else {
-        setError(data.message || "Import failed");
+        setError(data.message || tr("px.fbae8929", "Import failed"));
       }
     } catch (err) {
-      setError("Failed to read file");
+      setError(tr("px.e4cda244", "Failed to read file"));
     }
     setUploading(false);
     if (e.target) e.target.value = "";
@@ -101,7 +103,7 @@ export default function BulkImportPage() {
           className="group inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-indigo-600 transition-all bg-white px-4 py-2.5 rounded-full shadow-sm border border-slate-200/60 mb-6 hover:shadow-md"
         >
           <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> 
-          Back to Medicines
+          {tr("px.a1b661ec", "Back to Medicines")}
         </button>
 
         {/* Page Header */}
@@ -110,8 +112,8 @@ export default function BulkImportPage() {
             <FileSpreadsheet size={28} />
           </div>
           <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Bulk Import / Export</h1>
-            <p className="text-sm text-slate-500 mt-1 font-medium">Manage your inventory efficiently using CSV files.</p>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">{tr("px.8a5930dd", "Bulk Import / Export")}</h1>
+            <p className="text-sm text-slate-500 mt-1 font-medium">{tr("px.e7d3f9c7", "Manage your inventory efficiently using CSV files.")}</p>
           </div>
         </div>
 
@@ -123,17 +125,17 @@ export default function BulkImportPage() {
                 <div className="p-1.5 bg-green-100 text-green-600 rounded-lg">
                   <Download size={16} />
                 </div>
-                Export Data
+                {tr("px.f601e908", "Export Data")}
               </h2>
               <p className="text-sm text-slate-500 mb-6 leading-relaxed">
-                Download your entire medicine inventory as a CSV file. You can edit it in Excel or Google Sheets, and then re-import it.
+                {tr("px.43dfe8b4", "Download your entire medicine inventory as a CSV file. You can edit it in Excel or Google Sheets, and then re-import it.")}
               </p>
             </div>
             <button
               onClick={handleExport}
               className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 rounded-xl text-sm font-semibold transition-all shadow-sm"
             >
-              <Download size={18} /> Download CSV
+              <Download size={18} />{" "}{tr("px.eaa216ad", "Download CSV")}
             </button>
           </div>
 
@@ -143,9 +145,9 @@ export default function BulkImportPage() {
               <div className="p-1.5 bg-blue-100 text-blue-600 rounded-lg">
                 <Upload size={16} />
               </div>
-              Import Settings
+              {tr("px.244ca963", "Import Settings")}
             </h2>
-            <p className="text-sm text-slate-500 mb-6">Choose how to handle medicines that already exist in your system.</p>
+            <p className="text-sm text-slate-500 mb-6">{tr("px.3af9e41a", "Choose how to handle medicines that already exist in your system.")}</p>
             
             <div className="bg-slate-50 p-1.5 rounded-xl flex gap-1 border border-slate-200/60">
               <button
@@ -156,7 +158,7 @@ export default function BulkImportPage() {
                     : "text-slate-500 hover:text-slate-700"
                 }`}
               >
-                Skip Existing
+                {tr("px.e92958a6", "Skip Existing")}
               </button>
               <button
                 onClick={() => setMode("update")}
@@ -166,7 +168,7 @@ export default function BulkImportPage() {
                     : "text-slate-500 hover:text-slate-700"
                 }`}
               >
-                Update Existing
+                {tr("px.69fa701c", "Update Existing")}
               </button>
             </div>
           </div>
@@ -180,9 +182,9 @@ export default function BulkImportPage() {
                 <FileUp size={28} className={uploading ? "text-indigo-500 animate-pulse" : "text-indigo-500"} />
               </div>
               <p className="text-base font-bold text-slate-700 mb-1">
-                {uploading ? "Processing your file..." : "Click to upload or drag and drop"}
+                {uploading ? tr("px.f02b73bb", "Processing your file...") : tr("px.f6d969d9", "Click to upload or drag and drop")}
               </p>
-              <p className="text-sm text-slate-500">CSV files only (Max 2000 rows)</p>
+              <p className="text-sm text-slate-500">{tr("px.6ace50d2", "CSV files only (Max 2000 rows)")}</p>
             </div>
             <input 
               type="file" 
@@ -202,37 +204,37 @@ export default function BulkImportPage() {
                 <CheckCircle size={24} />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-lg">Import Completed</h3>
-                <p className="text-sm text-slate-500">Your data has been processed successfully.</p>
+                <h3 className="font-bold text-slate-900 text-lg">{tr("px.d49ba8d2", "Import Completed")}</h3>
+                <p className="text-sm text-slate-500">{tr("px.1625c630", "Your data has been processed successfully.")}</p>
               </div>
             </div>
             
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">Created</div>
+                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">{tr("px.accf40c8", "Created")}</div>
                 <div className="font-extrabold text-green-600 text-2xl">{result.summary.created}</div>
               </div>
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">Updated</div>
+                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">{tr("px.f2f8570d", "Updated")}</div>
                 <div className="font-extrabold text-blue-600 text-2xl">{result.summary.updated}</div>
               </div>
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">Skipped</div>
+                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">{tr("px.5a000ad7", "Skipped")}</div>
                 <div className="font-extrabold text-slate-700 text-2xl">{result.summary.skipped}</div>
               </div>
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">Errors</div>
+                <div className="text-slate-500 mb-1 text-xs uppercase font-bold tracking-wider">{tr("px.805e86a8", "Errors")}</div>
                 <div className="font-extrabold text-red-500 text-2xl">{result.summary.errors}</div>
               </div>
             </div>
 
             {result.errors?.length > 0 && (
               <details className="mt-5 text-sm bg-red-50/50 rounded-xl border border-red-100 p-4">
-                <summary className="cursor-pointer text-red-600 font-bold">View Row Errors</summary>
+                <summary className="cursor-pointer text-red-600 font-bold">{tr("px.466f6d83", "View Row Errors")}</summary>
                 <div className="mt-3 space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                   {result.errors.map((e: any, i: number) => (
                     <div key={i} className="bg-white p-3 rounded-lg text-red-700 text-xs border border-red-100 shadow-sm">
-                      <span className="font-bold">Row {e.row}:</span> {e.message}
+                      <span className="font-bold">{tr("px.9bf7a8e8", "Row")}{" "}{e.row}:</span> {e.message}
                     </div>
                   ))}
                 </div>
@@ -257,12 +259,10 @@ export default function BulkImportPage() {
           <div className="relative z-10">
             <strong className="text-white text-sm font-bold block mb-4 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
-              CSV Format Reference
+              {tr("px.41e03dff", "CSV Format Reference")}
             </strong>
             <pre className="bg-slate-950/50 p-4 rounded-xl overflow-x-auto text-[12px] text-indigo-300 border border-slate-800 shadow-inner font-mono leading-relaxed custom-scrollbar">
-name,brand,genericName,category,unit,purchasePrice,sellingPrice,stock,stripsize,boxSize,manufacturer
-Napa,Square,Paracetamol,Analgesic,piece,0.5,1,500,10,100,Square Pharmaceuticals
-SecIo,Eskay,Omeprazole,Antacid,piece,3,5,200,10,100,Eskayef
+{tr("px.7bf9beb6", "name,brand,genericName,category,unit,purchasePrice,sellingPrice,stock,stripsize,boxSize,manufacturer Napa,Square,Paracetamol,Analgesic,piece,0.5,1,500,10,100,Square Pharmaceuticals SecIo,Eskay,Omeprazole,Antacid,piece,3,5,200,10,100,Eskayef")}
             </pre>
           </div>
         </div>

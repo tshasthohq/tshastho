@@ -2,8 +2,10 @@
 
 import { useEffect, useState, useRef } from "react";
 import { Search, MessageSquare, ArrowLeft, Send, User, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function DoctorChatPage() {
+  const { t: tr } = useLanguage();
   const [threads, setThreads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -98,18 +100,18 @@ export default function DoctorChatPage() {
             {selectedThread.patient?.name?.charAt(0).toUpperCase() || 'P'}
           </div>
           <div className="flex-1">
-            <h3 className="font-bold text-slate-800">{selectedThread.patient?.name || 'Patient'}</h3>
-            <p className="text-xs text-slate-500">{selectedThread.patient?.phone || 'Patient Account'}</p>
+            <h3 className="font-bold text-slate-800">{selectedThread.patient?.name || tr("px.de5c57ff", "Patient")}</h3>
+            <p className="text-xs text-slate-500">{selectedThread.patient?.phone || tr("px.a1b2bb54", "Patient Account")}</p>
           </div>
         </div>
 
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 flex flex-col">
           {loadingMsgs ? (
-            <div className="text-center text-slate-500 text-sm mt-10">Loading messages...</div>
+            <div className="text-center text-slate-500 text-sm mt-10">{tr("px.77b62232", "Loading messages...")}</div>
           ) : messages.length === 0 ? (
             <div className="text-center text-slate-500 text-sm bg-white/80 p-4 rounded-xl mx-auto w-fit shadow-sm border border-slate-200 my-auto">
-              Say hi to start the conversation!
+              {tr("px.56402749", "Say hi to start the conversation!")}
             </div>
           ) : (
             messages.map((msg) => {
@@ -136,7 +138,7 @@ export default function DoctorChatPage() {
               type="text"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              placeholder="Type a message..."
+              placeholder={tr("px.09bdffe9", "Type a message...")}
               className="flex-1 bg-slate-100 border border-slate-200 rounded-full px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <button 
@@ -156,15 +158,15 @@ export default function DoctorChatPage() {
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto min-h-[80vh] flex flex-col">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Messages</h1>
-        <p className="text-slate-500 text-sm">Communicate with your patients securely.</p>
+        <h1 className="text-2xl font-bold text-slate-800">{tr("px.f1702b46", "Messages")}</h1>
+        <p className="text-slate-500 text-sm">{tr("px.826a3bac", "Communicate with your patients securely.")}</p>
       </div>
 
       <div className="relative mb-6">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
         <input 
           type="text" 
-          placeholder="Search patients..." 
+          placeholder={tr("px.dbf8955e", "Search patients...")} 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm shadow-sm"
@@ -172,15 +174,15 @@ export default function DoctorChatPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 mt-10">Loading conversations...</div>
+        <div className="text-center text-slate-500 mt-10">{tr("px.05af3504", "Loading conversations...")}</div>
       ) : filteredThreads.length === 0 ? (
         <div className="flex-1 bg-white rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center p-8 text-center min-h-[40vh]">
           <div className="w-24 h-24 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-6">
             <MessageSquare size={40} />
           </div>
-          <h3 className="text-slate-800 font-bold text-2xl mb-2">No conversations yet</h3>
+          <h3 className="text-slate-800 font-bold text-2xl mb-2">{tr("px.f58811ba", "No conversations yet")}</h3>
           <p className="text-slate-500 text-sm mb-8 max-w-md">
-            Your inbox is empty. When you start a telemedicine session or message a patient, the conversation will appear here.
+            {tr("px.5299af8a", "Your inbox is empty. When you start a telemedicine session or message a patient, the conversation will appear here.")}
           </p>
         </div>
       ) : (
@@ -198,14 +200,14 @@ export default function DoctorChatPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center mb-1">
-                    <h3 className="font-bold text-slate-800 truncate">{thread.patient?.name || 'Patient'}</h3>
+                    <h3 className="font-bold text-slate-800 truncate">{thread.patient?.name || tr("px.de5c57ff", "Patient")}</h3>
                     <span className="text-[10px] text-slate-400 font-medium">
                       {thread.lastMessageAt ? new Date(thread.lastMessageAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <p className={`text-sm truncate pr-4 ${hasUnread ? 'text-slate-800 font-semibold' : 'text-slate-500'}`}>
-                      {thread.lastMessage || 'Started a conversation'}
+                      {thread.lastMessage || tr("px.14ad6e16", "Started a conversation")}
                     </p>
                     {hasUnread && (
                       <span className="w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center flex-shrink-0">

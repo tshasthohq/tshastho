@@ -9,8 +9,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function PharmacyInventoryPageInner() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -62,11 +64,11 @@ function PharmacyInventoryPageInner() {
               <ArrowLeft size={20} className="text-slate-600" />
             </button>
             <h1 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-              <Activity className="text-indigo-600" size={20}/> Inventory Overview
+              <Activity className="text-indigo-600" size={20}/>{" "}{tr("px.6c60ff18", "Inventory Overview")}
             </h1>
           </div>
           <Link href="/pharmacy/medicines" className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md shadow-indigo-500/20 transition-all">
-            Manage <ChevronRight size={16} />
+            {tr("px.bf58d17e", "Manage")}{" "}<ChevronRight size={16} />
           </Link>
         </div>
       </header>
@@ -75,7 +77,7 @@ function PharmacyInventoryPageInner() {
         
         {/* Stock Overview */}
         <div>
-          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">Stock Overview</h2>
+          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">{tr("px.e7c372bc", "Stock Overview")}</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             {stockStats.map((s, i) => (
               <div key={i} className={`bg-white rounded-2xl p-4 border shadow-sm flex items-center gap-3 ${s.color}`}>
@@ -93,7 +95,7 @@ function PharmacyInventoryPageInner() {
 
         {/* Expiry Overview */}
         <div>
-          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">Expiry Overview</h2>
+          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">{tr("px.d771768b", "Expiry Overview")}</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             {expiryStats.map((s, i) => (
               <div key={i} className={`rounded-2xl p-4 border flex flex-col justify-center ${s.color}`}>
@@ -114,12 +116,12 @@ function PharmacyInventoryPageInner() {
               <CheckCircle2 size={24} className="text-white" />
             </div>
             <div>
-              <h3 className="font-bold text-lg">All Stats are Live!</h3>
-              <p className="text-indigo-100 text-sm mt-0.5">Your inventory is synced with the database.</p>
+              <h3 className="font-bold text-lg">{tr("px.cde7db94", "All Stats are Live!")}</h3>
+              <p className="text-indigo-100 text-sm mt-0.5">{tr("px.888a2eeb", "Your inventory is synced with the database.")}</p>
             </div>
           </div>
           <Link href="/pharmacy/medicines" className="w-full md:w-auto px-6 py-3 bg-white text-indigo-700 font-bold rounded-xl text-center hover:bg-slate-50 transition-colors shadow-sm">
-            Go to Medicines List
+            {tr("px.a7370f9c", "Go to Medicines List")}
           </Link>
         </div>
 

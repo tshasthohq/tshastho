@@ -4,8 +4,10 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Send, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function ChatRoomPage() {
+  const { t: tr } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
@@ -72,12 +74,12 @@ export default function ChatRoomPage() {
     return (
       <div className="h-[100dvh] flex flex-col items-center justify-center bg-slate-50">
         <Loader2 className="animate-spin text-blue-600 mb-4" size={32} />
-        <p className="text-slate-500">Loading chat...</p>
+        <p className="text-slate-500">{tr("px.ad6247d1", "Loading chat...")}</p>
       </div>
     );
   }
   
-  if (!thread) return <div className="p-6 text-center text-red-500">Chat not found.</div>;
+  if (!thread) return <div className="p-6 text-center text-red-500">{tr("px.f9170abb", "Chat not found.")}</div>;
 
   const otherPersonName = user?.id === thread.doctor?.userId 
     ? thread.patient?.name 
@@ -94,8 +96,8 @@ export default function ChatRoomPage() {
           {otherPersonName?.charAt(0).toUpperCase() || 'U'}
         </div>
         <div className="flex-1">
-          <h3 className="font-bold text-slate-800">{otherPersonName || 'User'}</h3>
-          <p className="text-xs text-slate-500">Online</p>
+          <h3 className="font-bold text-slate-800">{otherPersonName || tr("px.9f8a2389", "User")}</h3>
+          <p className="text-xs text-slate-500">{tr("px.c3e839df", "Online")}</p>
         </div>
       </div>
 
@@ -103,7 +105,7 @@ export default function ChatRoomPage() {
       <div className="flex-1 overflow-y-auto p-4 space-y-4 flex flex-col">
         {messages.length === 0 ? (
           <div className="text-center text-slate-500 text-sm bg-white/80 p-4 rounded-xl mx-auto w-fit shadow-sm border border-slate-200 my-auto">
-            Start the conversation!
+            {tr("px.4e75e083", "Start the conversation!")}
           </div>
         ) : (
           messages.map((msg) => {
@@ -130,7 +132,7 @@ export default function ChatRoomPage() {
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Type a message..."
+            placeholder={tr("px.09bdffe9", "Type a message...")}
             className="flex-1 bg-slate-100 border-none rounded-full px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button 

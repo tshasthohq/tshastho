@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CreditCard, Building2, Smartphone, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function WalletTopupPage() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const [methods, setMethods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,10 +59,10 @@ export default function WalletTopupPage() {
       if (data.success && data.redirectUrl) {
         window.location.href = data.redirectUrl;
       } else {
-        setError(data.error || "Top-up failed");
+        setError(data.error || tr("px.3142973b", "Top-up failed"));
       }
     } catch (err) {
-      setError("Network error. Please try again.");
+      setError(tr("px.1e3de5e0", "Network error. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -69,7 +71,7 @@ export default function WalletTopupPage() {
   const handleManual = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMethod || !trxId) {
-      setError("Please select a method and enter Transaction ID.");
+      setError(tr("px.7502a6bc", "Please select a method and enter Transaction ID."));
       return;
     }
     setSubmitting(true);
@@ -84,10 +86,10 @@ export default function WalletTopupPage() {
       if (data.success) {
         setSuccess(true);
       } else {
-        setError(data.error || "Request failed");
+        setError(data.error || tr("px.9fcda32c", "Request failed"));
       }
     } catch (err) {
-      setError("Network error. Please try again.");
+      setError(tr("px.1e3de5e0", "Network error. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -99,9 +101,9 @@ export default function WalletTopupPage() {
     return (
       <div className="min-h-screen bg-slate-50 p-6 flex flex-col items-center justify-center text-center">
         <CheckCircle2 size={64} className="text-green-500 mb-4" />
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Request Submitted!</h2>
-        <p className="text-slate-600 mb-6 max-w-sm">Your manual top-up request is pending. Admin will verify your Transaction ID and add the balance shortly.</p>
-        <Link href="/wallet" className="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium">Back to Wallet</Link>
+        <h2 className="text-2xl font-bold text-slate-800 mb-2">{tr("px.015557eb", "Request Submitted!")}</h2>
+        <p className="text-slate-600 mb-6 max-w-sm">{tr("px.36096a41", "Your manual top-up request is pending. Admin will verify your Transaction ID and add the balance shortly.")}</p>
+        <Link href="/wallet" className="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium">{tr("px.4f887177", "Back to Wallet")}</Link>
       </div>
     );
   }
@@ -113,7 +115,7 @@ export default function WalletTopupPage() {
           <Link href="/wallet" className="p-2 bg-white rounded-full shadow-sm">
             <ArrowLeft size={20} className="text-slate-600" />
           </Link>
-          <h1 className="text-xl font-bold text-slate-800">Top Up Wallet</h1>
+          <h1 className="text-xl font-bold text-slate-800">{tr("px.18752739", "Top Up Wallet")}</h1>
         </div>
 
         <div className="flex bg-slate-200 p-1 rounded-xl mb-6">
@@ -122,14 +124,14 @@ export default function WalletTopupPage() {
             onClick={() => { setTopupType("AUTOMATED"); setError(""); }}
             className={`flex-1 py-2 text-sm font-medium rounded-lg transition ${topupType === "AUTOMATED" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600"}`}
           >
-            Automatic (Instant)
+            {tr("px.94f7e2d1", "Automatic (Instant)")}
           </button>
           )}
           <button
             onClick={() => { setTopupType("MANUAL"); setError(""); }}
             className={`flex-1 py-2 text-sm font-medium rounded-lg transition ${topupType === "MANUAL" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600"}`}
           >
-            Manual (Admin)
+            {tr("px.86d5f27a", "Manual (Admin)")}
           </button>
         </div>
 
@@ -137,7 +139,7 @@ export default function WalletTopupPage() {
           {topupType === "AUTOMATED" ? (
             <form onSubmit={handleAutomated} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Amount (BDT)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{tr("px.b649fcaf", "Amount (BDT)")}</label>
                 <input
                   type="number"
                   required
@@ -146,18 +148,18 @@ export default function WalletTopupPage() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter amount (e.g. 500)"
+                  placeholder={tr("px.9bb71109", "Enter amount (e.g. 500)")}
                 />
               </div>
               {error && <div className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</div>}
               <button type="submit" disabled={submitting} className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-                <CreditCard size={18} /> {submitting ? "Processing..." : "Proceed to Pay"}
+                <CreditCard size={18} /> {submitting ? tr("px.272bc02e", "Processing...") : tr("px.dcdf3b2c", "Proceed to Pay")}
               </button>
             </form>
           ) : (
             <form onSubmit={handleManual} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Amount (BDT)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{tr("px.b649fcaf", "Amount (BDT)")}</label>
                 <input
                   type="number"
                   required
@@ -166,18 +168,18 @@ export default function WalletTopupPage() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter amount"
+                  placeholder={tr("px.01f20462", "Enter amount")}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Select Payment Method</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{tr("px.fcda1cae", "Select Payment Method")}</label>
                 <select
                   required
                   value={selectedMethod}
                   onChange={(e) => setSelectedMethod(e.target.value)}
                   className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="">-- Select Method --</option>
+                  <option value="">{tr("px.47d8e63c", "-- Select Method --")}</option>
                   {methods.map((m) => (
                     <option key={m.method} value={m.method}>
                       {m.method.replace(/_/g, ' ')}
@@ -189,7 +191,7 @@ export default function WalletTopupPage() {
               {/* CRITICAL FIX: Safe check for activeMethodDetails */}
               {activeMethodDetails && (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl space-y-2 p-3">
-                  <p className="text-sm text-blue-800 font-medium">Send <b>Tk {amount || '0'}</b> to:</p>
+                  <p className="text-sm text-blue-800 font-medium">{tr("px.9bc2575c", "Send")}{" "}<b>{tr("px.eb5cc0f8", "Tk")}{" "}{amount || '0'}</b>{" "}{tr("px.ba1cfdcd", "to:")}</p>
                   <div className="flex items-center gap-2">
                     {activeMethodDetails.accountType === 'BANK' ? (
                       <Building2 size={20} className="text-blue-600" />
@@ -198,25 +200,25 @@ export default function WalletTopupPage() {
                     )}
                     <span className="text-sm font-bold text-blue-900">{activeMethodDetails.accountNumber}</span>
                   </div>
-                  <p className="text-sm text-blue-700">Account Name: {activeMethodDetails.accountName}</p>
-                  <p className="text-sm text-blue-700">Instructions: {activeMethodDetails.instructions}</p>
+                  <p className="text-sm text-blue-700">{tr("px.91ac20c0", "Account Name:")}{" "}{activeMethodDetails.accountName}</p>
+                  <p className="text-sm text-blue-700">{tr("px.7d1f8eca", "Instructions:")}{" "}{activeMethodDetails.instructions}</p>
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Transaction ID (TrxID)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{tr("px.bddde313", "Transaction ID (TrxID)")}</label>
                 <input
                   type="text"
                   required
                   value={trxId}
                   onChange={(e) => setTrxId(e.target.value)}
                   className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter TrxID after sending money"
+                  placeholder={tr("px.db5d4299", "Enter TrxID after sending money")}
                 />
               </div>
               {error && <div className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</div>}
               <button type="submit" disabled={submitting} className="w-full bg-slate-800 text-white py-3 rounded-xl font-medium disabled:opacity-50">
-                {submitting ? "Submitting..." : "Submit Request"}
+                {submitting ? tr("px.46a1a691", "Submitting...") : tr("px.d0015743", "Submit Request")}
               </button>
             </form>
           )}

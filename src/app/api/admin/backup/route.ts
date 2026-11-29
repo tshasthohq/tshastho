@@ -20,7 +20,9 @@ export async function GET() {
     ]);
 
     // Latest backup info
+// eslint-disable-next-line @typescript-eslint/no-require-imports
     const fs = require('fs');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
     const path = require('path');
     const backupDir = path.join(process.cwd(), 'backups');
     let latestBackup = null;

@@ -12,8 +12,10 @@ import {
   ArrowLeft, Video, Phone, MessageSquare, Send, X,
   Mic, MicOff, VideoOff, PhoneOff, Clock, User, CheckCircle, FilePlus
 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function TelemedicineRoomPage() {
+  const { t: tr } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
@@ -170,7 +172,7 @@ export default function TelemedicineRoomPage() {
   };
 
   const handleStart = async () => {
-    if (!confirm("Start the consultation?")) return;
+    if (!confirm(tr("px.988d8bb7", "Start the consultation?"))) return;
     setActionLoading(true);
     await fetch(`/api/telemedicine/${sessionId}`, {
       method: "POST",
@@ -186,7 +188,7 @@ export default function TelemedicineRoomPage() {
   
 
 const handleEnd = async (skipConfirm = false) => {
-    if (!skipConfirm && !confirm("Are you sure you want to end the consultation?")) return;
+    if (!skipConfirm && !confirm(tr("px.0466b922", "Are you sure you want to end the consultation?"))) return;
     setLkToken(null); // Unmount LiveKitRoom immediately
     setIsLKConnected(false);
     setActionLoading(true);
@@ -206,7 +208,7 @@ const handleEnd = async (skipConfirm = false) => {
   };
 
   const handleCancel = async () => {
-    if (!confirm("Cancel this session?")) return;
+    if (!confirm(tr("px.bad0418c", "Cancel this session?"))) return;
     setActionLoading(true);
     await fetch(`/api/telemedicine/${sessionId}`, {
       method: "POST",
@@ -235,8 +237,8 @@ const handleEnd = async (skipConfirm = false) => {
     }
   };
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
-  if (!session) return <div className="p-6 text-center text-slate-500">Session not found</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
+  if (!session) return <div className="p-6 text-center text-slate-500">{tr("px.4c2e72c7", "Session not found")}</div>;
 
   const statusColor = (s: string) => {
     switch (s) {
@@ -305,13 +307,13 @@ const handleEnd = async (skipConfirm = false) => {
           className={`flex-1 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 ${
             tab === "video" ? "bg-blue-600 text-white" : "text-slate-300"
           }`}>
-          <Video size={14} /> Video
+          <Video size={14} />{" "}{tr("px.bc17c1f0", "Video")}
         </button>
         <button onClick={() => setTab("chat")}
           className={`flex-1 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 ${
             tab === "chat" ? "bg-blue-600 text-white" : "text-slate-300"
           }`}>
-          <MessageSquare size={14} /> Chat ({messages.length})
+          <MessageSquare size={14} />{" "}{tr("px.62f29904", "Chat (")}{messages.length})
         </button>
       </div>
 
@@ -325,21 +327,21 @@ const handleEnd = async (skipConfirm = false) => {
                   <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Video size={32} className="text-white" />
                   </div>
-                  <h2 className="text-white text-xl font-bold mb-2">Ready to join?</h2>
+                  <h2 className="text-white text-xl font-bold mb-2">{tr("px.2144473a", "Ready to join?")}</h2>
                   <p className="text-slate-400 text-sm mb-6">
                     {isDoctor
-                      ? "Start the consultation when the patient is ready."
-                      : "The doctor will start the consultation shortly."}
+                      ? tr("px.33fd17d2", "Start the consultation when the patient is ready.")
+                      : tr("px.40a627f7", "The doctor will start the consultation shortly.")}
                   </p>
                   <div className="flex gap-3 justify-center">
                     <button onClick={handleJoin} disabled={actionLoading}
                       className="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium disabled:opacity-50">
-                      Join Room
+                      {tr("px.902fc2d9", "Join Room")}
                     </button>
                     {isDoctor && (
                       <button onClick={handleStart} disabled={actionLoading}
                         className="bg-green-600 text-white px-6 py-3 rounded-xl font-medium disabled:opacity-50">
-                        Start Call
+                        {tr("px.5e87da68", "Start Call")}
                       </button>
                     )}
                   </div>
@@ -354,16 +356,16 @@ const handleEnd = async (skipConfirm = false) => {
                     <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4">
                       <X size={32} />
                     </div>
-                    <h3 className="text-white text-lg font-bold mb-2">Connection Failed</h3>
+                    <h3 className="text-white text-lg font-bold mb-2">{tr("px.4a7b901f", "Connection Failed")}</h3>
                     <p className="text-slate-400 text-sm mb-6 max-w-sm">{connectionError}</p>
                     <button onClick={() => window.location.reload()} className="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-medium">
-                      Try Again
+                      {tr("px.cef2fe09", "Try Again")}
                     </button>
                   </div>
                 ) : !lkToken ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-slate-300">
                     <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-                    <p className="font-medium animate-pulse">Connecting to secure video room...</p>
+                    <p className="font-medium animate-pulse">{tr("px.a7aec831", "Connecting to secure video room...")}</p>
                   </div>
                 ) : (
                   <LiveKitRoom
@@ -397,18 +399,18 @@ const handleEnd = async (skipConfirm = false) => {
                     {session.status === "COMPLETED" ? <CheckCircle size={32} className="text-white" /> : <X size={32} className="text-white" />}
                   </div>
                   <h2 className="text-white text-xl font-bold mb-1">
-                    {session.status === "COMPLETED" ? "Consultation Completed" : session.status}
+                    {session.status === "COMPLETED" ? tr("px.3b19f275", "Consultation Completed") : session.status}
                   </h2>
                   {session.duration && (
                     <p className="text-slate-400 text-sm flex items-center justify-center gap-1 mt-1">
-                      <Clock size={12} /> Duration: {Math.floor(session.duration / 60)} min
+                      <Clock size={12} />{" "}{tr("px.9693aeaa", "Duration:")}{" "}{Math.floor(session.duration / 60)}{" "}{tr("px.b6c935d4", "min")}
                     </p>
                   )}
 
               {isDoctor && session.status === "COMPLETED" && (
                 <div className="mt-6 animate-slide-up">
                   <Link href={`/doctor/prescriptions/new?patientId=${session.patientId}&appointmentId=${session.appointmentId || ''}`} className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all w-full sm:w-auto">
-                    <FilePlus size={18} /> Write Prescription
+                    <FilePlus size={18} />{" "}{tr("px.189e2412", "Write Prescription")}
                   </Link>
                 </div>
               )}
@@ -423,7 +425,7 @@ const handleEnd = async (skipConfirm = false) => {
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {messages.length === 0 ? (
                 <div className="text-center text-slate-500 text-sm py-12">
-                  No messages yet. Start the conversation.
+                  {tr("px.584d6be2", "No messages yet. Start the conversation.")}
                 </div>
               ) : (
                 messages.map((m) => {
@@ -434,7 +436,7 @@ const handleEnd = async (skipConfirm = false) => {
                         isMine ? "bg-blue-600 text-white" : "bg-slate-700 text-slate-100"
                       }`}>
                         <div className="text-[10px] opacity-75 mb-0.5">
-                          {m.senderRole === "DOCTOR" ? "Doctor" : "Patient"}
+                          {m.senderRole === "DOCTOR" ? tr("px.e2a84ab0", "Doctor") : tr("px.de5c57ff", "Patient")}
                         </div>
                         <div className="text-sm break-words">{m.message}</div>
                         <div className="text-[10px] opacity-75 mt-1">
@@ -451,7 +453,7 @@ const handleEnd = async (skipConfirm = false) => {
             {!isDone && (
               <form onSubmit={sendMessage} className="bg-slate-800 p-3 flex gap-2">
                 <input value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Type a message..."
+                  placeholder={tr("px.09bdffe9", "Type a message...")}
                   className="flex-1 bg-slate-700 text-white px-4 py-2 rounded-xl text-sm placeholder:text-slate-400 outline-none" />
                 <button type="submit" disabled={sending || !newMessage.trim()}
                   className="bg-blue-600 text-white p-3 rounded-xl disabled:opacity-50">
@@ -485,13 +487,13 @@ const handleEnd = async (skipConfirm = false) => {
           {isDoctor && isActive && (
             <button onClick={() => handleEnd()} disabled={actionLoading}
               className="bg-red-600 text-white px-6 py-3 rounded-full font-medium flex items-center gap-2 disabled:opacity-50">
-              <PhoneOff size={18} /> End
+              <PhoneOff size={18} />{" "}{tr("px.a2bb9d34", "End")}
             </button>
           )}
           {canJoin && (
             <button onClick={handleCancel} disabled={actionLoading}
               className="text-slate-400 text-xs hover:underline">
-              Cancel session
+              {tr("px.b88013c0", "Cancel session")}
             </button>
           )}
         </div>

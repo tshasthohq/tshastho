@@ -4,8 +4,10 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { Printer, ArrowLeft, X, Minus, Plus, Package } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function PrintContent() {
+  const { t: tr } = useLanguage();
   const params = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
@@ -74,7 +76,7 @@ function PrintContent() {
     return { id, medicine: m, barcode, qty: s.qty };
   });
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
+  if (loading) return <div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -84,11 +86,11 @@ function PrintContent() {
             <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-lg">
               <ArrowLeft size={20} />
             </button>
-            <h1 className="font-bold text-slate-800">Barcode Labels</h1>
+            <h1 className="font-bold text-slate-800">{tr("px.35ec0a7e", "Barcode Labels")}</h1>
           </div>
           <button onClick={handlePrint} disabled={selectedList.length === 0}
             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium disabled:opacity-50">
-            <Printer size={14} /> Print ({selectedList.reduce((a, s) => a + s.qty, 0)})
+            <Printer size={14} />{" "}{tr("px.3c23dd3c", "Print (")}{selectedList.reduce((a, s) => a + s.qty, 0)})
           </button>
         </div>
       </div>
@@ -96,9 +98,9 @@ function PrintContent() {
       <div className="max-w-5xl mx-auto p-4 grid lg:grid-cols-2 gap-4 print:block">
         {/* Selection (hidden on print) */}
         <div className="print:hidden bg-white rounded-2xl border border-slate-100 p-4 max-h-[80vh] overflow-y-auto">
-          <h2 className="font-bold text-slate-800 mb-3">Select Medicines</h2>
+          <h2 className="font-bold text-slate-800 mb-3">{tr("px.373995ce", "Select Medicines")}</h2>
           {medicines.length === 0 ? (
-            <p className="text-sm text-slate-500 text-center py-6">No medicines</p>
+            <p className="text-sm text-slate-500 text-center py-6">{tr("px.a08734f1", "No medicines")}</p>
           ) : (
             <div className="space-y-1">
               {medicines.map((m: any) => (
@@ -109,7 +111,7 @@ function PrintContent() {
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-slate-800 truncate">{m.name}</div>
                     <div className="text-xs text-slate-500">
-                      {m.brand || m.genericName} • Stock: {m.stock}
+                      {m.brand || m.genericName}{" "}{tr("px.1cc76313", "• Stock:")}{" "}{m.stock}
                     </div>
                   </div>
                   {selected[m.id] && (
@@ -133,11 +135,11 @@ function PrintContent() {
 
         {/* Print Preview */}
         <div className="bg-white rounded-2xl border border-slate-100 p-4 print:border-0 print:p-0 print:rounded-none">
-          <h2 className="font-bold text-slate-800 mb-3 print:hidden">Print Preview</h2>
+          <h2 className="font-bold text-slate-800 mb-3 print:hidden">{tr("px.68e27d01", "Print Preview")}</h2>
           {selectedList.length === 0 ? (
             <div className="text-center py-12 print:hidden">
               <Package className="mx-auto text-slate-300 mb-2" size={40} />
-              <p className="text-sm text-slate-500">Select medicines to preview labels</p>
+              <p className="text-sm text-slate-500">{tr("px.c84bf615", "Select medicines to preview labels")}</p>
             </div>
           ) : (
             <div id="labels" className="grid grid-cols-3 gap-2 print:grid-cols-4 print:gap-1">
@@ -160,7 +162,7 @@ function PrintContent() {
                     <div className="mt-1 flex justify-center">
                       <img
                         src={`/api/barcode/${encodeURIComponent(item.barcode)}?format=code128&height=32&text=false`}
-                        alt="Barcode"
+                        alt={tr("px.8e54dc53", "Barcode")}
                         className="w-full h-8 object-contain"
                       />
                     </div>
@@ -168,7 +170,7 @@ function PrintContent() {
                       {item.barcode}
                     </div>
                     <div className="text-[6px] text-center text-slate-400 mt-0.5">
-                      Tshastho
+                      {tr("px.0050a65c", "Tshastho")}
                     </div>
                   </div>
                 ))
@@ -190,8 +192,9 @@ function PrintContent() {
 }
 
 export default function PrintBarcodesPage() {
+  const { t: tr } = useLanguage();
   return (
-    <Suspense fallback={<div className="p-6 text-center text-slate-500">Loading...</div>}>
+    <Suspense fallback={<div className="p-6 text-center text-slate-500">{tr("px.b04ba49f", "Loading...")}</div>}>
       <PrintContent />
     </Suspense>
   );

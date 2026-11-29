@@ -9,8 +9,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import PharmacyNav from "@/components/pharmacy/PharmacyNav";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function NewTransferPage() {
+  const { t: tr } = useLanguage();
   const router = useRouter();
   const { user } = useAuth();
   
@@ -86,15 +88,15 @@ export default function NewTransferPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fromBranchId || !form.toBranchId) {
-      setMessage("Please select both Source and Destination branches");
+      setMessage(tr("px.acc3abf5", "Please select both Source and Destination branches"));
       return;
     }
     if (form.fromBranchId === form.toBranchId) {
-      setMessage("Source and Destination branches cannot be the same");
+      setMessage(tr("px.eb1ba794", "Source and Destination branches cannot be the same"));
       return;
     }
     if (items.some(i => !i.medicineId || i.quantity <= 0)) {
-      setMessage("Please select valid medicines and quantities");
+      setMessage(tr("px.e3259c25", "Please select valid medicines and quantities"));
       return;
     }
 
@@ -113,10 +115,10 @@ export default function NewTransferPage() {
       if (res.ok) {
         router.push("/pharmacy/transfers");
       } else {
-        setMessage(data.message || "Failed to create transfer");
+        setMessage(data.message || tr("px.8e42e0fd", "Failed to create transfer"));
       }
     } catch (err) {
-      setMessage("Network error occurred");
+      setMessage(tr("px.e95b5c94", "Network error occurred"));
     } finally {
       setSaving(false);
     }
@@ -135,7 +137,7 @@ export default function NewTransferPage() {
             <button type="button" onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
               <ArrowLeft size={20} className="text-slate-600" />
             </button>
-            <h1 className="font-bold text-slate-800 text-lg">New Transfer</h1>
+            <h1 className="font-bold text-slate-800 text-lg">{tr("px.73fd1b60", "New Transfer")}</h1>
           </div>
         </div>
       </header>
@@ -145,18 +147,18 @@ export default function NewTransferPage() {
         {/* Branch Selection */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
           <h2 className="font-bold text-slate-800 text-sm flex items-center gap-2 border-b pb-3">
-            <ArrowRightLeft size={16}/> Transfer Route
+            <ArrowRightLeft size={16}/>{" "}{tr("px.799a2750", "Transfer Route")}
           </h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative">
             <div>
-              <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">From Branch (Source) *</label>
+              <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">{tr("px.af09f84c", "From Branch (Source) *")}</label>
               <select 
                 required value={form.fromBranchId} 
                 onChange={(e) => setForm({ ...form, fromBranchId: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
               >
-                <option value="">Select Source Branch</option>
+                <option value="">{tr("px.b4a46b39", "Select Source Branch")}</option>
                 {branches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
               </select>
             </div>
@@ -169,13 +171,13 @@ export default function NewTransferPage() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">To Branch (Destination) *</label>
+              <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">{tr("px.6e34db0c", "To Branch (Destination) *")}</label>
               <select 
                 required value={form.toBranchId} 
                 onChange={(e) => setForm({ ...form, toBranchId: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
               >
-                <option value="">Select Destination Branch</option>
+                <option value="">{tr("px.88a4b254", "Select Destination Branch")}</option>
                 {branches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
               </select>
             </div>
@@ -185,9 +187,9 @@ export default function NewTransferPage() {
         {/* Medicines */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
           <div className="flex justify-between items-center mb-4 border-b pb-3">
-            <h2 className="font-bold text-slate-800 text-sm flex items-center gap-2"><Package size={16}/> Medicines to Transfer</h2>
+            <h2 className="font-bold text-slate-800 text-sm flex items-center gap-2"><Package size={16}/>{" "}{tr("px.19ef7f3c", "Medicines to Transfer")}</h2>
             <button type="button" onClick={addItem} className="text-xs font-bold text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
-              <Plus size={14} /> Add Item
+              <Plus size={14} />{" "}{tr("px.4dba3be5", "Add Item")}
             </button>
           </div>
 
@@ -195,7 +197,7 @@ export default function NewTransferPage() {
             {items.map((item, idx) => (
               <div key={idx} className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50">
                 <div className="flex justify-between items-center mb-3">
-                  <span className="text-xs font-bold text-slate-500">Item #{idx + 1}</span>
+                  <span className="text-xs font-bold text-slate-500">{tr("px.f870922d", "Item #")}{idx + 1}</span>
                   {items.length > 1 && (
                     <button type="button" onClick={() => removeItem(idx)} className="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors">
                       <Trash2 size={14} />
@@ -205,18 +207,18 @@ export default function NewTransferPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="md:col-span-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Medicine</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.cd8c2df2", "Medicine")}</label>
                     <select 
                       required value={item.medicineId} 
                       onChange={(e) => updateItem(idx, "medicineId", e.target.value)}
                       className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
                     >
-                      <option value="">Select medicine</option>
-                      {medicines.map(m => <option key={m.id} value={m.id}>{m.name} (Stock: {m.stock})</option>)}
+                      <option value="">{tr("px.d81884dd", "Select medicine")}</option>
+                      {medicines.map(m => <option key={m.id} value={m.id}>{m.name}{" "}{tr("px.d4c79958", "(Stock:")}{" "}{m.stock})</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Quantity</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{tr("px.44f6af69", "Quantity")}</label>
                     <input 
                       type="number" min={1} required value={item.quantity} 
                       onChange={(e) => updateItem(idx, "quantity", Number(e.target.value))}
@@ -232,14 +234,14 @@ export default function NewTransferPage() {
         {/* Additional Details */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
           <div>
-            <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">Reason (Optional)</label>
+            <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">{tr("px.dbd7876f", "Reason (Optional)")}</label>
             <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              placeholder="e.g. Stock rebalancing, Urgent requirement" className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
+              placeholder={tr("px.cd2a75ce", "e.g. Stock rebalancing, Urgent requirement")} className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" />
           </div>
           <div>
-            <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">Notes (Optional)</label>
+            <label className="text-xs font-bold text-slate-600 mb-1 block uppercase tracking-wider">{tr("px.2fd57164", "Notes (Optional)")}</label>
             <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              rows={2} placeholder="Additional instructions..." className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none" />
+              rows={2} placeholder={tr("px.3a4b3f09", "Additional instructions...")} className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none" />
           </div>
         </div>
 
@@ -251,7 +253,7 @@ export default function NewTransferPage() {
         <div className="max-w-3xl mx-auto flex items-center justify-end">
           <button onClick={handleSubmit} disabled={saving} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3.5 rounded-xl font-bold transition-colors shadow-lg shadow-indigo-500/20 disabled:opacity-50">
             {saving ? <RefreshCw size={18} className="animate-spin"/> : <Save size={18}/>} 
-            {saving ? "Creating..." : "Initiate Transfer"}
+            {saving ? tr("px.28ea7667", "Creating...") : tr("px.b4f52e14", "Initiate Transfer")}
           </button>
         </div>
       </div>
