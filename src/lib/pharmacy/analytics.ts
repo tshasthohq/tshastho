@@ -1,3 +1,4 @@
+import { dhakaToday, dhakaDateKey } from '@/lib/tz';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -133,9 +134,7 @@ export async function getDailyTrend(params: {
   days?: number;
 }) {
   const days = params.days || 30;
-  const start = new Date();
-  start.setDate(start.getDate() - days + 1);
-  start.setHours(0, 0, 0, 0);
+  const start = new Date(dhakaToday().start.getTime() - (days - 1) * 86400000);
 
   const sales = await prisma.posSale.findMany({
     where: {
@@ -147,14 +146,12 @@ export async function getDailyTrend(params: {
 
   const byDate: Record<string, { sales: number; profit: number; count: number }> = {};
   for (let i = 0; i < days; i++) {
-    const d = new Date(start);
-    d.setDate(d.getDate() + i);
-    const key = d.toISOString().slice(0, 10);
+    const key = dhakaDateKey(new Date(start.getTime() + i * 86400000));
     byDate[key] = { sales: 0, profit: 0, count: 0 };
   }
 
   for (const s of sales) {
-    const key = s.createdAt.toISOString().slice(0, 10);
+    const key = dhakaDateKey(s.createdAt);
     if (byDate[key]) {
       byDate[key].sales += Number(s.totalAmount);
       byDate[key].profit += Number(s.profit);

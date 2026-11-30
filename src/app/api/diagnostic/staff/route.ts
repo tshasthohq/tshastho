@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
+import { hrCtx } from "@/lib/diagnostic/hrAccess";
 import { writeAudit } from "@/lib/diagnostic/audit";
 import { hashPassword } from "@/lib/auth/password";
 import { ROLE_LABEL, PERMS, ROLE_DEFAULTS, staffPerms } from "@/lib/diagnostic/perms";
@@ -9,10 +10,10 @@ import { ROLE_LABEL, PERMS, ROLE_DEFAULTS, staffPerms } from "@/lib/diagnostic/p
 const ROLES = Object.keys(ROLE_LABEL) as [string, ...string[]];
 
 export async function GET() {
-  const c = await diagCtx(true);
+  const c = await hrCtx();
   if (c.error) return c.error;
   const rows = await prisma.diagnosticStaff.findMany({
-    where: { diagnosticId: c.diagnostic.id },
+    where: { diagnosticId: c.diagnostic.id, ...(c.scopeBranch ? { branchId: c.scopeBranch } : {}) },
     include: { user: { select: { name: true, email: true, phone: true, status: true } } },
     orderBy: { createdAt: "desc" },
   });

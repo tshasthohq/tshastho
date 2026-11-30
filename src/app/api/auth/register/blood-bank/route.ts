@@ -4,23 +4,24 @@ import { hashPassword } from '@/lib/auth/password';
 import { rateLimit } from '@/lib/rate-limit';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { BD_PHONE } from '@/lib/blood';
+import { DISTRICTS, divisionOf } from '@/lib/bd-locations';
 import { z } from 'zod';
 
 const schema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
+  name: z.string().min(2).max(100),
+  email: z.string().email().max(254),
   password: z.string().min(8).max(128),
   phone: z.string()
     .transform((v) => v.replace(/[\s-]/g, ''))
     .refine((v) => BD_PHONE.test(v), 'Enter a valid Bangladeshi phone number'),
-  bankName: z.string().min(2),
-  dghsLicense: z.string().min(3),
-  tradeLicense: z.string().optional(),
-  licenseUrl: z.string().optional(),
-  address: z.string().min(5),
-  area: z.string().optional(),
-  district: z.string().min(2),
-  division: z.string().optional(),
+  bankName: z.string().min(2).max(150),
+  dghsLicense: z.string().min(3).max(60),
+  tradeLicense: z.string().max(60).optional(),
+  licenseUrl: z.string().max(500).refine((v) => v === '' || /^(private:|\/|https:\/\/)/.test(v), 'Invalid license file').optional(),
+  address: z.string().min(5).max(300),
+  area: z.string().max(100).optional(),
+  district: z.string().refine((v) => (DISTRICTS as readonly string[]).includes(v), 'Select a valid district'),
+  division: z.string().max(50).optional(),
   is24h: z.boolean().optional(),
 });
 
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
     const data = parsed.data;
 
     const existing = await prisma.user.findFirst({
-      where: { OR: [{ email: data.email }, { phone: data.phone }] },
+      where: { OR: [{ email: { equals: data.email, mode: 'insensitive' } }, { phone: data.phone }] },
       select: { id: true },
     });
     if (existing) return errorResponse(ErrorCodes.CONFLICT, 'Email or phone already registered', 409);
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
       await tx.bloodBank.create({
         data: {
           userId: user.id, name: data.bankName, phone: data.phone, address: data.address,
-          area: data.area || null, district: data.district, division: data.division || null,
+          area: data.area || null, district: data.district, division: divisionOf(data.district) || data.division || null,
           dghsLicense: data.dghsLicense, tradeLicense: data.tradeLicense || null,
           licenseUrl: data.licenseUrl || null, is24h: data.is24h === true,
         },
@@ -65,7 +66,8 @@ export async function POST(req: Request) {
       { status: 201 }
     );
   } catch (e) {
-    console.error('[REGISTER_BLOOD_BANK]', e);
+    if ((e as { code?: string })?.code === 'P2002') return errorResponse(ErrorCodes.CONFLICT, 'Email, phone or license already registered', 409);
+      console.error('[REGISTER_BLOOD_BANK]', e);
     return NextResponse.json({ message: 'Registration failed' }, { status: 500 });
   }
 }

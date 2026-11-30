@@ -15,6 +15,7 @@ export const SCREENING_QUESTIONS = [
   { id: "surgery", text: "Major surgery or blood transfusion in the last 6 months?", days: 180 },
   { id: "pregnancy", text: "Pregnant, breastfeeding, or gave birth in the last 6 months?", days: 180 },
   { id: "illness", text: "Do you have a serious ongoing illness (heart, kidney, cancer, uncontrolled diabetes, epilepsy)?", days: 365 },
+  { id: "malaria", text: "In the last 4 weeks did you have fever, dengue or malaria, or visit a malaria-prone area?", days: 28 },
   { id: "infection", text: "Have you ever tested positive for HIV, Hepatitis B or Hepatitis C?", days: PERMANENT_DAYS },
 ] as const;
 

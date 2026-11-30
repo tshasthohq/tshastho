@@ -6,6 +6,7 @@ export type HospitalSearch = {
   city?: string;
   emergency?: boolean;
   is24x7?: boolean;
+  services?: string[];
   page?: number;
 };
 
@@ -18,6 +19,11 @@ export async function searchHospitals(p: HospitalSearch) {
   if (p.city) branchFilter.city = { contains: p.city, mode: 'insensitive' };
   if (p.emergency) branchFilter.hasEmergency = true;
   if (p.is24x7) branchFilter.is24x7 = true;
+  if (p.services && p.services.length > 0) {
+    branchFilter.AND = p.services.map((n) => ({
+      services: { some: { isActive: true, name: { equals: n, mode: 'insensitive' as const } } },
+    }));
+  }
 
   const where: Prisma.HospitalWhereInput = {
     status: 'APPROVED',
@@ -51,7 +57,16 @@ export async function searchHospitals(p: HospitalSearch) {
           where: { isActive: true, deletedAt: null },
           orderBy: { isMain: 'desc' },
           take: 3,
-          select: { id: true, name: true, city: true, area: true, is24x7: true, hasEmergency: true, bedCount: true },
+          select: {
+            id: true,
+            name: true,
+            city: true,
+            area: true,
+            is24x7: true,
+            hasEmergency: true,
+            bedCount: true,
+            services: { where: { isActive: true }, orderBy: { category: 'asc' }, take: 4, select: { id: true, name: true } },
+          },
         },
       },
     }),
@@ -96,6 +111,7 @@ export async function getPublicHospital(slug: string) {
           openTime: true,
           closeTime: true,
           departments: { where: { isActive: true }, select: { id: true, name: true, nameBn: true } },
+          services: { where: { isActive: true }, orderBy: [{ category: 'asc' }, { name: 'asc' }], select: { id: true, category: true, name: true, nameBn: true } },
         },
       },
     },

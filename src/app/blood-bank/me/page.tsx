@@ -25,6 +25,35 @@ export default function MyBloodPage() {
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState("");
   const [resp, setResp] = useState<Record<string, any[]>>({});
+  const [forMe, setForMe] = useState<any[]>([]);
+  const [meDone, setMeDone] = useState<Record<string, string>>({});
+  const [meErr, setMeErr] = useState("");
+  useEffect(() => {
+    const dn = data?.donor;
+    if (!dn || !data?.eligible) { setForMe([]); return; }
+    const ac = new AbortController();
+    const qs = new URLSearchParams({ bloodGroup: dn.bloodGroup });
+    if (dn.district) qs.set("district", dn.district);
+    fetch(`/api/blood/requests?${qs}`, { signal: ac.signal, cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setForMe((Array.isArray(d?.requests) ? d.requests : []).filter((r: any) => r.bloodGroup === dn.bloodGroup).slice(0, 10)))
+      .catch(() => {});
+    return () => ac.abort();
+  }, [data]);
+  async function helpRequest(id: string) {
+    setBusy(id);
+    setMeErr("");
+    try {
+      const r = await fetch(`/api/blood/requests/${id}/respond`, { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) setMeErr(d.error || "Failed");
+      else setMeDone((p) => ({ ...p, [id]: [d.hospital, d.contactPhone].filter(Boolean).join(" · ") || "Thank you" }));
+    } catch {
+      setMeErr("Network error");
+    } finally {
+      setBusy("");
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -164,7 +193,7 @@ export default function MyBloodPage() {
                 </div>
 
                 <div className={`mt-4 text-sm font-semibold rounded-xl px-3 py-2 ${data.eligible ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                  {data.eligible ? "You are eligible and visible to requesters" : "Currently not shown in search (paused or donated recently)"}
+                  {data.eligible ? "You are eligible and visible to requesters" : (donor.suspended ? "Your donor profile is paused by an admin. Please contact support." : donor.deferUntil && new Date(donor.deferUntil).getTime() > Date.now() ? `Health screening: you can donate again after ${new Date(donor.deferUntil).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.` : "Currently not shown in search (paused or donated recently)")}
                 </div>
 
                 {(() => {
@@ -199,6 +228,29 @@ export default function MyBloodPage() {
               </div>
             )}
 
+            {!!donor && data?.eligible && forMe.length > 0 && (
+              <div className="space-y-2">
+                <h2 className="font-extrabold text-slate-900 pt-2">Requests for me</h2>
+                {meErr && <p className="text-sm text-red-600 bg-red-50 rounded-xl p-3">{meErr}</p>}
+                {forMe.map((r: any) => (
+                  <div key={r.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center font-extrabold">{groupLabel(r.bloodGroup)}</div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-slate-900 truncate">{r.hospital}</p>
+                        <p className="text-sm text-slate-500">{[r.upazila, r.district].filter(Boolean).join(", ")} · {r.units} bag{r.units > 1 ? "s" : ""}</p>
+                      </div>
+                      {typeof r.urgency === "string" && <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-700">{r.urgency}</span>}
+                    </div>
+                    {meDone[r.id] ? (
+                      <p className="mt-3 text-sm font-semibold text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2">Thank you! {meDone[r.id]}</p>
+                    ) : (
+                      <button disabled={busy === r.id} onClick={() => helpRequest(r.id)} className="mt-3 w-full py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white disabled:opacity-60">I can donate</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             <h2 className="font-extrabold text-slate-900 pt-2">My blood requests</h2>
             {requests.length === 0 ? (
               <p className="text-sm text-slate-500 bg-white rounded-2xl border border-slate-100 p-5 text-center">No requests yet.</p>

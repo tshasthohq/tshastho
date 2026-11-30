@@ -180,6 +180,7 @@ export default function DoctorDetailPage() {
           time: selectedSlot.startTime,
           scheduleId: selectedSlot.scheduleId,
           slotType: selectedSlot.slotType === 'BOTH' ? bookingType : selectedSlot.slotType,
+        paymentMethod: (selectedSlot.slotType === 'ONLINE' || (selectedSlot.slotType === 'BOTH' && bookingType === 'ONLINE')) ? 'WALLET' : paymentMethod,
         }),
       });
 
@@ -354,7 +355,7 @@ export default function DoctorDetailPage() {
 
         
       {/* Premium Features Section */}
-      <div className="bg-white/95 backdrop-blur-xl rounded-3xl border border-white/70 shadow-[0_8px_30px_rgba(30,64,175,0.08)] p-5 shadow-sm mt-4">
+      <div className={`bg-white/95 backdrop-blur-xl rounded-3xl border border-white/70 shadow-[0_8px_30px_rgba(30,64,175,0.08)] p-5 shadow-sm mt-4 ${(doctor.emergencyAvailable || doctor.videoIntroUrl || doctor.services || doctor.insurances) ? "" : "hidden"}`}>
         <div className="flex flex-wrap gap-2 mb-4">
           {doctor.emergencyAvailable && (
             <span className="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 border border-red-100">
@@ -517,7 +518,7 @@ export default function DoctorDetailPage() {
         </div>
 
         {/* Slots */}
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl border border-white/70 shadow-[0_8px_30px_rgba(30,64,175,0.08)] p-4">
+        <div className={`bg-white/95 backdrop-blur-xl rounded-3xl border border-white/70 shadow-[0_8px_30px_rgba(30,64,175,0.08)] p-4 ${doctor.isClaimed === false ? "!hidden" : ""}`}>
           <div className="flex items-center gap-2 mb-3">
             <Clock className="text-blue-600" size={18} />
             <h3 className="font-bold text-slate-800">{tr("dp.slots", "Available Slots")}</h3>

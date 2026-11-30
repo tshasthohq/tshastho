@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { rateLimit } from '@/lib/rate-limit';
 import { getClientIp, logHospitalAudit, requireHospitalAccess } from '@/lib/hospital-access';
-import { ROLE_LABELS, ROLE_VALUES, assignableRoles, needsBranches, newInviteToken } from '@/lib/hospital-team';
+import { HttpError, ROLE_LABELS, ROLE_VALUES, assignableRoles, needsBranches, newInviteToken } from '@/lib/hospital-team';
+import { verifyActionOtp } from '@/lib/hospital-otp';
 import { sendHospitalInviteEmail } from '@/lib/hospital-invite-email';
 
 const INVITE_DAYS = 7;
@@ -13,6 +14,7 @@ const bodySchema = z.strictObject({
   email: z.string().trim().toLowerCase().email().max(200),
   role: z.enum(ROLE_VALUES),
   branchIds: z.array(z.string().trim().min(1)).max(100).optional(),
+  otp: z.string().trim().regex(/^\d{6}$/).optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -91,6 +93,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         { error: 'This person is suspended. Re-activate them from the team list instead.' },
         { status: 409 }
       );
+    }
+  }
+
+  if (b.role === 'OWNER') {
+    if (!b.otp) {
+      return NextResponse.json(
+        { error: 'Confirmation code required', otpRequired: true, action: 'OWNER_INVITE' },
+        { status: 428 }
+      );
+    }
+    try {
+      await verifyActionOtp(
+        { userId: user.id, hospitalId: id, action: 'OWNER_INVITE', targetId: b.email },
+        b.otp
+      );
+    } catch (e) {
+      if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
+      throw e;
     }
   }
 

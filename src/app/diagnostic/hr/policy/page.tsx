@@ -146,6 +146,23 @@ export default function PolicyPage() {
               <Num sec="payroll" k="lateDeductEvery" label="Koy late-e 1 din kata (0=off)" />
             </div>
             <Chk sec="payroll" k="absentDeduct" label="Absent-e kete nibo" />
+          <div className="pt-2 font-bold">KPI target (mashe, per staff)</div>
+          <div className="grid grid-cols-2 gap-2">
+            <Chk sec="kpi" k="staffCanView" label="Staff nijer performance dekhte parbe" />
+            <Num sec="kpi" k="targetOrders" label="Order target" />
+            <Num sec="kpi" k="targetSamples" label="Sample target" />
+            <Num sec="kpi" k="targetResults" label="Result entry target" />
+            <Num sec="kpi" k="targetVerified" label="Verify target" />
+            <Num sec="kpi" k="goodTatEntryMin" label="Bhalo TAT: entry (min)" />
+            <Num sec="kpi" k="goodTatVerifyMin" label="Bhalo TAT: verify (min)" />
+            <Num sec="kpi" k="maxEditRatePct" label="Max edit rate %" />
+            <Num sec="kpi" k="maxAmendRatePct" label="Max amend rate %" />
+          </div>
+          <div className="pt-2 font-bold">Approval (ke korte parbe)</div>
+          <div className="grid grid-cols-2 gap-2">
+            <div><label className={ui.label}>Manual attendance edit</label><select value={p.approval.manualAttendance} onChange={(e) => set("approval", "manualAttendance", e.target.value)} className={ui.field}><option value="OWNER">Shudhu Owner</option><option value="MANAGER">Owner + Branch manager</option></select></div>
+            <div><label className={ui.label}>Leave approve / reject</label><select value={p.approval.leave} onChange={(e) => set("approval", "leave", e.target.value)} className={ui.field}><option value="OWNER">Shudhu Owner</option><option value="MANAGER">Owner + Branch manager</option></select></div>
+          </div>
           </div>
 
           <div className={ui.card + " space-y-3"}>

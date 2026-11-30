@@ -3,21 +3,22 @@ import { z } from "zod";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
+import { hrCtx } from "@/lib/diagnostic/hrAccess";
 import { writeAudit } from "@/lib/diagnostic/audit";
 import { qrTokenFor, dhakaDate } from "@/lib/diagnostic/hr";
 
 export async function GET() {
-  const c = await diagCtx(true);
+  const c = await hrCtx();
   if (c.error) return c.error;
   const [branches, geos] = await Promise.all([
-    prisma.diagnosticBranch.findMany({ where: { diagnosticId: c.diagnostic.id } }),
-    prisma.diagnosticBranchGeo.findMany({ where: { diagnosticId: c.diagnostic.id } }),
+    prisma.diagnosticBranch.findMany({ where: { diagnosticId: c.diagnostic.id, ...(c.scopeBranch ? { id: c.scopeBranch } : {}) } }),
+    prisma.diagnosticBranchGeo.findMany({ where: { diagnosticId: c.diagnostic.id, ...(c.scopeBranch ? { branchId: c.scopeBranch } : {}) } }),
   ]);
   const m = new Map(geos.map((g) => [g.branchId, g]));
   return NextResponse.json(
     branches.map((b: any) => {
       const g = m.get(b.id);
-      return { ...b, geo: g ? { lat: g.lat, lng: g.lng, radiusM: g.radiusM, hasQr: !!g.qrSecret, qrToken: g.qrSecret ? qrTokenFor(g.qrSecret, dhakaDate()) : null } : null };
+      return { ...b, geo: g ? { lat: g.lat, lng: g.lng, radiusM: g.radiusM, hasQr: !!g.qrSecret, qrToken: g.qrSecret && !c.scopeBranch ? qrTokenFor(g.qrSecret, dhakaDate()) : null } : null };
     })
   );
 }

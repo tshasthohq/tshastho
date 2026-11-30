@@ -4,9 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
 import { resolvePolicy, dhakaDate, dhakaMinutes, hhmmToMin, haversineM, qrTokenFor } from "@/lib/diagnostic/hr";
 
-async function load(c: any) {
+async function load(c: any, at?: Date) {
   const s = c.staff;
-  const date = dhakaDate();
+  const date = dhakaDate(at);
   const [policy, geo, roster, rec, profile] = await Promise.all([
     resolvePolicy(c.diagnostic.id, { date, branchId: s.branchId, role: s.role, staffId: s.id }),
     s.branchId ? prisma.diagnosticBranchGeo.findUnique({ where: { branchId: s.branchId } }) : null,
@@ -44,7 +44,11 @@ const Body = z.object({
   qrToken: z.string().max(60).optional(),
   deviceId: z.string().max(100).optional(),
   mockLocation: z.boolean().optional(),
+  offline: z.boolean().optional(),
+  clientTime: z.coerce.number().optional(),
 });
+
+const OFFLINE_MAX_H = 24;
 
 export async function POST(req: Request) {
   const c = await diagCtx(false);
@@ -53,7 +57,19 @@ export async function POST(req: Request) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const b = p.data;
-  const { s, date, policy, geo, roster, rec, profile, shift } = await load(c);
+  let at: Date | undefined;
+  if (b.offline && b.clientTime) {
+    const ct = new Date(b.clientTime);
+    const t = ct.getTime();
+    if (isNaN(t) || t > Date.now() + 120000)
+      return NextResponse.json({ message: "Phone-er shomoy thik nai (future). Shomoy thik korun." }, { status: 400 });
+    if (Date.now() - t > OFFLINE_MAX_H * 3600000)
+      return NextResponse.json({ message: "Offline punch 24 ghontar beshi purono, owner-ke jaan." }, { status: 400 });
+    if (!b.deviceId)
+      return NextResponse.json({ message: "Offline punch-e device ID lagbe" }, { status: 400 });
+    at = ct;
+  }
+  const { s, date, policy, geo, roster, rec, profile, shift } = await load(c, at);
   const A = policy.attendance;
 
   if (profile && ["RESIGNED", "TERMINATED"].includes(profile.employmentStatus))
@@ -64,6 +80,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ message: "Ei method ekhon bondho. Owner jonno onno method set korechen." }, { status: 400 });
 
   const flags: string[] = [];
+  if (at) flags.push("OFFLINE_SYNC");
   let distance: number | null = null;
 
   if (method === "SELFIE_GPS") {
@@ -95,7 +112,7 @@ export async function POST(req: Request) {
     if (clash) return NextResponse.json({ message: "Ei phone diye onno kew ajke attendance diyeche" }, { status: 403 });
   }
 
-  const now = new Date();
+  const now = at || new Date();
   const nowMin = dhakaMinutes(now);
 
   if (b.action === "IN") {
@@ -120,7 +137,7 @@ export async function POST(req: Request) {
   // OUT: today's open record, or yesterday's (night shift)
   let open = rec && rec.checkIn && !rec.checkOut ? rec : null;
   if (!open) {
-    const y = dhakaDate(new Date(Date.now() - 86400000));
+    const y = dhakaDate(new Date(now.getTime() - 86400000));
     const yr = await prisma.diagnosticAttendance.findUnique({ where: { staffId_date: { staffId: s.id, date: y } } });
     if (yr && yr.checkIn && !yr.checkOut) open = yr;
   }

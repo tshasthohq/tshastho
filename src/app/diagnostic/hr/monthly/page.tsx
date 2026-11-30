@@ -15,7 +15,7 @@ const thisMonth = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().sli
 const n1 = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 export default function MonthlyPage() {
-  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER"]);
+  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF"]);
   const [month, setMonth] = useState(thisMonth());
   const [branch, setBranch] = useState("");
   const [branches, setBranches] = useState<any[]>([]);

@@ -12,7 +12,7 @@ const wd = (d: string) => new Date(d + "T00:00:00Z").getUTCDay();
 const WD = ["Rob", "Som", "Mon", "Bud", "Bri", "Shu", "Sho"];
 
 export default function RosterPage() {
-  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER"]);
+  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF"]);
   const [from, setFrom] = useState(today());
   const [days, setDays] = useState(7);
   const [staff, setStaff] = useState<any[]>([]);

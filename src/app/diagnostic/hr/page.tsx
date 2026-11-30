@@ -1,5 +1,7 @@
 "use client";
 
+import { fileSrc } from "@/lib/diagnostic/fileUrl";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -17,7 +19,8 @@ const today = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0
 type Row = { staffId: string; name: string; role: string; status: string; record: any };
 
 export default function HrPage() {
-  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER"]);
+  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF"]);
+  const isOwner = user?.role === "DIAGNOSTIC_OWNER";
   const [tab, setTab] = useState<"today" | "leave" | "expiry">("today");
   const [date, setDate] = useState(today());
   const [branch, setBranch] = useState("");
@@ -89,11 +92,18 @@ export default function HrPage() {
         <h1 className={ui.h1}>Staff HR</h1>
         <p className={ui.sub}>Attendance, leave ar expiry alert</p>
         <div className="mt-2 flex flex-wrap gap-2">
+          {isOwner && <Link href="/diagnostic/hr/dashboard" className={ui.btn}>Dashboard</Link>}
+          <Link href="/diagnostic/hr/notices" className={ui.btnGhost}>Notices</Link>
+          {isOwner && <Link href="/diagnostic/hr/security" className={ui.btnGhost}>Security</Link>}
+          <Link href="/diagnostic/hr/swaps" className={ui.btnGhost}>Swaps</Link>
           <Link href="/diagnostic/hr/monthly" className={ui.btnGhost}>Monthly</Link>
-          <Link href="/diagnostic/hr/payroll" className={ui.btnGhost}>Payroll</Link>
-          <Link href="/diagnostic/hr/setup" className={ui.btnGhost}>Setup</Link>
+          {isOwner && <Link href="/diagnostic/hr/payroll" className={ui.btnGhost}>Payroll</Link>}
+          {isOwner && <Link href="/diagnostic/hr/performance" className={ui.btnGhost}>Performance</Link>}
+          {isOwner && <Link href="/diagnostic/hr/incentives" className={ui.btnGhost}>Incentive</Link>}
+          {isOwner && <Link href="/diagnostic/hr/setup" className={ui.btnGhost}>Setup</Link>}
+          {isOwner && <Link href="/diagnostic/hr/biometric" className={ui.btnGhost}>Biometric</Link>}
           <Link href="/diagnostic/hr/roster" className={ui.btnGhost}>Roster</Link>
-          <Link href="/diagnostic/hr/policy" className={ui.btnGhost}>Policy</Link>
+          {isOwner && <Link href="/diagnostic/hr/policy" className={ui.btnGhost}>Policy</Link>}
         </div>
       </div>
 
@@ -140,8 +150,8 @@ export default function HrPage() {
                     <div className="mt-0.5 text-[11px] font-semibold text-amber-600">⚠ {r.record.flags.join(", ")}</div>
                   )}
                 </div>
-                {r.record?.inSelfie && !String(r.record.inSelfie).startsWith("private:") && (
-                  <a href={r.record.inSelfie} target="_blank" className="text-slate-400"><Camera size={16} /></a>
+                {r.record?.inSelfie && (
+                  <a href={fileSrc(r.record.inSelfie)} target="_blank" className="text-slate-400"><Camera size={16} /></a>
                 )}
                 <span className={ui.pill + " " + (COLOR[r.status] || "bg-slate-100")}>{r.status.replace("_", " ")}</span>
                 <button onClick={() => openEdit(r)} className="text-slate-400 hover:text-blue-600"><Pencil size={16} /></button>

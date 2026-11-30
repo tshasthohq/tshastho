@@ -6,13 +6,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Droplet, MapPin, BadgeCheck, Phone, HeartHandshake, Hospital, ArrowRight, Search, User, CalendarDays, Building2, Check, ChevronRight } from "lucide-react";
-import { GROUPS, DISTRICTS, groupLabel } from "@/lib/bd-locations";
+import { GROUPS, DISTRICTS, groupLabel, divisionOf } from "@/lib/bd-locations";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranding } from "@/hooks/useBranding";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import EligibilityCheck from "@/components/blood-bank/EligibilityCheck";
 import ReportSheet from "@/components/blood-bank/ReportSheet";
 import BankCard from "@/components/blood-bank/BankCard";
+import { MobileHero, MobileSearch, MobileDirectory, MobileEmergency, MobileDonor, MobileTiles, FloatingCall } from "@/components/blood-bank/MobileBlood";
 
 const script = Caveat({ subsets: ["latin"], weight: "700" });
 const IMG = "/images/blood";
@@ -70,8 +71,24 @@ export default function BloodBankPage() {
   const { t: tt } = useLanguage();
   const tr = (k: string, fb: string) => { const v = tt(k); return v && v !== k ? v : fb; };
   const [banks, setBanks] = useState<any[]>([]);
+  const [division, setDivision] = useState("");
+  const [area, setArea] = useState("");
+  // district bodlale purono area / division jeno atke na thake
+  useEffect(() => {
+    setArea("");
+    if (district) setDivision((v) => (v && divisionOf(district) !== v ? "" : v));
+  }, [district]);
   const [bankState, setBankState] = useState<"loading" | "ready" | "error">("loading");
   const { branding } = useBranding();
+  // niche-r menu er "Donor" button
+  useEffect(() => {
+    const open = () => {
+      setTab("donors");
+      document.getElementById("people")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    window.addEventListener("bb:donors", open);
+    return () => window.removeEventListener("bb:donors", open);
+  }, []);
   const [hotline, setHotline] = useState("");
   useEffect(() => {
     fetch("/api/settings/public")
@@ -91,7 +108,17 @@ export default function BloodBankPage() {
     document.getElementById(`req-${hl}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [hl, tab, items]);
   const rankOf = (b: any) => ({ AVAILABLE: 0, LOW: 1, OUT: 2 } as Record<string, number>)[b.stock?.[group] || "OUT"];
-  const areaBanks = district ? banks.filter((b: any) => b.district === district) : banks;
+  const placeBanks = banks.filter((b: any) => (!district || b.district === district) && (!division || divisionOf(b.district) === division));
+  const areaOf = (b: any) => String(b.area || "").trim();
+  const areas = Array.from(new Set<string>(placeBanks.map(areaOf).filter(Boolean))).sort();
+  const areaBanks = area ? placeBanks.filter((b: any) => areaOf(b) === area) : placeBanks;
+  const divisions = Array.from(new Set<string>(DISTRICTS.map((d) => String(divisionOf(d) || "")).filter(Boolean))).sort();
+  const pickDivision = (v: string) => {
+    setDivision(v);
+    setArea("");
+    if (v && district && divisionOf(district) !== v) setDistrict("");
+  };
+  const dotOf = (g: string) => areaBanks.some((b: any) => b.stock?.[g] === "AVAILABLE") ? "bg-emerald-500" : areaBanks.some((b: any) => b.stock?.[g] === "LOW") ? "bg-amber-500" : "";
   const rankedBanks = group ? [...areaBanks].sort((a: any, b: any) => rankOf(a) - rankOf(b)) : areaBanks;
   const stockTag = (g: string) => {
     if (!areaBanks.length) return null;
@@ -174,12 +201,13 @@ export default function BloodBankPage() {
     <div className="min-h-screen bg-gradient-to-b from-sky-50 via-slate-50 to-slate-50 text-slate-800 pt-16 md:pt-20" style={{ colorScheme: "light" }}>
       <HomeNav logo={branding.logo} />
 
-      {/* HERO */}
-      <header className="relative md:overflow-hidden bg-sky-50">
-        <div className="relative md:hidden">
-          <img src={`${IMG}/hero.webp`} alt="" className="w-full aspect-[2.1/1] object-cover object-right" />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-sky-50 to-transparent" />
-        </div>
+      <MobileHero tr={tr} requestHref={requestHref} />
+      <MobileSearch tr={tr} group={group} setGroup={setGroup} division={division} setDivision={pickDivision} divisions={divisions}
+        district={district} setDistrict={setDistrict} districts={DISTRICTS.filter((d) => !division || divisionOf(d) === division)}
+        area={area} setArea={setArea} areas={areas} dotOf={dotOf} onSearch={() => jump("bank-directory-m")} />
+
+      {/* HERO (desktop) */}
+      <header className="hidden md:block relative overflow-hidden bg-sky-50">
         <img src={`${IMG}/hero.webp`} alt="" className="hidden md:block absolute inset-0 w-full h-full object-cover object-[50%_25%]" />
         <div aria-hidden="true" className="hidden md:block absolute inset-y-0 left-0 w-3/5 bg-gradient-to-r from-white/95 via-white/70 to-transparent" />
         <div className="relative max-w-6xl mx-auto px-4 -mt-5 md:mt-0 md:h-[clamp(350px,33.4vw,480px)] md:flex md:items-center">
@@ -208,7 +236,7 @@ export default function BloodBankPage() {
       </header>
 
       {/* SEARCH */}
-      <section aria-label={tr("bb.searchTitle", "Search blood")} className="relative z-10 max-w-6xl mx-auto px-4 mt-3 md:-mt-8">
+      <section aria-label={tr("bb.searchTitle", "Search blood")} className="hidden md:block relative z-10 max-w-6xl mx-auto px-4 mt-3 md:-mt-8">
         <div className="bg-white rounded-2xl border border-slate-100 shadow-lg shadow-blue-950/10 p-3 md:p-4 flex flex-col gap-3 md:flex-row md:items-end">
           <div className="hidden lg:flex items-center gap-2 self-center pr-1">
             <img src={`${IMG}/drop.webp`} alt="" className="w-10 h-10" />
@@ -245,10 +273,15 @@ export default function BloodBankPage() {
         </div>
       </section>
 
-      {/* mobile e order-* diye sajano, desktop e dui column */}
-      <main className="max-w-6xl mx-auto px-4 mt-4 pb-10 flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_340px] md:items-start">
+      {/* mobile e order-* diye sajano (md:hidden gulo shudhu phone e), desktop e dui column */}
+      <main className="max-w-6xl mx-auto px-3 md:px-4 mt-4 pb-10 flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_340px] md:items-start">
         <div className="contents md:flex md:flex-col md:gap-4 md:min-w-0">
-          <section id="bank-directory" className={`order-1 md:order-none min-w-0 scroll-mt-24 p-3 md:p-4 ${CARD}`}>
+          <MobileDirectory tr={tr} banks={shownBanks} group={group} state={bankState} filtered={!!(division || district || area)} onClear={() => { setDivision(""); setDistrict(""); setArea(""); }} />
+          <MobileEmergency tr={tr} requestHref={requestHref} />
+          <MobileDonor tr={tr} onSearch={() => { setTab("donors"); jump("people"); }} />
+          <MobileTiles tr={tr} />
+
+          <section id="bank-directory" className={`hidden md:block min-w-0 scroll-mt-24 p-3 md:p-4 ${CARD}`}>
             <div className="flex items-center gap-3 mb-3">
               <img src={`${IMG}/bank.webp`} alt="" className="w-11 h-11 mix-blend-multiply" />
               <div className="flex-1 min-w-0">
@@ -286,7 +319,7 @@ export default function BloodBankPage() {
             )}
           </section>
 
-          <section id="people" className="order-3 md:order-none min-w-0 scroll-mt-24">
+          <section id="people" className="order-4 md:order-none min-w-0 scroll-mt-24">
             <div className="flex gap-2 bg-slate-200/60 p-1 rounded-2xl">
               {(["requests", "donors"] as const).map((t) => (
                 <button key={t} onClick={() => setTab(t)}
@@ -374,7 +407,7 @@ export default function BloodBankPage() {
           </section>
 
           {impact.length >= 2 && (
-            <section className={`order-8 md:order-none p-4 ${CARD}`}>
+            <section className={`order-6 md:order-none p-4 ${CARD}`}>
               <h2 className="font-black text-blue-950">{tr("bb.impact", "Tshastho Blood Network")}</h2>
               <div className="flex divide-x divide-slate-100 mt-3">
                 {impact.map(([n, , label, icon]) => (
@@ -388,7 +421,7 @@ export default function BloodBankPage() {
             </section>
           )}
 
-          <section className="order-9 md:order-none relative overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 md:p-5 flex items-center gap-3 shadow-sm">
+          <section className="hidden relative overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 md:p-5 md:flex items-center gap-3 shadow-sm">
             <div className="flex-1 min-w-0">
               <h2 className="font-black text-blue-950 md:text-lg">{tr("bb.what", "What you can do here")}</h2>
               <ul className="mt-2 space-y-1.5">
@@ -418,7 +451,7 @@ export default function BloodBankPage() {
                 <p className="text-[11px] font-semibold text-slate-500">{tr("bb.findDonorSub", "Search by group and district")}</p>
               </div>
             </div>
-            <img src={`${IMG}/donor.webp`} alt="" className="absolute bottom-0 -right-3 h-[150px] lg:h-[190px] w-auto mix-blend-multiply pointer-events-none" />
+            <img src={`${IMG}/donor-polo.webp`} alt="" className="absolute bottom-0 -right-3 h-[150px] lg:h-[190px] w-auto mix-blend-multiply pointer-events-none" />
             <div className="relative mt-3 w-[60%] space-y-2">
               <div className="relative"><Droplet size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-600 pointer-events-none" />{groupSelect}</div>
               <div className="relative"><MapPin size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-600 pointer-events-none" />{districtSelect}</div>
@@ -428,7 +461,7 @@ export default function BloodBankPage() {
             </div>
           </section>
 
-          <section className="order-2 md:order-none rounded-2xl border border-red-100 bg-gradient-to-br from-red-50 to-rose-100 p-4 flex items-center gap-3 shadow-sm">
+          <section className="hidden rounded-2xl border border-red-100 bg-gradient-to-br from-red-50 to-rose-100 p-4 md:flex items-center gap-3 shadow-sm">
             <img src={`${IMG}/siren.webp`} alt="" className="w-16 h-16 shrink-0 mix-blend-multiply" />
             <div className="min-w-0">
               <h2 className="font-black text-red-700 leading-tight">{tr("bb.emTitle", "Emergency Blood Request")}</h2>
@@ -440,9 +473,9 @@ export default function BloodBankPage() {
             </div>
           </section>
 
-          <div className="order-4 md:order-none [&>button]:mt-0"><EligibilityCheck /></div>
+          <div className="order-7 md:order-none [&>button]:mt-0"><EligibilityCheck /></div>
 
-          <section className={`order-6 md:order-none p-4 flex gap-3 ${CARD}`}>
+          <section className={`order-8 md:order-none p-4 flex gap-3 ${CARD}`}>
             <img src={`${IMG}/shield.webp`} alt="" className="w-14 h-14 shrink-0 mix-blend-multiply" />
             <div className="min-w-0">
               <h2 className="font-black text-blue-950">{tr("bb.safe", "Stay safe")}</h2>
@@ -460,7 +493,7 @@ export default function BloodBankPage() {
             </div>
           </section>
 
-          <section className="order-7 md:order-none relative overflow-hidden rounded-2xl bg-blue-900 aspect-[2/1] md:aspect-auto md:h-40 lg:h-44 shadow-lg">
+          <section className="order-9 md:order-none relative overflow-hidden rounded-2xl bg-blue-900 aspect-[2/1] md:aspect-auto md:h-40 lg:h-44 shadow-lg">
             <img src={`${IMG}/lifesaver.webp`} alt="" className="absolute inset-0 w-full h-full object-cover object-right" />
             <div className="relative h-full w-[58%] flex flex-col justify-center pl-4 text-white">
               <h2 className="font-black text-lg md:text-base lg:text-lg leading-tight">{tr("bb.life1", "Be a Lifesaver")}<br />{tr("bb.life2", "Donate Blood!")}</h2>
@@ -472,7 +505,8 @@ export default function BloodBankPage() {
       </main>
 
       <ReportSheet target={reportTarget} onClose={() => setReportTarget(null)} />
-      <HomeFooter logo={branding.logo} hotline={hotline} />
+      <div className="max-md:[&>footer]:pb-16"><HomeFooter logo={branding.logo} hotline={hotline} /></div>
+      <FloatingCall phone={hotline} tr={tr} />
     </div>
   );
 }

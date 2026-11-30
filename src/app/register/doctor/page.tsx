@@ -6,6 +6,28 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Stethoscope } from "lucide-react";
 
+async function prepareProof(file: File): Promise<{ file?: File; error?: string }> {
+  const MAX = 2 * 1024 * 1024;
+  if (file.type === "application/pdf") {
+    return file.size > MAX ? { error: "PDF must be smaller than 2 MB. Please upload a photo instead." } : { file };
+  }
+  if (!file.type.startsWith("image/")) return { error: "Only JPG, PNG, WebP or PDF files are allowed" };
+  if (file.size <= MAX) return { file };
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+      if (blob && blob.size <= MAX) return { file: new File([blob], "proof.jpg", { type: "image/jpeg" }) };
+    }
+  } catch {}
+  return { error: "Image is too large. Please choose a smaller photo." };
+}
+
 export default function DoctorRegister() {
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -15,6 +37,7 @@ export default function DoctorRegister() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
   useEffect(() => {
     const b = new URLSearchParams(window.location.search).get("bmdc");
     if (b) setFormData((f: any) => ({ ...f, licenseNumber: b }));
@@ -30,10 +53,21 @@ export default function DoctorRegister() {
     setMessage("");
 
     try {
+      let proofPath: string | undefined;
+      if (proofFile) {
+        const prepared = await prepareProof(proofFile);
+        if (prepared.error) { setMessage(prepared.error); return; }
+        const fd = new FormData();
+        fd.append("file", prepared.file!);
+        const up = await fetch("/api/upload?private=1", { method: "POST", body: fd });
+        const upData = await up.json().catch(() => ({}));
+        if (!up.ok || !upData.url) { setMessage(upData.error || "Document upload failed"); return; }
+        proofPath = upData.url;
+      }
       const res = await fetch("/api/auth/register/doctor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, proofPath }),
       });
       const data = await res.json();
 
@@ -132,7 +166,12 @@ export default function DoctorRegister() {
             </p>
           )}
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">BMDC certificate or ID (JPG, PNG, PDF)</label>
+              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setProofFile(e.target.files?.[0] || null)} className="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold" />
+              <p className="text-xs text-slate-500 mt-1">Required if you are claiming a profile already listed in our directory. Only our admin team can view it.</p>
+            </div>
+            <Button type="submit" disabled={loading} className="w-full">
             {loading ? "Submitting..." : "Submit Application"}
           </Button>
         </form>

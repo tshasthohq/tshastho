@@ -107,7 +107,7 @@ export async function POST(req: Request) {
 
     const extra: { screenedAt?: Date; deferUntil?: Date | null } = {};
     let deferred: { until: Date } | null = null;
-    if (b.screening !== undefined || !existing) {
+    if ((b.screening !== undefined || !existing) && !(existing?.deferUntil && existing.deferUntil.getTime() > Date.now())) {
       const sc = screenDonor(b.screening);
       if (sc.status === "invalid")
         return NextResponse.json({ error: "Please answer the health screening questions" }, { status: 400 });

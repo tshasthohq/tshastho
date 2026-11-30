@@ -211,6 +211,9 @@ export default function Login() {
             <Link href="/register/hospital" className="text-center bg-sky-50 hover:bg-sky-100 text-sky-600 py-2.5 rounded-xl text-xs font-bold transition-colors">
               Hospital
             </Link>
+            <Link href="/register/blood-bank" className="text-center bg-red-50 hover:bg-red-100 text-red-600 py-2.5 rounded-xl text-xs font-bold transition-colors">
+              Blood Bank
+            </Link>
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ROLE_LABELS, canManageTargetUi, needsBranchesUi } from '@/lib/hospital-roles';
 import { BranchPicker, card, errMsg, field, type Branch, type Invite, type Member } from './TeamShared';
+import { OtpDialog, type PendingOtp } from './OtpDialog';
 
 const label = (r: string) => ROLE_LABELS[r] ?? r;
 
@@ -20,6 +21,7 @@ export default function HospitalTeamPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [pending, setPending] = useState<PendingOtp | null>(null);
 
   const [iEmail, setIEmail] = useState('');
   const [iRole, setIRole] = useState('');
@@ -73,6 +75,12 @@ export default function HospitalTeamPage() {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
+      if (res.status === 428 && json?.otpRequired) {
+        const tid =
+          (body as { email?: string } | undefined)?.email?.trim().toLowerCase() ?? url.split('/').pop() ?? '';
+        setPending({ url, method, body, done, action: String(json.action ?? ''), targetId: tid });
+        return false;
+      }
       if (!res.ok) {
         setError(errMsg(json, 'Request failed'));
         return false;
@@ -85,6 +93,20 @@ export default function HospitalTeamPage() {
       return false;
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function submitOtp(code: string) {
+    if (!pending) return;
+    const p = pending;
+    const base = p.body && typeof p.body === 'object' ? (p.body as Record<string, unknown>) : {};
+    if (await call(p.url, p.method, { ...base, otp: code }, p.done)) {
+      setPending(null);
+      if (p.action === 'OWNER_INVITE') {
+        setIEmail('');
+        setIBranches([]);
+      }
+      if (p.action === 'MEMBER_CHANGE') setEditId(null);
     }
   }
 
@@ -282,6 +304,16 @@ export default function HospitalTeamPage() {
           );
         })}
       </div>
+      {pending && (
+        <OtpDialog
+          hospitalId={id}
+          pending={pending}
+          error={error}
+          busy={busy}
+          onSubmit={submitOtp}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </main>
   );
 }

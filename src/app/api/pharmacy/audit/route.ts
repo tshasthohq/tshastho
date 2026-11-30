@@ -1,3 +1,4 @@
+import { dhakaDayStart, dhakaDayEnd } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -31,11 +32,9 @@ export async function GET(req: Request) {
   if (severity) where.severity = severity;
   if (from || to) {
     where.createdAt = {};
-    if (from) where.createdAt.gte = new Date(from);
+    if (from) where.createdAt.gte = dhakaDayStart(from);
     if (to) {
-      const toDate = new Date(to);
-      toDate.setHours(23, 59, 59, 999);
-      where.createdAt.lte = toDate;
+      where.createdAt.lte = dhakaDayEnd(to);
     }
   }
 

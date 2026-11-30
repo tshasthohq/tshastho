@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readQ, enqueue, toDataUrl, syncQueue } from "@/lib/diagnostic/offlineQueue";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
 import { Camera, CheckCircle2, Loader2, LogIn, LogOut, MapPin, QrCode, Clock } from "lucide-react";
@@ -51,10 +52,12 @@ export default function AttendancePage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/diagnostic/hr/attendance/punch", { credentials: "include" });
+    let r: Response;
+    try { r = await fetch("/api/diagnostic/hr/attendance/punch", { credentials: "include" }); }
+    catch { try { const c = JSON.parse(localStorage.getItem("diag_att_info") || "null"); if (c) { setInfo(c); setMsg("Offline mode: shesh jana info dekhano hocche"); } else setErr("Internet nai"); } catch {} return; }
     const d = await r.json();
     if (!r.ok) return setErr(d.message || "Load hoyni");
-    setInfo(d);
+    setInfo(d); try { localStorage.setItem("diag_att_info", JSON.stringify(d)); } catch {}
   }, []);
   useEffect(() => { if (user) load(); }, [user, load]);
   useEffect(() => { try { const q = new URLSearchParams(location.search).get("qr"); if (q) setQr(q); } catch {} }, []);
@@ -81,19 +84,45 @@ export default function AttendancePage() {
     setSelfie(f); setPreview(URL.createObjectURL(f));
   }
 
-  async function punch() {
+  const [queued, setQueued] = useState(0);
+  async function queueIt(body: any) {
+    const item: any = { id: String(Date.now()), at: Date.now(), body: { ...body } };
+    if (!body.selfieUrl && selfie) item.selfieData = await toDataUrl(await shrink(selfie));
+    enqueue(item);
+    setQueued(readQ().length);
+    setMsg("Offline: punch phone-e save hoyeche. Net ashle auto sync hobe.");
+    setSelfie(null); setPreview("");
+  }
+  async function syncNow() {
+    const r = await syncQueue();
+    setQueued(r.left);
+    if (r.sent) { setMsg(r.sent + " ta offline punch sync hoyeche"); load(); }
+    if (r.failed.length) setErr(r.failed.join(" | "));
+  }
+  useEffect(() => {
+    setQueued(readQ().length);
+    const f = () => { syncNow(); };
+    window.addEventListener("online", f);
+    if (navigator.onLine && readQ().length) f();
+    return () => window.removeEventListener("online", f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+async function punch() {
     if (!action || !info) return;
     setBusy(true); setMsg(""); setErr("");
+    let body: any = null;
     try {
-      const body: any = { action, method, deviceId: deviceId() };
+      body = { action, method, deviceId: deviceId() };
       if (method === "SELFIE_GPS") {
         if (!pos) { getPos(); throw new Error("Location paoa jayni, abar chesta korun"); }
         if (info.requireSelfie && !selfie) throw new Error("Age selfie tulun");
         body.lat = pos.lat; body.lng = pos.lng; body.accuracy = pos.acc;
+        if (!navigator.onLine) { await queueIt(body); setBusy(false); return; }
         if (selfie) {
           const fd = new FormData();
           fd.append("file", await shrink(selfie), "selfie.jpg");
-          const u = await fetch("/api/upload", { method: "POST", credentials: "include", body: fd });
+          const u = await fetch("/api/upload?private=1", { method: "POST", credentials: "include", body: fd });
           const ud = await u.json();
           if (!u.ok || !ud.url) throw new Error(ud.error || "Selfie upload hoyni");
           body.selfieUrl = ud.url;
@@ -105,7 +134,7 @@ export default function AttendancePage() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || "Hoyni");
       setMsg(j.message || "Hoyeche"); setSelfie(null); setPreview(""); load();
-    } catch (e: any) { setErr(e.message || "Hoyni"); }
+    } catch (e: any) { if (body && e instanceof TypeError) await queueIt(body); else setErr(e.message || "Hoyni"); }
     setBusy(false);
   }
 
@@ -127,7 +156,9 @@ export default function AttendancePage() {
         {rec?.status && rec.status !== "PRESENT" && <div className="mt-3 text-sm font-semibold">Status: {rec.status}{rec.lateMin ? ` (${rec.lateMin} min late)` : ""}</div>}
       </div>
 
-      {err && !info && <div className={ui.card + " text-sm text-red-600"}>{err}</div>}
+      {queued > 0 && <div className={ui.card + " text-sm text-amber-700"}>{queued} ta punch offline save ache, net ashle auto sync hobe. <button onClick={syncNow} className="underline ml-1">Ekhoni sync</button></div>}
+
+        {err && !info && <div className={ui.card + " text-sm text-red-600"}>{err}</div>}
 
       {info && method === "SELFIE_GPS" && (
         <div className={ui.card + " space-y-3"}>

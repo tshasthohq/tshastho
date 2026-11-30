@@ -25,6 +25,7 @@ export const DEFAULT_POLICY = {
     advance: "OWNER",
   },
   kpi: {
+    staffCanView: true,
     targetOrders: 300,
     targetSamples: 300,
     targetResults: 300,

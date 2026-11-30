@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { searchHospitals } from '@/lib/hospital-public';
+import { FILTER_SERVICES } from '@/lib/hospital-service-presets';
 
 export const metadata = {
   title: 'Find Hospitals | Tshastho',
@@ -15,9 +16,13 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Pr
   const city = first(sp.city).trim().slice(0, 80);
   const emergency = first(sp.emergency) === '1';
   const is24x7 = first(sp.is24x7) === '1';
+  const rawSvc = sp.service;
+  const services = Array.from(
+    new Set((Array.isArray(rawSvc) ? rawSvc : rawSvc ? [rawSvc] : []).filter((x) => FILTER_SERVICES.includes(x)))
+  ).slice(0, 4);
   const page = Math.max(1, parseInt(first(sp.page) || '1', 10) || 1);
 
-  const { items, total, pages } = await searchHospitals({ q, city, emergency, is24x7, page });
+  const { items, total, pages } = await searchHospitals({ q, city, emergency, is24x7, services, page });
 
   const pageHref = (n: number) => {
     const u = new URLSearchParams();
@@ -25,6 +30,7 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Pr
     if (city) u.set('city', city);
     if (emergency) u.set('emergency', '1');
     if (is24x7) u.set('is24x7', '1');
+    services.forEach((x) => u.append('service', x));
     u.set('page', String(n));
     return `/hospitals?${u.toString()}`;
   };
@@ -41,6 +47,13 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Pr
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input name="q" defaultValue={q} placeholder="Hospital name or area" className={field} />
           <input name="city" defaultValue={city} placeholder="City (e.g. Dhaka)" className={field} />
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-700">
+          {FILTER_SERVICES.map((x) => (
+            <label key={x} className="flex items-center gap-2">
+              <input type="checkbox" name="service" value={x} defaultChecked={services.includes(x)} /> {x}
+            </label>
+          ))}
         </div>
         <div className="flex flex-wrap items-center gap-5 text-sm text-slate-700">
           <label className="flex items-center gap-2">
@@ -91,6 +104,9 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Pr
                     <span>{[b.area, b.city].filter(Boolean).join(', ') || b.name}</span>
                     {b.is24x7 && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">24/7</span>}
                     {b.hasEmergency && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">Emergency</span>}
+                    {b.services.map((sv) => (
+                      <span key={sv.id} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{sv.name}</span>
+                    ))}
                   </li>
                 ))}
               </ul>

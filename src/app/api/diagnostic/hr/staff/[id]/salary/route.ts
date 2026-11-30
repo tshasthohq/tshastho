@@ -1,3 +1,4 @@
+import { pinGate } from "@/lib/diagnostic/security";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -17,6 +18,7 @@ const Body = z.object({
 export async function POST(req: Request, { params }: P) {
   const c = await diagCtx(true);
   if (c.error) return c.error;
+  { const pg = await pinGate(c, req); if (pg) return pg; }
   const { id } = await params;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
   if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });

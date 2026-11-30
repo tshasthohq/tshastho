@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
 import { writeAudit } from "@/lib/diagnostic/audit";
+import { staffCan } from "@/lib/diagnostic/perms";
+import { staffInScope } from "@/lib/diagnostic/hrAccess";
 
 const Body = z.object({ action: z.enum(["APPROVE", "REJECT", "CANCEL"]), note: z.string().trim().max(300).optional() });
 
@@ -16,13 +18,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!l) return NextResponse.json({ message: "Pawa jayni" }, { status: 404 });
   const { action, note } = p.data;
 
-  if (c.staff) {
+  const mgr = c.staff && staffCan(String(c.staff.role), c.staff.permissions, "hr.manage") ? c.staff : null;
+  if (mgr) {
+    const okScope = await staffInScope({ scopeBranch: mgr.branchId || "__none__" }, c.diagnostic.id, l.staffId);
+    if (!okScope || (l.staffId === mgr.id && action !== "CANCEL")) return NextResponse.json({ message: "Shudhu nijer branch-er onno staff-er leave decide korte paren" }, { status: 403 });
+    if (action !== "CANCEL") {
+      const { resolvePolicy } = await import("@/lib/diagnostic/hr");
+      const lp: any = await resolvePolicy(c.diagnostic.id, { date: l.fromDate, branchId: mgr.branchId || null });
+      if (lp.approval?.leave !== "MANAGER") return NextResponse.json({ message: "Ei branch-e leave shudhu owner approve korte pare" }, { status: 403 });
+    }
+  }
+  if (c.staff && !mgr) {
     if (l.staffId !== c.staff.id || action !== "CANCEL" || l.status !== "PENDING")
       return NextResponse.json({ message: "Shudhu nijer pending leave cancel korte paren" }, { status: 403 });
   } else if (action === "CANCEL" ? !["PENDING", "APPROVED"].includes(l.status) : l.status !== "PENDING") {
     return NextResponse.json({ message: `Status ${l.status}, ei action chole na` }, { status: 409 });
   }
-  if (!c.staff && action === "REJECT" && !note) return NextResponse.json({ message: "Reject-er karon likhun" }, { status: 400 });
+  if ((!c.staff || mgr) && action === "REJECT" && !note) return NextResponse.json({ message: "Reject-er karon likhun" }, { status: 400 });
 
   const status = action === "APPROVE" ? "APPROVED" : action === "REJECT" ? "REJECTED" : "CANCELLED";
   const row = await prisma.diagnosticLeave.update({

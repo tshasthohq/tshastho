@@ -1,5 +1,7 @@
 "use client";
 
+import { QRCodeSVG } from "qrcode.react";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -114,6 +116,14 @@ function Geo() {
             {link && (
               <div className="rounded-xl bg-slate-50 p-2 text-xs text-slate-600">
                 <div className="mb-1 font-bold">Ajker QR link (protidin bodlay)</div>
+            <div className="mb-2 flex justify-center rounded-xl bg-white p-3"><QRCodeSVG value={link} size={168} id={"qr-" + b.id} /></div>
+            <button className={ui.btnGhost + " mb-2 w-full"} onClick={() => {
+              const el = document.getElementById("qr-" + b.id); if (!el) return;
+              const w = window.open("", "_blank"); if (!w) return;
+              const svg = el.outerHTML.replace(/width="\d+"/, 'width="360"').replace(/height="\d+"/, 'height="360"');
+              w.document.write(`<html><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>${b.name || ""} - Attendance QR</h2>${svg}<p>Scan kore check-in korun</p></body></html>`);
+              w.document.close(); w.print();
+            }}>QR print</button>
                 <div className="flex items-center gap-2"><span className="truncate">{link}</span>
                   <button onClick={() => navigator.clipboard?.writeText(link)}><Copy size={14} /></button></div>
               </div>

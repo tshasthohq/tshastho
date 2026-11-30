@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
+import { staffCan } from "@/lib/diagnostic/perms";
 import { writeAudit } from "@/lib/diagnostic/audit";
 import { resolvePolicy, weekday } from "@/lib/diagnostic/hr";
 
@@ -13,9 +14,15 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const did = c.diagnostic.id;
   const status = u.searchParams.get("status") || undefined;
-  const staffId = c.staff ? c.staff.id : u.searchParams.get("staffId") || undefined;
+  const mgr = c.staff && staffCan(String(c.staff.role), c.staff.permissions, "hr.manage") ? c.staff : null;
+  const staffId = c.staff && !mgr ? c.staff.id : u.searchParams.get("staffId") || undefined;
+  let staffFilter: any = staffId ? { staffId } : {};
+  if (mgr) {
+    const bs = (await prisma.diagnosticStaff.findMany({ where: { diagnosticId: did, branchId: mgr.branchId || "__none__" }, select: { id: true } })).map((x) => x.id);
+    staffFilter = { staffId: staffId ? (bs.includes(staffId) ? staffId : "__none__") : { in: bs } };
+  }
   const rows = await prisma.diagnosticLeave.findMany({
-    where: { diagnosticId: did, ...(status ? { status } : {}), ...(staffId ? { staffId } : {}) },
+    where: { diagnosticId: did, ...(status ? { status } : {}), ...staffFilter },
     orderBy: { createdAt: "desc" }, take: 200,
   });
   const sids = [...new Set(rows.map((r) => r.staffId))];

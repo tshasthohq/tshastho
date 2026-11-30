@@ -1,3 +1,4 @@
+import { pinGate } from "@/lib/diagnostic/security";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +16,7 @@ const n = (v: any) => Number(v || 0);
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const c = await diagCtx(true);
   if (c.error) return c.error;
+  { const pg = await pinGate(c, req); if (pg) return pg; }
   const { id } = await params;
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });

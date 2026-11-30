@@ -1,3 +1,4 @@
+import { dhakaToday, dhakaDateKey } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -14,11 +15,8 @@ import { earnPoints } from '@/lib/pharmacy/loyalty';
 import { calcStaffCommission } from '@/lib/pharmacy/staff-commission';
 
 function generateSaleNumber(seq: number) {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `POS-${y}${m}${day}-${String(seq).padStart(4, '0')}`;
+  const key = dhakaDateKey(new Date()).replace(/-/g, '');
+  return `POS-${key}-${String(seq).padStart(4, '0')}`;
 }
 
 const schema = z.object({
@@ -128,8 +126,7 @@ export async function POST(req: Request) {
     const changeAmount = Math.max(0, paidAmount - totalAmount);
     const dueAmount = Math.max(0, totalAmount - paidAmount);
 
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    const todayStart = dhakaToday().start;
 
     let walletCustomerId: string | null = null;
     if (data.paymentMethod === 'WALLET') {
@@ -149,10 +146,7 @@ export async function POST(req: Request) {
       walletCustomerId = cust.id;
     }
 
-    const todayCount = await prisma.posSale.count({
-      where: { pharmacyId, createdAt: { gte: todayStart } },
-    });
-    const saleNumber = generateSaleNumber(todayCount + 1);
+    let saleNumber = ''; // assigned inside the transaction, under a per-pharmacy lock
 
     let customerId: string | null = null;
     if (data.customerPhone) {
@@ -175,6 +169,12 @@ export async function POST(req: Request) {
 
     // Create sale + items + deduct stock atomically
     const sale = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'pos-sale|' + pharmacyId}))`;
+      const todayCount = await tx.posSale.count({
+        where: { pharmacyId, createdAt: { gte: todayStart } },
+      });
+      saleNumber = generateSaleNumber(todayCount + 1);
+
       const createdSale = await tx.posSale.create({
         data: {
           saleNumber,

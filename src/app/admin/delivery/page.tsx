@@ -282,6 +282,16 @@ export default function AdminDeliveryPage() {
             {overview.settings.reason && <> Reason: {overview.settings.reason}.</>} Jobs already on the road keep running.
           </div>
         )}
+        <Link href="/admin/delivery/settlements" className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm active:scale-[0.99]">
+          <span className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"><Wallet size={18} /></span>
+            <span>
+              <span className="block text-base font-black text-slate-900">Settlements</span>
+              <span className="block text-sm text-slate-600">Rider cash and pharmacy payouts</span>
+            </span>
+          </span>
+          <span className="text-xl text-slate-400">›</span>
+        </Link>
         {error && <div className="mt-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
 
         {/* Tabs */}

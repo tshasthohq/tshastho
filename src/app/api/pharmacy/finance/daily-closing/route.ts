@@ -1,3 +1,4 @@
+import { dhakaDayStart, dhakaDayEnd } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -52,10 +53,10 @@ export async function POST(req: Request) {
     const pharmacyId = await getPharmacyId(user);
     if (!pharmacyId) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Pharmacy not found', 404);
 
-    const dayStart = new Date(data.closingDate);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setHours(23, 59, 59, 999);
+    const closingDay = String(data.closingDate).slice(0, 10);
+    const dayStart = new Date(closingDay + 'T00:00:00.000Z'); // closing key, same as before
+    const winStart = dhakaDayStart(closingDay);
+    const dayEnd = dhakaDayEnd(closingDay);
 
     const existing = await prisma.dailyClosing.findFirst({
       where: { pharmacyId, closingDate: dayStart },
@@ -66,29 +67,29 @@ export async function POST(req: Request) {
 
     const [orderAgg, posAgg, posCashAgg, expenseAgg, purchaseAgg] = await Promise.all([
       prisma.order.aggregate({
-        where: { pharmacyId, createdAt: { gte: dayStart, lte: dayEnd } },
+        where: { pharmacyId, createdAt: { gte: winStart, lte: dayEnd } },
         _sum: { finalAmount: true },
         _count: { _all: true },
       }),
       prisma.posSale.aggregate({
-        where: { pharmacyId, createdAt: { gte: dayStart, lte: dayEnd } },
+        where: { pharmacyId, createdAt: { gte: winStart, lte: dayEnd } },
         _sum: { totalAmount: true },
         _count: { _all: true },
       }),
       prisma.posSale.aggregate({
         where: {
           pharmacyId,
-          createdAt: { gte: dayStart, lte: dayEnd },
+          createdAt: { gte: winStart, lte: dayEnd },
           paymentMethod: 'CASH',
         },
         _sum: { totalAmount: true },
       }),
       prisma.pharmacyExpense.aggregate({
-        where: { pharmacyId, expenseDate: { gte: dayStart, lte: dayEnd }, status: 'APPROVED' },
+        where: { pharmacyId, expenseDate: { gte: winStart, lte: dayEnd }, status: 'APPROVED' },
         _sum: { amount: true },
       }),
       prisma.purchaseOrder.aggregate({
-        where: { pharmacyId, receivedDate: { gte: dayStart, lte: dayEnd } },
+        where: { pharmacyId, receivedDate: { gte: winStart, lte: dayEnd } },
         _sum: { totalAmount: true },
       }),
     ]);

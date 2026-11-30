@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { diagCtx } from "@/lib/diagnostic/api";
+import { hrCtx, staffInScope } from "@/lib/diagnostic/hrAccess";
 import { writeAudit } from "@/lib/diagnostic/audit";
 
 const T = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().nullable();
@@ -18,13 +18,19 @@ const Body = z.object({
 const at = (date: string, hm: string) => new Date(`${date}T${hm}:00+06:00`);
 
 export async function POST(req: Request) {
-  const c = await diagCtx(true);
+  const c = await hrCtx();
   if (c.error) return c.error;
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   const s = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: c.diagnostic.id } });
   if (!s) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!(await staffInScope(c, c.diagnostic.id, s.id))) return NextResponse.json({ message: "Ei staff apnar branch-er na" }, { status: 403 });
+  if (c.scopeBranch) {
+    const { resolvePolicy } = await import("@/lib/diagnostic/hr");
+    const pol: any = await resolvePolicy(c.diagnostic.id, { date: d.date, branchId: s.branchId || null });
+    if (pol.approval?.manualAttendance !== "MANAGER") return NextResponse.json({ message: "Ei branch-e manual attendance shudhu owner korte pare" }, { status: 403 });
+  }
   const ci = d.checkIn ? at(d.date, d.checkIn) : null;
   let co = d.checkOut ? at(d.date, d.checkOut) : null;
   if (ci && co && co <= ci) co = new Date(co.getTime() + 86400000); // night shift

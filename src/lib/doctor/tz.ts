@@ -37,3 +37,11 @@ export const dhakaToday = (now: Date = new Date()) => clinicToday('Asia/Dhaka', 
 export const dhakaDayStart = (dateStr: string) => zonedToUtc(dateStr, '00:00', 'Asia/Dhaka');
 export const dhakaDayEnd = (dateStr: string) =>
   new Date(zonedToUtc(nextDate(dateStr), '00:00', 'Asia/Dhaka').getTime() - 1);
+
+export const dhakaDateKey = (d: Date) =>
+  new Date(d.getTime() + 6 * 3600000).toISOString().slice(0, 10);
+
+export const dhakaHourDow = (d: Date) => {
+  const l = new Date(d.getTime() + 6 * 3600000);
+  return { dow: l.getUTCDay(), hour: l.getUTCHours() };
+};

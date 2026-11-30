@@ -3,11 +3,13 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { getClientIp, logHospitalAudit, requireHospitalAccess } from '@/lib/hospital-access';
 import { HttpError, ROLE_VALUES, assignableRoles, canManageTarget, needsBranches } from '@/lib/hospital-team';
+import { verifyActionOtp } from '@/lib/hospital-otp';
 
 const bodySchema = z.strictObject({
   role: z.enum(ROLE_VALUES).optional(),
   status: z.enum(['ACTIVE', 'SUSPENDED']).optional(),
   branchIds: z.array(z.string().trim().min(1)).max(100).optional(),
+  otp: z.string().trim().regex(/^\d{6}$/).optional(),
 });
 
 function fail(e: unknown) {
@@ -41,6 +43,28 @@ export async function PATCH(
     return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
   }
 
+  const pre = await prisma.hospitalMember.findFirst({
+    where: { id: memberId, hospitalId: id, status: { not: 'REMOVED' } },
+    select: { role: true },
+  });
+  const otpNeeded = !!pre && (pre.role === 'OWNER' || b.role === 'OWNER');
+  if (otpNeeded) {
+    if (!b.otp) {
+      return NextResponse.json(
+        { error: 'Confirmation code required', otpRequired: true, action: 'MEMBER_CHANGE' },
+        { status: 428 }
+      );
+    }
+    try {
+      await verifyActionOtp(
+        { userId: user.id, hospitalId: id, action: 'MEMBER_CHANGE', targetId: memberId },
+        b.otp
+      );
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
   try {
     const result = await prisma.$transaction(
       async (tx) => {
@@ -49,6 +73,9 @@ export async function PATCH(
           select: { id: true, userId: true, role: true, status: true, branchIds: true },
         });
         if (!target) throw new HttpError(404, 'Member not found');
+        if ((target.role === 'OWNER' || b.role === 'OWNER') && !otpNeeded) {
+          throw new HttpError(409, 'Something changed. Please try again.');
+        }
         if (!canManageTarget(member.role, target.role)) {
           throw new HttpError(403, 'You cannot change this member');
         }
@@ -119,6 +146,37 @@ export async function DELETE(
   if (access.error) return access.error;
   const { user, member } = access;
 
+  let otp: string | undefined;
+  try {
+    const raw = await req.json();
+    const parsed = z.object({ otp: z.string().trim().regex(/^\d{6}$/).optional() }).safeParse(raw);
+    otp = parsed.success ? parsed.data.otp : undefined;
+  } catch {
+    otp = undefined;
+  }
+
+  const pre = await prisma.hospitalMember.findFirst({
+    where: { id: memberId, hospitalId: id, status: { not: 'REMOVED' } },
+    select: { role: true },
+  });
+  const otpNeeded = !!pre && pre.role === 'OWNER';
+  if (otpNeeded) {
+    if (!otp) {
+      return NextResponse.json(
+        { error: 'Confirmation code required', otpRequired: true, action: 'MEMBER_REMOVE' },
+        { status: 428 }
+      );
+    }
+    try {
+      await verifyActionOtp(
+        { userId: user.id, hospitalId: id, action: 'MEMBER_REMOVE', targetId: memberId },
+        otp
+      );
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
   try {
     const target = await prisma.$transaction(
       async (tx) => {
@@ -127,6 +185,9 @@ export async function DELETE(
           select: { id: true, userId: true, role: true, status: true },
         });
         if (!t) throw new HttpError(404, 'Member not found');
+        if (t.role === 'OWNER' && !otpNeeded) {
+          throw new HttpError(409, 'Something changed. Please try again.');
+        }
         if (!canManageTarget(member.role, t.role)) {
           throw new HttpError(403, 'You cannot remove this member');
         }

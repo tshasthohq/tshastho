@@ -14,6 +14,7 @@ const schema = z.object({
   licenseNumber: z.string().trim().min(3),
   experience: z.coerce.number().int().min(0),
   consultationFee: z.coerce.number().min(0),
+  proofPath: z.string().regex(/^private:licenses\/[A-Za-z0-9_.-]+$/).optional(),
 });
 
 export async function POST(req: Request) {
@@ -31,6 +32,11 @@ export async function POST(req: Request) {
 
     const hashedPassword = await hashPassword(data.password);
     const profile = await prisma.doctor.findUnique({ where: { licenseNumber: bmdc } });
+
+    // Claiming an existing directory profile requires proof (BMDC certificate / ID)
+    if (profile && (profile.claimStatus === 'UNCLAIMED' || profile.claimStatus === 'REJECTED') && !data.proofPath) {
+      return errorResponse(ErrorCodes.VALIDATION_ERROR, 'Please upload your BMDC certificate or ID to claim this profile', 400);
+    }
 
     // Case 1: BMDC number already belongs to a claimed/pending profile
     if (profile && profile.claimStatus !== 'UNCLAIMED' && profile.claimStatus !== 'REJECTED') {
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
             claimStatus: 'PENDING',
           },
         });
-        await tx.doctorClaim.create({ data: { doctorId: profile.id, userId: u.id } });
+        await tx.doctorClaim.create({ data: { doctorId: profile.id, userId: u.id, proofPath: data.proofPath || null } });
         return u;
       });
       return NextResponse.json(

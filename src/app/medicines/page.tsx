@@ -127,6 +127,7 @@ const [loading, setLoading] = useState(false);
 
   const [cartCount, setCartCount] = useState(0);
   const [isCartBouncing, setIsCartBouncing] = useState(false);
+  const [cartToast, setCartToast] = useState("");
   const cartIconRef = useRef<HTMLAnchorElement>(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const categories = ["All", "Tablet", "Syrup", "Injection", "Ointment", "Others"];
@@ -180,10 +181,23 @@ const [loading, setLoading] = useState(false);
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, medicineId, quantity: 1 }),
     });
-    if (res.ok) loadCart();
+    if (res.ok) {
+      loadCart();
+      setCartToast("Added to cart ✅");
+    } else if (res.status === 401) {
+      router.push("/login");
+    } else {
+      setCartToast("Could not add to cart. Please try again.");
+    }
+    setTimeout(() => setCartToast(""), 2000);
   };
 return (
     <div className="min-h-screen pb-24 font-sans" style={{ background: "linear-gradient(180deg,#dbeafe 0%,#eff6ff 38%,#f8fafc 100%)" }}>
+      {cartToast && (
+        <div style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "calc(env(safe-area-inset-bottom, 0px) + 150px)", zIndex: 70 }} className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+          {cartToast}
+        </div>
+      )}
       {reviewFor && (
         <MedicineReviewsSheet masterMedicineId={reviewFor.id} name={reviewFor.name} onClose={() => setReviewFor(null)} />
       )}
@@ -212,7 +226,7 @@ return (
 
 <PublicHeader />
       <PageTitleBar title={tr("med.title", "Find Medicines")} />
-      <Link href="/cart" style={{ position: "fixed", right: 20, bottom: 24, zIndex: 40 }} ref={cartIconRef} className="relative w-14 h-14 flex items-center justify-center bg-white rounded-full shadow-[0_8px_30px_rgba(30,64,175,0.25)] border border-blue-100 hover:bg-blue-50 transition-all group">
+      <Link href="/cart" style={{ position: "fixed", right: 20, bottom: "calc(env(safe-area-inset-bottom, 0px) + 88px)", zIndex: 60 }} ref={cartIconRef} className="relative w-14 h-14 flex items-center justify-center bg-white rounded-full shadow-[0_8px_30px_rgba(30,64,175,0.25)] border border-blue-100 hover:bg-blue-50 transition-all group">
           <ShoppingCart size={22} strokeWidth={2.5} className="text-slate-800 group-hover:text-indigo-600 transition-all duration-300 group-hover:-rotate-12" />
           {cartCount > 0 && (
             <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] flex items-center justify-center bg-gradient-to-r from-rose-500 to-red-600 text-white text-[11px] font-black rounded-full border-[2.5px] border-white shadow-[0_0_10px_rgba(225,29,72,0.6)] animate-in zoom-in group-hover:animate-pulse">

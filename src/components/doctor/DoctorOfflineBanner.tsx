@@ -22,6 +22,7 @@ export default function DoctorOfflineBanner() {
 
   useEffect(() => {
     setOnline(navigator.onLine);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     refresh();
     if (navigator.onLine) sync();
     const on = () => { setOnline(true); sync(); };

@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { diagCtx } from "@/lib/diagnostic/api";
+import { hrCtx } from "@/lib/diagnostic/hrAccess";
 import { resolvePolicy, dhakaDate, weekday } from "@/lib/diagnostic/hr";
 
 export async function GET(req: Request) {
-  const c = await diagCtx(true);
+  const c = await hrCtx();
   if (c.error) return c.error;
   const u = new URL(req.url);
   const date = u.searchParams.get("date") || dhakaDate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ message: "Invalid date" }, { status: 400 });
-  const branchId = u.searchParams.get("branchId") || undefined;
+  const branchId = c.scopeBranch || u.searchParams.get("branchId") || undefined;
   const did = c.diagnostic.id;
   const staff = await prisma.diagnosticStaff.findMany({ where: { diagnosticId: did, isActive: true, ...(branchId ? { branchId } : {}) } });
   const ids = staff.map((s) => s.id);

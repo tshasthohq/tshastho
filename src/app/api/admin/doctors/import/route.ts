@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   const iReg = idx('bmdcRegNo');
   if (iReg < 0) return NextResponse.json({ success: false, message: 'Missing column: bmdcRegNo' }, { status: 400 });
   const iName = idx('fullName'), iDeg = idx('degrees'), iSpec = idx('specialty');
-  const iAddr = idx('chamberAddress'), iDist = idx('district'), iPhone = idx('phone');
+  const iAddr = idx('chamberAddress'), iDist = idx('district'), iPhone = idx('phone'), iEmail = idx('email');
   const get = (r: string[], i: number) => (i >= 0 ? (r[i] || '').trim() : '');
 
   let created = 0, updated = 0, skipped = 0;
@@ -63,6 +63,7 @@ export async function POST(req: Request) {
       district: get(r, iDist) || null,
       chamberAddress: get(r, iAddr) || null,
       bookingPhone: get(r, iPhone) || null,
+        email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get(r, iEmail) || '') ? get(r, iEmail).toLowerCase() : undefined,
     };
     const specialty = get(r, iSpec) || 'General';
 

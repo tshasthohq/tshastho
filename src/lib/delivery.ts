@@ -111,7 +111,12 @@ export async function moveJob(jobId: string, to: string, opts: { actorId?: strin
       const data: any = { status: to };
       if (to === "PENDING") { data.riderId = null; data.assignedAt = null; }
       if (to === "PICKED_UP") data.pickedUpAt = new Date();
-      if (to === "DELIVERED") { data.deliveredAt = new Date(); data.codCollected = job.codAmount; }
+      if (to === "DELIVERED") {
+        const ord = await tx.order.findUnique({ where: { id: job.orderId }, select: { platformFee: true } });
+        data.deliveredAt = new Date();
+        data.codCollected = job.codAmount;
+        data.pharmacyPayable = Math.max(0, Number(job.codAmount) - Number(job.customerFee) - Number(ord?.platformFee || 0));
+      }
       if (to === "FAILED") data.failureReason = opts.reason;
       if (to === "CANCELLED") data.notes = opts.reason || job.notes;
 
@@ -128,6 +133,15 @@ export async function moveJob(jobId: string, to: string, opts: { actorId?: strin
           data: { status: orderStatus },
           select: { patientId: true, orderNumber: true },
         });
+      }
+      if (to === "DELIVERED" && Number(job.codAmount) > 0) {
+        const ord = await tx.order.findUnique({ where: { id: job.orderId }, select: { paidAmount: true, finalAmount: true } });
+        if (ord) {
+          const newPaid = Number(ord.paidAmount) + Number(job.codAmount);
+          const newDue = Math.max(0, Number(ord.finalAmount) - newPaid);
+          await tx.order.update({ where: { id: job.orderId }, data: { paidAmount: newPaid, dueAmount: newDue, isPaid: newDue === 0, isDue: newDue > 0 } });
+          await tx.due.updateMany({ where: { orderId: job.orderId }, data: { paidAmount: newPaid, amount: newDue, status: newDue === 0 ? "PAID" : "PARTIAL" } });
+        }
       }
       return { updated, order };
     },

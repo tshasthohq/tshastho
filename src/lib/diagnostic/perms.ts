@@ -19,6 +19,7 @@ export const PERMS = [
   { key: "report.print", label: "Report print", group: "Report" },
   { key: "report.deliver", label: "Report share / deliver", group: "Report" },
   { key: "referrers.manage", label: "Doctor / Agent edit", group: "Setup" },
+  { key: "hr.manage", label: "Branch HR (attendance / leave)", group: "HR" },
 ] as const;
 
 const ALL = PERMS.map((p) => p.key as string);

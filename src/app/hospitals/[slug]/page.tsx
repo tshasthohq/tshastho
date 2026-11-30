@@ -74,6 +74,17 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
               </div>
             )}
 
+            {b.services.length > 0 && (
+              <div className="mt-3">
+                <p className="text-xs font-semibold text-slate-500">Services</p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {b.services.map((sv) => (
+                    <span key={sv.id} className="rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-700">{sv.name}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {b.latitude != null && b.longitude != null && (
               <a
                 href={`https://www.google.com/maps?q=${b.latitude},${b.longitude}`}

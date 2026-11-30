@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { diagCtx } from "@/lib/diagnostic/api";
+import { hrCtx } from "@/lib/diagnostic/hrAccess";
 import { monthSummary } from "@/lib/diagnostic/attendanceSummary";
 import { dhakaDate } from "@/lib/diagnostic/hr";
 
 export async function GET(req: Request) {
-  const c = await diagCtx(true);
+  const c = await hrCtx();
   if (c.error) return c.error;
   const u = new URL(req.url);
   const month = u.searchParams.get("month") || dhakaDate().slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(month)) return NextResponse.json({ message: "Invalid month" }, { status: 400 });
-  const branchId = u.searchParams.get("branchId") || undefined;
+  const branchId = c.scopeBranch || u.searchParams.get("branchId") || undefined;
   const data = await monthSummary(c.diagnostic.id, month, { branchId });
 
   if (u.searchParams.get("format") === "csv") {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
 import { z } from 'zod';
+import { sendClaimDecisionEmail } from '@/lib/doctor-claim-email';
 
 const schema = z.object({
   action: z.enum(['APPROVE', 'REJECT', 'REOPEN']),
@@ -52,6 +53,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   if (doctor.claimStatus !== 'PENDING' || !doctor.userId) return fail('No pending claim on this profile', 409);
   const userId = doctor.userId;
+  const acct = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
   const now = new Date();
   const closeClaim = (status: 'APPROVED' | 'REJECTED') =>
     prisma.doctorClaim.updateMany({
@@ -68,6 +70,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         data: { userId, title: 'Profile Verified', message: 'Your doctor profile has been verified. You can now log in.' },
       }),
     ]);
+    await sendClaimDecisionEmail({ to: acct?.email, name: doctor.fullName || acct?.name, decision: 'APPROVED' });
     return NextResponse.json({ success: true, message: 'Claim approved' });
   }
 
@@ -84,5 +87,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       },
     }),
   ]);
+  await sendClaimDecisionEmail({ to: acct?.email, name: doctor.fullName || acct?.name, decision: 'REJECTED', reason });
   return NextResponse.json({ success: true, message: 'Claim rejected', reason: reason || null });
 }

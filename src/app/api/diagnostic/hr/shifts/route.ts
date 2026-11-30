@@ -5,7 +5,7 @@ import { diagCtx } from "@/lib/diagnostic/api";
 import { writeAudit } from "@/lib/diagnostic/audit";
 
 export async function GET() {
-  const c = await diagCtx(true);
+  const c = await diagCtx(false, "hr.manage");
   if (c.error) return c.error;
   const rows = await prisma.diagnosticShift.findMany({
     where: { diagnosticId: c.diagnostic.id }, orderBy: [{ isActive: "desc" }, { startTime: "asc" }],

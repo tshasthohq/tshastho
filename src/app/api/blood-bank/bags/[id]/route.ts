@@ -1,3 +1,4 @@
+import { dhakaToday, dhakaDateKey } from '@/lib/tz';
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { clean, parseGroup, BD_PHONE } from "@/lib/blood";
@@ -106,10 +107,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           },
         });
 
-        const start = new Date();
-        start.setHours(0, 0, 0, 0);
+        const start = dhakaToday().start;
         const count = await tx.bloodInvoice.count({ where: { bloodBankId: bankId, createdAt: { gte: start } } });
-        const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        const day = dhakaDateKey(new Date()).replace(/-/g, "");
         const inv = await tx.bloodInvoice.create({
           data: {
             bloodBankId: bankId, invoiceNumber: `BB-${day}-${String(count + 1).padStart(4, "0")}`,

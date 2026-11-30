@@ -1,3 +1,4 @@
+import { dhakaHourDow, dhakaDateKey, dhakaDayStart, dhakaDayEnd } from '@/lib/tz';
 // Reports service — Items 29-34
 // All report aggregation + CSV export utilities.
 
@@ -17,15 +18,11 @@ export interface DateRange {
 }
 
 function dayStart(d: Date): Date {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
+  return dhakaDayStart(dhakaDateKey(d));
 }
 
 function dayEnd(d: Date): Date {
-  const x = new Date(d);
-  x.setHours(23, 59, 59, 999);
-  return x;
+  return dhakaDayEnd(dhakaDateKey(d));
 }
 
 export function parseRange(fromRaw?: string, toRaw?: string): DateRange {
@@ -121,8 +118,8 @@ export async function peakHoursReport(pharmacyId: string, range: DateRange) {
   for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) buckets.push({ dow: d, hour: h, orders: 0, net: 0 });
 
   for (const o of orders) {
-    const c = new Date(o.createdAt);
-    const idx = c.getDay() * 24 + c.getHours();
+    const { dow, hour } = dhakaHourDow(new Date(o.createdAt));
+    const idx = dow * 24 + hour;
     buckets[idx].orders += 1;
     buckets[idx].net += Number(o.finalAmount ?? 0);
   }

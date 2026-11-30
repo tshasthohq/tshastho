@@ -61,6 +61,28 @@ export default function Reception() {
   const [np, setNp] = useState({ name: "", phone: "", age: "", ageUnit: "Y", gender: "", address: "" });
   const [tq, setTq] = useState("");
   const [cart, setCart] = useState<Test[]>([]);
+  const [pkgs, setPkgs] = useState<any[]>([]);
+  useEffect(() => {
+    fetch("/api/diagnostic/packages", { credentials: "include" }).then((r) => r.json())
+      .then((d) => d.success && setPkgs(d.packages.filter((p: any) => p.isActive)))
+      .catch(() => {});
+  }, []);
+  function addPackage(p: any) {
+    const have = new Set(cart.map((t) => t.id));
+    const add: any[] = [];
+    let fullList = 0, addedList = 0;
+    for (const it of p.items) {
+      const t: any = tests.find((x: any) => x.id === it.testId);
+      if (!t) continue;
+      fullList += Number(t.price);
+      if (!have.has(t.id)) { add.push(t); addedList += Number(t.price); }
+    }
+    if (!add.length) return;
+    const share = fullList > 0 ? (Number(p.price) * addedList) / fullList : 0;
+    const extra = Math.max(0, Math.round(addedList - share));
+    setCart([...cart, ...add]);
+    setDiscount(String((Number(discount) || 0) + extra));
+  }
   const [doctorId, setDoctorId] = useState("");
   const [agentId, setAgentId] = useState("");
   const [discount, setDiscount] = useState("");
@@ -198,6 +220,15 @@ export default function Reception() {
           <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
           <input className={ui.field + " pl-10"} placeholder="Test naam ba code (CBC, MRI...)" value={tq} onChange={(e) => setTq(e.target.value)} />
         </div>
+        {pkgs.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {pkgs.map((p: any) => (
+              <button key={p.id} type="button" onClick={() => addPackage(p)} className={ui.btnGhost}>
+                Package: {p.name} · ৳{Number(p.price)}
+              </button>
+            ))}
+          </div>
+        )}
         {tests.length === 0 && <p className="mt-2 text-xs text-red-500">Kono active test nai. Age Test Catalog-e price boshiye active korun.</p>}
         <div className="mt-2 space-y-2">
           {results.map((t) => (

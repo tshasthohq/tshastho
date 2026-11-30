@@ -1,5 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import AddDoctorButton from '@/components/admin/AddDoctorButton';
+import OutreachPanel from '@/components/admin/OutreachPanel';
 
 type Doc = {
   id: string; licenseNumber: string; fullName: string | null; degrees: string | null;
@@ -13,6 +15,20 @@ const COLOR: Record<string, string> = {
   PENDING: 'bg-amber-100 text-amber-700', UNCLAIMED: 'bg-slate-100 text-slate-600',
   CLAIMED: 'bg-emerald-100 text-emerald-700', REJECTED: 'bg-red-100 text-red-700',
 };
+
+const normName = (v?: string | null) =>
+  (v || '').toLowerCase().replace(/\b(dr|prof|md)\b/g, '').replace(/[^a-z\u0980-\u09ff ]/g, ' ').split(/\s+/).filter(Boolean);
+function namesMatch(a?: string | null, b?: string | null) {
+  const x = normName(a), y = normName(b);
+  if (!x.length || !y.length) return false;
+  const [s, l] = x.length <= y.length ? [x, y] : [y, x];
+  return s.every((t) => l.includes(t));
+}
+const last10 = (v?: string | null) => (v || '').replace(/\D/g, '').slice(-10);
+function phonesMatch(a?: string | null, b?: string | null) {
+  const x = last10(a), y = last10(b);
+  return x.length >= 10 && x === y;
+}
 
 export default function AdminDoctorsPage() {
   const [tab, setTab] = useState<string>('PENDING');
@@ -71,7 +87,9 @@ export default function AdminDoctorsPage() {
         <h1 className="text-xl font-bold">Doctor Directory & Claims</h1>
         <label className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold cursor-pointer">
           Import CSV
-          <input type="file" accept=".csv,text/csv" className="hidden" onChange={upload} />
+          <AddDoctorButton onDone={() => { load(); }} />
+        <OutreachPanel />
+        <input type="file" accept=".csv,text/csv" className="hidden" onChange={upload} />
         </label>
       </div>
 
@@ -116,9 +134,38 @@ export default function AdminDoctorsPage() {
             )}
             {d.claimStatus === 'PENDING' && d.user && (
               <div className="mt-3 p-3 rounded-lg bg-amber-50 text-sm">
-                <p className="font-medium">Claimed by: {d.user.name}</p>
-                <p className="text-slate-600">{d.user.email}{d.user.phone ? ` · ${d.user.phone}` : ''}</p>
-                <p className="text-xs text-amber-700 mt-1">Verify this person against the BMDC register before approving.</p>
+                <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Directory record</p>
+                <p className="font-medium">{d.fullName || '—'}</p>
+                <p className="text-slate-600 text-xs">{[d.degrees, d.specialty].filter(Boolean).join(' · ')}</p>
+                <p className="text-slate-600 text-xs">{[(d as any).chamberAddress, d.district].filter(Boolean).join(', ')}</p>
+                {(d as any).bookingPhone && <p className="text-slate-600 text-xs">{(d as any).bookingPhone}</p>}
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Claimant</p>
+                <p className="font-medium">{d.user.name}</p>
+                <p className="text-slate-600 text-xs break-all">{d.user.email}</p>
+                {d.user.phone && <p className="text-slate-600 text-xs">{d.user.phone}</p>}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {d.fullName && (namesMatch(d.fullName, d.user.name)
+                ? <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ Name matches</span>
+                : <span className="text-[11px] font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">⚠ Name differs</span>)}
+              {(d as any).bookingPhone && d.user.phone && (phonesMatch((d as any).bookingPhone, d.user.phone)
+                ? <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ Phone matches</span>
+                : <span className="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Phone differs</span>)}
+            </div>
+            <p className="text-xs text-amber-700 mt-2">Verify this person against the BMDC register before approving.</p>
+            {(() => {
+              const pc = d.claims?.find((c: any) => c.status === 'PENDING');
+              return pc?.proofPath ? (
+                <a href={`/api/admin/doc-file?path=${encodeURIComponent(pc.proofPath)}`} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">View proof document</a>
+              ) : (
+                <p className="text-xs text-red-700 mt-2 font-semibold">No proof document uploaded</p>
+              );
+            })()}
                 <div className="flex gap-2 mt-3">
                   <button onClick={() => act(d.id, 'APPROVE')} className="px-4 py-1.5 bg-emerald-600 text-white rounded-lg text-sm font-semibold">Approve</button>
                   <button onClick={() => act(d.id, 'REJECT')} className="px-4 py-1.5 bg-red-600 text-white rounded-lg text-sm font-semibold">Reject</button>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword } from '@/lib/auth/password';
+import { logSecurity, clientInfo } from '@/lib/diagnostic/security';
 import { generateToken, createSession, hashToken } from '@/lib/auth/session';
 import { z } from 'zod';
 
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
 
     const isValid = await verifyPassword(validatedData.password, user.password);
     if (!isValid) {
+    await logSecurity(user.id, 'LOGIN_FAILED', req);
     return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
   }
 
@@ -41,11 +43,14 @@ export async function POST(req: Request) {
         userId: user.id,
         token: hashToken(token),
         expiresAt,
+        ipAddress: clientInfo(req).ip,
+        userAgent: clientInfo(req).ua,
       },
     });
 
     // Set HttpOnly cookie
     await createSession(user.id, token, expiresAt);
+    await logSecurity(user.id, 'LOGIN', req);
 
     return NextResponse.json({ 
       success: true, 

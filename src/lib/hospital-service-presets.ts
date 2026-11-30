@@ -53,3 +53,15 @@ export const SERVICE_PRESETS: { category: ServiceCategory; name: string; nameBn:
   { category: 'SUPPORT', name: 'Parking', nameBn: 'পার্কিং' },
   { category: 'SUPPORT', name: 'Prayer Room', nameBn: 'নামাজের জায়গা' },
 ];
+
+// Popular services patients can filter hospitals by (names match the presets above)
+export const FILTER_SERVICES: string[] = [
+  'ICU',
+  'NICU',
+  'Ambulance',
+  'Laboratory',
+  'Blood Bank',
+  'Pharmacy',
+  'Operation Theatre',
+  'Dialysis',
+];

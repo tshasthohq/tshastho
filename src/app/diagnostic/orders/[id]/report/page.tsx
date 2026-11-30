@@ -76,6 +76,7 @@ function Signer({ title, s, fallback, big }: { title: string; s: any; fallback?:
 }
 
 export default function ReportPage() {
+  const [showPg, setShowPg] = useState(true);
   const pathname = usePathname();
   const pub = !!pathname && pathname.startsWith("/r/");
   const { user: authUser, loading: authLoading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF", "SUPER_ADMIN"], { skip: pub });
@@ -138,6 +139,7 @@ export default function ReportPage() {
 
       <div className="print:hidden mb-4 flex flex-wrap gap-2">
         <button onClick={() => window.print()} className={ui.btn}>Print report</button>
+          <label className="flex items-center gap-1 text-sm text-slate-600"><input type="checkbox" checked={showPg} onChange={(e) => setShowPg(e.target.checked)} /> Page X of Y</label>
         {!pub && <Link href={`/diagnostic/orders/${id}`} className={ui.btnGhost}>← Order</Link>}
         {!pub && <Link href="/diagnostic/lab" className={ui.btnGhost}>Lab</Link>}
         {!pub && <ShareReport orderId={id} />}
@@ -330,7 +332,8 @@ export default function ReportPage() {
               <div className="mt-6 flex items-center gap-3 text-[9px] font-black uppercase tracking-[0.3em] text-slate-400">
                 <div className="h-px flex-1 bg-slate-200" /> End of report <div className="h-px flex-1 bg-slate-200" />
               </div>
-              {center?.footerAddress && (
+              {showPg && items.length > 0 && <div className="mt-2 text-right text-[10px] font-semibold text-slate-500">Page {idx + 1} of {items.length}</div>}
+            {center?.footerAddress && (
                 <div className="mt-3 rounded-lg bg-gradient-to-r from-blue-700 to-teal-600 px-3 py-1.5 text-center text-[11px] font-semibold text-white">{center.footerAddress}</div>
               )}
               <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-semibold text-slate-500">

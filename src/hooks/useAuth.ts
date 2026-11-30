@@ -67,6 +67,7 @@ export function useAuth() {
     try {
       await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     } finally {
+      try { if (typeof navigator !== "undefined" && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("CLEAR_PAGES"); } catch {}
       router.push("/login");
     }
   };

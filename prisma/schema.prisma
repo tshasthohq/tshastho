@@ -243,7 +243,14 @@ model Doctor {
   sampleDistributions  SampleDistribution[]
   visitAgents          DoctorAgent[]
   doctorVisits         DoctorVisit[]
-  practiceSettings DoctorPracticeSettings?
+  practiceSettings     DoctorPracticeSettings?
+  email                String?
+  outreach             DoctorOutreach[]
+  rxReports            LocalRxReport[]
+
+  @@index([claimStatus, createdAt])
+  @@index([specialty])
+  @@index([district])
 }
 
 model Pharmacy {
@@ -2148,6 +2155,7 @@ model LocalPrescription {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
   RxPharmacyRequest RxPharmacyRequest[]
+  reports           LocalRxReport[]
 
   @@index([doctorId, visitDate])
   @@index([localPatientId, visitDate])
@@ -3886,8 +3894,8 @@ model BloodDonor {
   isAvailable      Boolean                @default(true)
   suspended        Boolean                @default(false)
   suspendedReason  String?
-  screenedAt DateTime?
-  deferUntil DateTime?
+  screenedAt       DateTime?
+  deferUntil       DateTime?
   showPhone        Boolean                @default(false)
   verified         Boolean                @default(false)
   createdAt        DateTime               @default(now())
@@ -3974,20 +3982,21 @@ model Diagnostic {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  branches      DiagnosticBranch[]
-  staff         DiagnosticStaff[]
-  departments   DiagnosticDepartment[]
-  tests         DiagnosticTest[]
-  packages      DiagnosticPackage[]
-  patients      DiagnosticPatient[]
-  referrers     DiagnosticReferrer[]
-  orders        DiagnosticOrder[]
-  tagline       String?
-  email         String?
-  website       String?
-  dghsRegNo     String?
-  helpline      String?
-  footerAddress String?
+  branches          DiagnosticBranch[]
+  staff             DiagnosticStaff[]
+  departments       DiagnosticDepartment[]
+  tests             DiagnosticTest[]
+  packages          DiagnosticPackage[]
+  patients          DiagnosticPatient[]
+  referrers         DiagnosticReferrer[]
+  orders            DiagnosticOrder[]
+  tagline           String?
+  email             String?
+  website           String?
+  dghsRegNo         String?
+  helpline          String?
+  footerAddress     String?
+  DiagnosticBooking DiagnosticBooking[]
 }
 
 model DiagnosticBranch {
@@ -4505,29 +4514,32 @@ model DeliveryRider {
 }
 
 model DeliveryJob {
-  id            String            @id @default(cuid())
-  jobNumber     String            @unique
-  orderId       String            @unique
-  pharmacyId    String
-  mode          DeliveryMode
-  status        DeliveryJobStatus @default(PENDING)
-  riderId       String?
-  rider         DeliveryRider?    @relation(fields: [riderId], references: [id], onDelete: SetNull)
-  customerFee   Decimal           @default(0)
-  riderPayout   Decimal           @default(0)
-  platformEarn  Decimal           @default(0)
-  codAmount     Decimal           @default(0)
-  codCollected  Decimal           @default(0)
-  codSettledAt  DateTime?
-  otpHash       String?
-  failureReason String?
-  notes         String?
-  assignedAt    DateTime?
-  pickedUpAt    DateTime?
-  deliveredAt   DateTime?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  events        DeliveryEvent[]
+  pharmacyPayable Decimal           @default(0)
+  pharmacyPaidAt  DateTime?
+  pharmacyPayRef  String?
+  id              String            @id @default(cuid())
+  jobNumber       String            @unique
+  orderId         String            @unique
+  pharmacyId      String
+  mode            DeliveryMode
+  status          DeliveryJobStatus @default(PENDING)
+  riderId         String?
+  rider           DeliveryRider?    @relation(fields: [riderId], references: [id], onDelete: SetNull)
+  customerFee     Decimal           @default(0)
+  riderPayout     Decimal           @default(0)
+  platformEarn    Decimal           @default(0)
+  codAmount       Decimal           @default(0)
+  codCollected    Decimal           @default(0)
+  codSettledAt    DateTime?
+  otpHash         String?
+  failureReason   String?
+  notes           String?
+  assignedAt      DateTime?
+  pickedUpAt      DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  events          DeliveryEvent[]
 
   @@index([status, createdAt])
   @@index([pharmacyId, createdAt])
@@ -5269,6 +5281,7 @@ model DoctorClaim {
   createdAt    DateTime           @default(now())
   doctor       Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  proofPath    String?
 
   @@index([doctorId, status])
   @@index([userId])
@@ -5469,7 +5482,6 @@ model HospitalService {
   @@index([category, isActive])
 }
 
-
 model DoctorPracticeSettings {
   id                     String   @id @default(cuid())
   doctorId               String   @unique
@@ -5486,4 +5498,262 @@ model DoctorPracticeSettings {
   licenseNumber          String?
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
+}
+
+model HospitalActionOtp {
+  id         String    @id @default(cuid())
+  userId     String
+  hospitalId String
+  action     String
+  targetId   String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, hospitalId, action, targetId, createdAt])
+  @@index([expiresAt])
+}
+
+model DoctorOutreach {
+  id          String   @id @default(cuid())
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  email       String
+  status      String
+  error       String?
+  viewsAtSend Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([doctorId, createdAt])
+}
+
+model OutreachOptOut {
+  email     String   @id
+  createdAt DateTime @default(now())
+}
+
+// ===== Diagnostic Staff HR (Phase 3: Incentive) =====
+model DiagnosticIncentiveRule {
+  id            String   @id @default(cuid())
+  diagnosticId  String
+  name          String
+  scopeRole     String? // DiagnosticStaffRole value, null = shob role
+  scopeStaffId  String? // ekjon specific staff, null = shobai
+  metric        String // ORDERS | ORDER_VALUE | COLLECTION | SAMPLES | RESULTS | VERIFIED | CRITICAL | SCORE
+  mode          String // PER_UNIT | PERCENT | SLAB | FLAT_IF
+  amount        Decimal  @default(0) @db.Decimal(12, 2)
+  threshold     Decimal  @default(0) @db.Decimal(14, 2)
+  slabs         Json?
+  minScore      Int?
+  capAmount     Decimal? @db.Decimal(12, 2)
+  effectiveFrom String   @db.VarChar(10)
+  isActive      Boolean  @default(true)
+  createdBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([diagnosticId, isActive])
+}
+
+model DiagnosticStaffTransfer {
+  id              String   @id @default(cuid())
+  diagnosticId    String
+  staffId         String
+  fromBranchId    String?
+  toBranchId      String?
+  fromRole        String?
+  toRole          String?
+  fromDesignation String?
+  toDesignation   String?
+  effectiveDate   String   @db.VarChar(10)
+  reason          String?
+  createdBy       String?
+  createdAt       DateTime @default(now())
+
+  @@index([diagnosticId, staffId])
+}
+
+model DiagnosticStaffClearance {
+  id              String    @id @default(cuid())
+  diagnosticId    String
+  staffId         String
+  status          String    @default("OPEN")
+  lastWorkingDate String?   @db.VarChar(10)
+  items           Json
+  settlementNote  String?
+  completedAt     DateTime?
+  createdBy       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([diagnosticId, staffId])
+}
+
+model DiagnosticNotice {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  title        String
+  body         String
+  important    Boolean  @default(false)
+  pinned       Boolean  @default(false)
+  branchId     String?
+  role         String?
+  expiresOn    String?  @db.VarChar(10)
+  isActive     Boolean  @default(true)
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([diagnosticId, isActive])
+}
+
+model DiagnosticNoticeRead {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  noticeId     String
+  staffId      String
+  readAt       DateTime @default(now())
+
+  @@unique([noticeId, staffId])
+  @@index([diagnosticId, staffId])
+}
+
+model DiagnosticShiftSwap {
+  id           String    @id @default(cuid())
+  diagnosticId String
+  branchId     String?
+  type         String    @default("SWAP")
+  date         String    @db.VarChar(10)
+  requesterId  String
+  targetId     String
+  reason       String?
+  status       String    @default("PENDING_TARGET")
+  targetNote   String?
+  decidedBy    String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([diagnosticId, status])
+  @@index([requesterId])
+  @@index([targetId])
+}
+
+model DiagnosticStaffLetter {
+  id           String    @id @default(cuid())
+  diagnosticId String
+  staffId      String
+  type         String
+  title        String
+  body         String
+  refNo        String
+  lang         String    @default("EN")
+  issuedDate   String    @db.VarChar(10)
+  issuedBy     String?
+  voidedAt     DateTime?
+  voidedBy     String?
+  voidReason   String?
+  createdAt    DateTime  @default(now())
+
+  @@index([diagnosticId, staffId])
+}
+
+model DiagnosticBiometricMap {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  staffId      String
+  deviceUserId String
+  createdAt    DateTime @default(now())
+
+  @@unique([diagnosticId, deviceUserId])
+  @@index([diagnosticId, staffId])
+}
+
+model DiagnosticSecurityEvent {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  userId       String
+  type         String
+  ip           String?
+  userAgent    String?
+  note         String?
+  createdAt    DateTime @default(now())
+
+  @@index([diagnosticId, userId, createdAt])
+}
+
+model DiagnosticHrPin {
+  id           String    @id @default(cuid())
+  diagnosticId String
+  userId       String
+  pinHash      String
+  failCount    Int       @default(0)
+  lockedUntil  DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([diagnosticId, userId])
+}
+
+model DiagnosticSessionRevoke {
+  id            String   @id @default(cuid())
+  diagnosticId  String
+  userId        String   @unique
+  revokedBefore DateTime
+  createdBy     String?
+  createdAt     DateTime @default(now())
+
+  @@index([diagnosticId])
+}
+
+model LocalRxReport {
+  id                  String            @id @default(cuid())
+  doctorId            String
+  doctor              Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  localPrescriptionId String
+  localPrescription   LocalPrescription @relation(fields: [localPrescriptionId], references: [id], onDelete: Cascade)
+  testName            String?
+  filePath            String
+  mimeType            String?
+  sizeBytes           Int?
+  note                String?
+  uploadedById        String?
+  createdAt           DateTime          @default(now())
+
+  @@index([localPrescriptionId])
+  @@index([doctorId, createdAt])
+}
+
+model DiagnosticBooking {
+  id             String     @id @default(cuid())
+  diagnosticId   String
+  diagnostic     Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  branchId       String?
+  bookingNo      String
+  userId         String?
+  name           String
+  phone          String
+  age            Int?
+  gender         String?
+  address        String?
+  homeCollection Boolean    @default(false)
+  preferredDate  String
+  preferredSlot  String?
+  note           String?
+  items          Json
+  total          Decimal    @default(0)
+  status         String     @default("PENDING")
+  orderId        String?
+  cancelReason   String?
+  handledBy      String?
+  handledAt      DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@unique([diagnosticId, bookingNo])
+  @@index([diagnosticId, status])
+  @@index([diagnosticId, preferredDate])
+  @@index([userId])
 }

@@ -1,11 +1,14 @@
 "use client";
 
+import { Bell } from "lucide-react";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { LayoutDashboard, TestTube, LogOut, ClipboardPlus, Receipt, Stethoscope, FlaskConical, BadgeCheck, Palette, Wallet, Banknote, CalendarCheck, Fingerprint, CalendarOff, Users } from "lucide-react";
+import { installPinFetch } from "@/lib/diagnostic/pinFetch";
+import { Package, LayoutDashboard, TestTube, LogOut, ClipboardPlus, Receipt, Stethoscope, FlaskConical, BadgeCheck, Palette, Wallet, Banknote, CalendarCheck, Fingerprint, CalendarOff, Users } from "lucide-react";
 
 const NAV = [
   { href: "/diagnostic", icon: LayoutDashboard, label: "Dashboard" },
@@ -16,6 +19,8 @@ const NAV = [
   { href: "/diagnostic/commission", icon: Wallet, label: "Commission" },
   { href: "/diagnostic/accounts", icon: Banknote, label: "Accounts" },
   { href: "/diagnostic/tests", icon: TestTube, label: "Tests" },
+  { href: "/diagnostic/bookings", icon: CalendarCheck, label: "Bookings" },
+  { href: "/diagnostic/packages", icon: Package, label: "Packages" },
   { href: "/diagnostic/signers", icon: BadgeCheck, label: "Signatories" },
   { href: "/diagnostic/settings", icon: Palette, label: "Branding" },
   { href: "/diagnostic/letterhead", icon: Palette, label: "Letterhead" },
@@ -24,9 +29,13 @@ const NAV = [
   { href: "/diagnostic/attendance", icon: Fingerprint, label: "Attendance" },
   { href: "/diagnostic/leave", icon: CalendarOff, label: "My Leave" },
   { href: "/diagnostic/payslips", icon: Wallet, label: "My Payslip" },
+  { href: "/diagnostic/performance", icon: BadgeCheck, label: "My Performance" },
+  { href: "/diagnostic/notices", icon: Bell, label: "Notices" },
+  { href: "/diagnostic/swaps", icon: CalendarCheck, label: "Shift Swap" },
 ];
 
 export default function DiagnosticNav() {
+  useEffect(() => { installPinFetch(); }, []);
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuth();
@@ -46,14 +55,16 @@ export default function DiagnosticNav() {
     "/diagnostic/commission": "owner",
     "/diagnostic/accounts": "owner",
     "/diagnostic/tests": "owner",
+  "/diagnostic/bookings": ["orders.create"],
+  "/diagnostic/packages": "owner",
     "/diagnostic/signers": "owner",
     "/diagnostic/settings": "owner",
     "/diagnostic/letterhead": "owner",
     "/diagnostic/staff": "owner",
-    "/diagnostic/hr": "owner",
+    "/diagnostic/hr": ["hr.manage"],
   };
   const visibleNav = NAV.filter((n) => {
-    if (n.href === "/diagnostic/attendance" || n.href === "/diagnostic/leave" || n.href === "/diagnostic/payslips") return user?.role === "DIAGNOSTIC_STAFF";
+    if (n.href === "/diagnostic/attendance" || n.href === "/diagnostic/leave" || n.href === "/diagnostic/payslips" || n.href === "/diagnostic/performance" || n.href === "/diagnostic/notices" || n.href === "/diagnostic/swaps") return user?.role === "DIAGNOSTIC_STAFF";
     if (user?.role !== "DIAGNOSTIC_STAFF") return true;
     const need = NEED[n.href];
     if (need === undefined) return true;

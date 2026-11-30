@@ -1,3 +1,4 @@
+import { dhakaToday } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -21,9 +22,7 @@ export async function GET(req: Request) {
 
   const where: any = { pharmacyId };
   if (today) {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    where.createdAt = { gte: start };
+    where.createdAt = { gte: dhakaToday().start };
   }
 
   const sales = await prisma.posSale.findMany({

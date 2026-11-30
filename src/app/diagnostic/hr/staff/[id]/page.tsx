@@ -1,5 +1,7 @@
 "use client";
 
+import { fileSrc } from "@/lib/diagnostic/fileUrl";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -16,7 +18,7 @@ async function api(url: string, method = "GET", body?: any) {
 }
 async function upload(f: File | Blob, name = "file.jpg") {
   const fd = new FormData(); fd.append("file", f, name);
-  const r = await fetch("/api/upload", { method: "POST", ...J, body: fd });
+  const r = await fetch("/api/upload?private=1", { method: "POST", ...J, body: fd });
   const d = await r.json();
   if (!r.ok || !d.url) throw new Error(d.error || "Upload hoyni");
   return d.url as string;
@@ -42,10 +44,11 @@ export default function StaffProfilePage() {
   const tabs = [["profile", "Profile", UserRound], ["salary", "Salary", Wallet], ["docs", `Documents (${d.documents.length})`, FileText]] as const;
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">
+      <Link href={`/diagnostic/hr/staff/${id}/career`} className={ui.btnGhost + " inline-block"}>Career: Transfer / Resign clearance</Link>
       <Link href="/diagnostic/hr" className="flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeft size={14} /> Staff HR</Link>
       <div className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-blue-600 to-teal-500 p-4 text-white shadow-lg">
-        {d.profile?.photoUrl && !String(d.profile.photoUrl).startsWith("private:")
-          ? <img src={d.profile.photoUrl} alt="" className="h-16 w-16 rounded-full border-2 border-white/70 object-cover" />
+        {d.profile?.photoUrl
+          ? <img src={fileSrc(d.profile.photoUrl)} alt="" className="h-16 w-16 rounded-full border-2 border-white/70 object-cover" />
           : <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/20 text-2xl font-black">{(d.user?.name || "S").slice(0, 1)}</div>}
         <div className="min-w-0">
           <div className="truncate text-lg font-black">{d.user?.name}</div>
@@ -89,7 +92,7 @@ function ProfileTab({ id, d, reload }: any) {
   return (
     <div className={ui.card + " space-y-3"}>
       <div className="flex items-center gap-3">
-        {f.photoUrl && !String(f.photoUrl).startsWith("private:") && <img src={f.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" />}
+        {f.photoUrl && <img src={fileSrc(f.photoUrl)} alt="" className="h-14 w-14 rounded-full object-cover" />}
         <label className={ui.btnGhost + " flex cursor-pointer items-center gap-2"}><Camera size={14} /> Photo
           <input type="file" accept="image/*" className="hidden" onChange={(e) => photo(e.target.files?.[0])} /></label>
       </div>
@@ -215,7 +218,7 @@ function DocsTab({ id, d, reload }: any) {
         <div key={x.id} className={ui.card + " !p-3 flex items-center gap-3"}>
           <FileText size={18} className="text-blue-600" />
           <div className="min-w-0 flex-1"><div className="truncate font-bold">{x.title}</div><div className="text-xs text-slate-500">{x.type}{x.expiryDate ? ` · expiry ${x.expiryDate}` : ""}</div></div>
-          {!String(x.fileUrl).startsWith("private:") && <a href={x.fileUrl} target="_blank" className="text-slate-500"><ExternalLink size={16} /></a>}
+          {x.fileUrl && <a href={fileSrc(x.fileUrl)} target="_blank" className="text-slate-500"><ExternalLink size={16} /></a>}
           <button onClick={() => voidDoc(x.id)} className="text-red-500"><Trash2 size={16} /></button>
         </div>
       ))}
