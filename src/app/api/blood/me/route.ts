@@ -30,7 +30,8 @@ export async function GET() {
       }),
     ]);
     const eligible = !!donor && !donor.suspended && !(donor.deferUntil && donor.deferUntil.getTime() > Date.now()) && donor.isAvailable && isEligible(donor.lastDonationDate, donor.gender);
-    return NextResponse.json({ donor, eligible, requests });
+    const referred = donor ? await prisma.bloodDonor.count({ where: { referredById: donor.id, suspended: false } }) : 0;
+    return NextResponse.json({ donor, eligible, requests, referred });
   } catch (e) {
     console.error("[BLOOD_ME_GET]", e);
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });

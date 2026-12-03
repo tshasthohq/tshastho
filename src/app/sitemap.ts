@@ -6,7 +6,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const paths = ["", "/doctors", "/medicines", "/about", "/contact", "/privacy", "/terms"];
+  const paths = ["", "/doctors", "/medicines", "/blood-bank", "/about", "/contact", "/privacy", "/terms"];
   const items: MetadataRoute.Sitemap = paths.map((p) => ({
     url: `${BASE}${p}`,
     lastModified: now,

@@ -1,4 +1,5 @@
 "use client";
+import StatutoryPanel from "@/components/diagnostic/StatutoryPanel";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -94,6 +95,8 @@ function Run({ month }: { month: string }) {
         )}
       </div>
 
+      <StatutoryPanel runId={run?.id} locked={run?.status === "LOCKED"} />
+
       {lines.map((l) => {
         const due = N(l.netPay) - N(l.paidAmount);
         const flags: string[] = l.snapshot?.flags || [];
@@ -116,7 +119,7 @@ function Run({ month }: { month: string }) {
               <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-sm">
                 <Link href={`/diagnostic/hr/payslip/${l.id}`} className="text-xs font-bold text-blue-600">Payslip dekhun / print →</Link>
                 {[["Gross (earned)", l.grossEarned, 1], ["Overtime", l.overtimePay, 1], ["Bonus", l.bonus, 1], ["Incentive", l.incentive, 1],
-                  ["Absent/unpaid leave kata", l.absentDeduct, -1], ["Late kata", l.lateDeduct, -1], ["Advance/loan kata", l.advanceDeduct, -1], ["Onnanno kata", l.otherDeduct, -1]]
+                  ["Absent/unpaid leave kata", l.absentDeduct, -1], ["Late kata", l.lateDeduct, -1], ["Advance/loan kata", l.advanceDeduct, -1], ["Onnanno kata", l.otherDeduct, -1], ["PF kata", l.snapshot?.statutory?.pf, -1], ["Income tax kata", l.snapshot?.statutory?.tax, -1]]
                   .filter(([, v]) => N(v) > 0).map(([k, v, s]: any) => (
                     <div key={k} className="flex justify-between"><span className="text-slate-600">{k}</span><span className={s < 0 ? "text-red-600" : ""}>{s < 0 ? "−" : ""}{money(v)}</span></div>
                   ))}

@@ -1,3 +1,4 @@
+import { checkPlanLimit } from '@/lib/hospital-subscription';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -104,6 +105,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       { status: 409 }
     );
   }
+
+  const planMsg = await checkPlanLimit(id, 'doctors');
+  if (planMsg) return NextResponse.json({ error: planMsg }, { status: 403 });
 
   const data = {
     department: body.department || null,

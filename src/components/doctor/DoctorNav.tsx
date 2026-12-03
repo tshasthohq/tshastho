@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/doctor-extra";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function DoctorNav() {
+  const T = useT();
   const { t: tr } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
@@ -135,7 +137,7 @@ export default function DoctorNav() {
                     className={`flex items-center gap-2 px-3 h-full text-sm font-medium border-b-2 transition-colors ${isActive ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                   >
                     <link.icon size={18} />
-                    <span className="hidden sm:block">{link.name}</span>
+                    <span className="hidden sm:block">{T(link.name)}</span>
                   </Link>
                 );
               })}
@@ -233,7 +235,7 @@ export default function DoctorNav() {
 
               {filteredMenuCategories.map((category: any, idx: number) => (
                 <div key={idx}>
-                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 px-2">{category.title}</h3>
+                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 px-2">{T(category.title)}</h3>
                   <div className="grid grid-cols-2 gap-2">
                     {category.links.map((link: any) => {
                       const isActive = pathname === link.href;
@@ -245,7 +247,7 @@ export default function DoctorNav() {
                           className={`flex flex-col items-start gap-2 p-3 rounded-xl transition ${isActive ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 shadow-sm'}`}
                         >
                           <link.icon size={20} className={isActive ? "text-white" : "text-blue-500"} />
-                          <span className="text-xs font-semibold leading-tight">{link.name}</span>
+                          <span className="text-xs font-semibold leading-tight">{T(link.name)}</span>
                         </Link>
                       );
                     })}

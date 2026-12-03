@@ -16,7 +16,44 @@ export async function computePayroll(diagnosticId: string, month: string) {
     prisma.diagnosticHrPolicy.findMany({ where: { diagnosticId, effectiveFrom: { lte: end } }, orderBy: [{ effectiveFrom: "asc" }, { createdAt: "asc" }] }),
   ]);
   const st = new Map<string, any>();
-  for (const s of structs) st.set(s.staffId, s); // last (latest effective) wins
+  // Mid-month salary change: blend structures by calendar days inside the month.
+  const dms = (x: string) => Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10));
+  const monthStartMs = dms(month + "-01");
+  const monthEndExcl = dms(end) + 86400000;
+  const byStaff = new Map<string, any[]>();
+  for (const s of structs) {
+    const l = byStaff.get(s.staffId) || [];
+    l.push(s);
+    byStaff.set(s.staffId, l);
+  }
+  for (const [sid, list] of byStaff) {
+    const last: any = list[list.length - 1];
+    const segs: { s: any; days: number }[] = [];
+    list.forEach((x: any, k: number) => {
+      const from = Math.max(dms(String(x.effectiveFrom)), monthStartMs);
+      const to = k + 1 < list.length ? Math.min(dms(String(list[k + 1].effectiveFrom)), monthEndExcl) : monthEndExcl;
+      const days = Math.round((to - from) / 86400000);
+      if (days > 0) segs.push({ s: x, days });
+    });
+    if (segs.length <= 1) {
+      st.set(sid, last);
+      continue;
+    }
+    const out: any = { ...last, _blend: true };
+    if (segs.some((g) => g.s.salaryType !== last.salaryType)) {
+      out._mixedType = true;
+      st.set(sid, out);
+      continue;
+    }
+    const total = segs.reduce((t, g) => t + g.days, 0);
+    for (const key of Object.keys(last)) {
+      const v: any = last[key];
+      const isNum = typeof v === "number" || (v && typeof v === "object" && typeof v.toNumber === "function");
+      if (!isNum) continue;
+      out[key] = r2(segs.reduce((t, g) => t + n(g.s[key]) * g.days, 0) / total);
+    }
+    st.set(sid, out);
+  }
 
   const lines: any[] = [];
   for (const r of rows) {
@@ -25,6 +62,7 @@ export async function computePayroll(diagnosticId: string, month: string) {
     const pol = policyFrom(policies as any, { date: end, branchId: r.branchId, role: r.role, staffId: r.staffId });
     const pr = pol.payroll, ot = pol.overtime;
     const flags: string[] = [];
+    if ((s as any)?._blend) flags.push((s as any)._mixedType ? "SALARY_TYPE_CHANGED_MIDMONTH" : "SALARY_CHANGED_MIDMONTH");
     const L = {
       runId: "", diagnosticId, staffId: r.staffId, branchId: r.branchId, salaryType: s?.salaryType || "NONE",
       workingDays: r.scheduledDays, presentDays: r.present, paidLeaveDays: r.paidLeave, unpaidLeaveDays: r.unpaidLeave,
@@ -70,7 +108,40 @@ export async function computePayroll(diagnosticId: string, month: string) {
       else if (a.type === "INCENTIVE") L.incentive += n(a.amount);
       else if (a.type === "DEDUCTION") L.otherDeduct += n(a.amount);
     }
-    const pre = L.grossEarned + L.overtimePay + L.bonus + L.incentive - L.absentDeduct - L.lateDeduct - L.otherDeduct;
+    let pre = L.grossEarned + L.overtimePay + L.bonus + L.incentive - L.absentDeduct - L.lateDeduct - L.otherDeduct;
+      const sp: any = { pf: (pol as any).pf, tax: (pol as any).tax };
+      const stat: any = { pf: 0, pfEmployer: 0, tax: 0 };
+      {
+        const taxable = L.grossEarned + L.overtimePay + L.bonus + L.incentive;
+        if (sp.pf?.enabled) {
+          const basicEarned = s.salaryType === "MONTHLY" || s.salaryType === "HYBRID" ? n(s.basic) * (r.employedDays / dim) : 0;
+          const base = sp.pf.onGross ? L.grossEarned : basicEarned;
+          stat.pf = r2(base * n(sp.pf.employeePct) / 100);
+          stat.pfEmployer = r2(base * n(sp.pf.employerPct) / 100);
+        }
+        if (sp.tax?.enabled) {
+          const slabs: { upTo: number | null; pct: number }[] = Array.isArray(sp.tax.slabs) ? sp.tax.slabs : [];
+          if (slabs.length) {
+            let prev = 0, tx = 0;
+            for (const sl of slabs) {
+              const up = sl.upTo == null ? Infinity : n(sl.upTo);
+              tx += Math.max(0, Math.min(taxable, up) - prev) * n(sl.pct) / 100;
+              prev = up;
+              if (taxable <= up) break;
+            }
+            stat.tax = r2(tx);
+          } else {
+            stat.tax = r2(Math.max(0, taxable - n(sp.tax.exemptMonthly)) * n(sp.tax.flatPct) / 100);
+          }
+        }
+        // never push net pay below zero: trim tax first, then PF
+        const cap = Math.max(0, pre);
+        if (stat.pf + stat.tax > cap) {
+          stat.tax = r2(Math.min(stat.tax, Math.max(0, cap - stat.pf)));
+          if (stat.pf > cap) stat.pf = r2(cap);
+        }
+        pre -= stat.pf + stat.tax;
+      }
     let room = Math.max(0, pre);
     const plan: { advanceId: string; amount: number }[] = [];
     for (const a of advs.filter((x) => x.staffId === r.staffId)) {
@@ -84,11 +155,12 @@ export async function computePayroll(diagnosticId: string, month: string) {
       flags, advancePlan: plan, employedDays: r.employedDays, daysInMonth: dim, offDayWorked: r.offDayWorked,
       structure: s ? { effectiveFrom: s.effectiveFrom, type: s.salaryType, basic: n(s.basic), houseRent: n(s.houseRent), medical: n(s.medical), conveyance: n(s.conveyance), otherAllow: n(s.otherAllow), dailyRate: n(s.dailyRate), hourlyRate: n(s.hourlyRate), shiftRate: n(s.shiftRate) } : null,
       rules: { payroll: pr, overtime: ot },
+        statutory: stat,
     };
     lines.push(L);
   }
   const totalGross = r2(lines.reduce((a, l) => a + l.grossEarned + l.overtimePay + l.bonus + l.incentive, 0));
-  const totalDeduct = r2(lines.reduce((a, l) => a + l.absentDeduct + l.lateDeduct + l.advanceDeduct + l.otherDeduct, 0));
+  const totalDeduct = r2(lines.reduce((a, l) => a + l.absentDeduct + l.lateDeduct + l.advanceDeduct + l.otherDeduct + n(l.snapshot?.statutory?.pf) + n(l.snapshot?.statutory?.tax), 0));
   const totalNet = r2(lines.reduce((a, l) => a + l.netPay, 0));
   return { lines, totalGross, totalDeduct, totalNet };
 }

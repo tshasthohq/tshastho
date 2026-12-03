@@ -123,9 +123,14 @@ export async function POST(req: Request) {
       data.isAvailable = false;
     }
     if (existing?.suspended) data.isAvailable = false;
+    let refId: string | null = null;
+    if (!existing && typeof b.ref === "string" && b.ref.length > 0 && b.ref.length <= 40) {
+      const r = await prisma.bloodDonor.findUnique({ where: { id: b.ref }, select: { id: true, userId: true } });
+      if (r && r.userId !== user.id) refId = r.id;
+    }
     const donor = await prisma.bloodDonor.upsert({
       where: { userId: user.id },
-      create: { userId: user.id, ...data, ...extra },
+      create: { userId: user.id, ...data, ...extra, ...(refId ? { referredById: refId } : {}) },
       update: { ...data, ...extra },
       select: { id: true, bloodGroup: true, isAvailable: true, verified: true },
     });

@@ -6,10 +6,12 @@ export async function POST(req: Request) {
   if (auth.error) return auth.error;
 
   try {
-    const { email, medicineId, quantity, unitType } = await req.json();
+    const { medicineId, quantity, unitType } = await req.json();
+    if (!medicineId || typeof medicineId !== "string") {
+      return NextResponse.json({ message: "Medicine is required" }, { status: 400 });
+    }
 
-    const user = await prisma.user.findFirst({ where: { email } });
-    if (!user) return NextResponse.json({ message: "User not found" }, { status: 404 });
+    const user = auth.user!;
 
     const existing = await prisma.cartItem.findFirst({
       where: { userId: user.id, medicineId, unitType: unitType || "piece" },

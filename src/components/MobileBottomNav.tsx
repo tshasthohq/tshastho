@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Stethoscope, Pill, ClipboardList, User, LayoutGrid, Droplet, Users, Headphones, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuth } from "@/hooks/useAuth";
 
 const SHOW = ["/", "/doctors", "/medicines", "/diagnostics", "/hospitals", "/blood-bank", "/ambulance", "/about", "/contact"];
 
@@ -11,7 +12,10 @@ type Item = { href: string; label: string; Icon: LucideIcon; event?: string };
 export default function MobileBottomNav() {
   const path = usePathname() || "/";
   const { t } = useLanguage();
+  const { user } = useAuth(); // tsh-patient-nav
   if (!SHOW.includes(path)) return null;
+  // a logged-in patient gets the patient bottom bar (rendered by the doctors page itself)
+  if (path === "/doctors" && user?.role === "CUSTOMER") return null;
 
   const blood: Item[] = [
     { href: "/", label: t("w.Home", "Home"), Icon: Home },

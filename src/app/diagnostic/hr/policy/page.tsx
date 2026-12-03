@@ -74,6 +74,9 @@ export default function PolicyPage() {
     <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!p[sec][k]} onChange={(e) => set(sec, k, e.target.checked)} /> {label}</label>
   );
 
+  const slabs: any[] = Array.isArray((p as any)?.tax?.slabs) ? (p as any).tax.slabs : [];
+  const setSlabs = (arr: any[]) => set("tax", "slabs", arr as any);
+
   if (loading || !user) return <div className="p-8 text-center text-slate-500">Loading...</div>;
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
@@ -146,6 +149,31 @@ export default function PolicyPage() {
               <Num sec="payroll" k="lateDeductEvery" label="Koy late-e 1 din kata (0=off)" />
             </div>
             <Chk sec="payroll" k="absentDeduct" label="Absent-e kete nibo" />
+              <div className="pt-3 text-xs font-bold text-slate-500">PF (Provident fund)</div>
+              <Chk sec="pf" k="enabled" label="PF kata chalu" />
+              <Chk sec="pf" k="onGross" label="Gross-er upor (off = shudhu basic-er upor)" />
+              <Num sec="pf" k="employeePct" label="Staff-er PF %" />
+              <Num sec="pf" k="employerPct" label="Malik-er PF % (shudhu hisab)" />
+              <div className="pt-3 text-xs font-bold text-slate-500">Income tax</div>
+              <Chk sec="tax" k="enabled" label="Tax kata chalu" />
+              <Num sec="tax" k="exemptMonthly" label="Mashik tax-free (taka)" />
+              <Num sec="tax" k="flatPct" label="Tax %" />
+                <div className="rounded-2xl border border-slate-200 p-3 space-y-2">
+                  <div className="text-xs font-semibold text-slate-600">Tax slab (slab dile flat % er bodole slab cholbe; khali rakhle flat %). Prothom slab 0% dile tax-free ongsho hoy.</div>
+                  {slabs.map((sl: any, i: number) => (
+                    <div key={i} className="grid grid-cols-5 items-center gap-2">
+                      <input className={ui.field + " col-span-2"} type="number" placeholder="Porjonto taka (khali = shesh slab)" value={sl.upTo ?? ""} onChange={(e) => setSlabs(slabs.map((x: any, j: number) => (j === i ? { ...x, upTo: e.target.value === "" ? null : Number(e.target.value) } : x)))} />
+                      <input className={ui.field + " col-span-2"} type="number" placeholder="Tax %" value={sl.pct ?? ""} onChange={(e) => setSlabs(slabs.map((x: any, j: number) => (j === i ? { ...x, pct: Number(e.target.value) } : x)))} />
+                      <button type="button" className="text-xs text-rose-600 underline" onClick={() => setSlabs(slabs.filter((_: any, j: number) => j !== i))}>Bad</button>
+                    </div>
+                  ))}
+                  <button type="button" className={ui.btnGhost} onClick={() => setSlabs([...slabs, { upTo: null, pct: 0 }])}>+ Slab</button>
+                  <div className="text-[11px] text-slate-400">Example: 0 theke 30000 = 0%, 30000 theke 50000 = 5%, tarpor (khali) = 10%. Choto theke boro krome din.</div>
+                </div>
+              <div className="pt-3 text-xs font-bold text-slate-500">Gratuity</div>
+              <Chk sec="gratuity" k="enabled" label="Gratuity hisab chalu" />
+              <Num sec="gratuity" k="afterYears" label="Koto bochor por eligible" />
+              <Num sec="gratuity" k="daysPerYear" label="Prottek bochore koto din-er basic" />
           <div className="pt-2 font-bold">KPI target (mashe, per staff)</div>
           <div className="grid grid-cols-2 gap-2">
             <Chk sec="kpi" k="staffCanView" label="Staff nijer performance dekhte parbe" />
@@ -160,7 +188,9 @@ export default function PolicyPage() {
           </div>
           <div className="pt-2 font-bold">Approval (ke korte parbe)</div>
           <div className="grid grid-cols-2 gap-2">
-            <div><label className={ui.label}>Manual attendance edit</label><select value={p.approval.manualAttendance} onChange={(e) => set("approval", "manualAttendance", e.target.value)} className={ui.field}><option value="OWNER">Shudhu Owner</option><option value="MANAGER">Owner + Branch manager</option></select></div>
+            <div><label className={ui.label}>Advance deya (kon role)</label><select value={p.approval.advance} onChange={(e) => set("approval", "advance", e.target.value)} className={ui.field}><option value="OWNER">Shudhu owner</option><option value="MANAGER">Branch manager-o</option></select></div>
+                <Num sec="approval" k="advanceMgrMax" label="Manager sorbocho advance (taka, 0 = limit nai)" />
+                <div><label className={ui.label}>Manual attendance edit</label><select value={p.approval.manualAttendance} onChange={(e) => set("approval", "manualAttendance", e.target.value)} className={ui.field}><option value="OWNER">Shudhu Owner</option><option value="MANAGER">Owner + Branch manager</option></select></div>
             <div><label className={ui.label}>Leave approve / reject</label><select value={p.approval.leave} onChange={(e) => set("approval", "leave", e.target.value)} className={ui.field}><option value="OWNER">Shudhu Owner</option><option value="MANAGER">Owner + Branch manager</option></select></div>
           </div>
           </div>

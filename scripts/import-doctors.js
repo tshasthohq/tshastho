@@ -41,17 +41,24 @@ const norm = (h) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
 (async () => {
   const file = process.argv[2];
   const dry = process.argv.includes('--dry');
+  const leads = process.argv.includes('--leads');
   if (!file || !fs.existsSync(file)) { console.error('File not found. Usage: node scripts/import-doctors.js <file.csv> [--dry]'); process.exit(1); }
   const rows = parseCsv(fs.readFileSync(file, 'utf8'));
   const head = rows.shift().map(norm);
   const idx = {};
   for (const k of Object.keys(ALIAS)) idx[k] = head.findIndex((h) => ALIAS[k].includes(h));
-  if (idx.bmdc < 0) { console.error('No BMDC column found. Headers:', head.join(',')); process.exit(1); }
+  if (idx.bmdc < 0 && !(leads && idx.name >= 0)) { console.error('No BMDC column found. Headers:', head.join(',')); process.exit(1); }
   const get = (r, i) => (i >= 0 && r[i] ? String(r[i]).trim() : '');
 
   const seen = new Set(); const data = []; let bad = 0, dupInFile = 0;
   for (const r of rows) {
-    const lic = get(r, idx.bmdc).toUpperCase();
+    let lic = get(r, idx.bmdc).toUpperCase();
+    if (leads && !lic) {
+      const nm = get(r, idx.name).toLowerCase().replace(/[^a-z]/g, '');
+      if (nm.length < 4) { bad++; continue; }
+      const key = nm + '|' + get(r, idx.district).toLowerCase().replace(/[^a-z]/g, '') + '|' + get(r, idx.degrees).toLowerCase().replace(/[^a-z]/g, '');
+      lic = 'TMP-' + require('crypto').createHash('sha1').update(key).digest('hex').slice(0, 8).toUpperCase();
+    }
     if (lic.length < 3) { bad++; continue; }
     if (seen.has(lic)) { dupInFile++; continue; }
     seen.add(lic);
@@ -66,7 +73,7 @@ const norm = (h) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
       bookingPhone: get(r, idx.phone) || null,
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? em : null,
       claimStatus: 'UNCLAIMED',
-      source: 'CSV_IMPORT',
+      source: leads ? 'LEAD_IMPORT' : 'CSV_IMPORT',
       experience: 0,
       consultationFee: 0,
     });

@@ -1,0 +1,58 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { ui } from "@/lib/diagnostic/ui";
+import { ArrowLeft, Loader2, Landmark } from "lucide-react";
+
+const money = (n: number) => "৳ " + Number(n || 0).toLocaleString("en-BD", { maximumFractionDigits: 0 });
+
+export default function GratuityPage() {
+  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF"]);
+  const [d, setD] = useState<any>(null);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    fetch("/api/diagnostic/hr/gratuity", { credentials: "include" })
+      .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+      .then(({ ok, j }) => (ok ? setD(j) : setMsg(j.message || "Load hoyni")))
+      .catch(() => setMsg("Load hoyni"));
+  }, [user]);
+
+  if (loading || !user) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <div className="max-w-3xl mx-auto p-4 space-y-4">
+      <Link href="/diagnostic/hr" className="inline-flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={14} /> HR</Link>
+      <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white">
+        <div className="flex items-center gap-2 text-lg font-semibold"><Landmark size={20} /> Gratuity</div>
+        <div className="text-sm opacity-90">Service year onujayi joma hoa gratuity-r hisab</div>
+        {d && <div className="mt-3 text-2xl font-black">{money(d.total)}</div>}
+        {d && <div className="text-xs opacity-90">Mot gratuity dayitto (eligible staff)</div>}
+      </div>
+      {msg && <div className={ui.card + " text-sm text-rose-600"}>{msg}</div>}
+      {d && !d.enabled && <div className={ui.card + " text-sm text-amber-700"}>Gratuity ekhon bondho. HR Policy-te chalu korun, tahole eligible staff-er amount dekhabe.</div>}
+      {d && d.enabled && <div className="text-xs text-slate-500 px-1">Niyom: {d.afterYears} bochor por eligible, prottek full bochore {d.daysPerYear} din-er basic. (Eta ekta hisab, final amount-er age ain/chukti milie nin.)</div>}
+
+      <div className="space-y-2">
+        {d?.rows?.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Staff nai</div>}
+        {d?.rows?.map((r: any) => (
+          <div key={r.staffId} className={ui.card + " flex items-start justify-between gap-3"}>
+            <div className="min-w-0">
+              <div className="font-semibold text-sm">{r.name} <span className="text-xs text-slate-400">{r.status}</span></div>
+              <div className="text-xs text-slate-500">
+                {r.joinDate ? "Join " + r.joinDate : "Join date nai"}{r.exitDate ? " · Exit " + r.exitDate : ""}
+              </div>
+              <div className="text-xs text-slate-500">Service {r.years.toFixed(1)} bochor ({r.fullYears} full) · Basic {money(r.basic)}</div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className={"font-bold " + (r.eligible ? "text-emerald-700" : "text-slate-400")}>{r.eligible ? money(r.amount) : "-"}</div>
+              <div className="text-[11px] text-slate-400">{r.eligible ? "Eligible" : r.joinDate ? "Ekhono na" : "Profile-e join date din"}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { memo } from "@/lib/memo"; 
+import { withoutPrivateFields } from "@/lib/private-fields";
 
 export async function POST(req: Request) {
   try {
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
     });
 
     const total = await totalPromise;
-    return NextResponse.json({ medicines: withRatings, total, hasMore: (Number(page) * Number(limit)) < total }, { status: 200 });
+    return NextResponse.json({ medicines: withoutPrivateFields(withRatings), total, hasMore: (Number(page) * Number(limit)) < total }, { status: 200 });
   } catch (error) {
     console.error("Search API Error:", error); // টার্মিনালে আসল এরর দেখাবে
     return NextResponse.json({ message: "Error", error: String(error) }, { status: 500 });

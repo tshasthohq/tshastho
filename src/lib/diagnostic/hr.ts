@@ -23,7 +23,11 @@ export const DEFAULT_POLICY = {
     manualAttendance: "OWNER",
     leave: "OWNER",
     advance: "OWNER",
+    advanceMgrMax: 0,
   },
+  pf: { enabled: false, onGross: false, employeePct: 10, employerPct: 10 },
+  tax: { enabled: false, exemptMonthly: 0, flatPct: 0, slabs: [] as any[] },
+  gratuity: { enabled: false, afterYears: 5, daysPerYear: 30 },
   kpi: {
     staffCanView: true,
     targetOrders: 300,

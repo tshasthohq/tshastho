@@ -24,6 +24,7 @@ export async function GET(req: Request) {
         date: true,
         time: true,
         status: true,
+        slotType: true,
         consultationFee: true,
         symptoms: true,
         consultationNotes: true,
@@ -31,7 +32,9 @@ export async function GET(req: Request) {
         doctor: {
           select: {
             specialty: true,
-            user: { select: { name: true } }
+            fullName: true,
+            chamberAddress: true,
+            user: { select: { name: true, avatarUrl: true } }
           }
         },
         telemedicine: { select: { id: true, status: true } }

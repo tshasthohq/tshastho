@@ -14,7 +14,8 @@ export async function POST(req: Request) {
       where: { patientId: user.id },
       include: {
         doctor: { include: { user: { select: { id: true, name: true, email: true, phone: true, avatarUrl: true } } } },
-        telemedicine: true
+        telemedicine: true,
+        hospitalLink: { select: { tokenNo: true, queueStatus: true, hospital: { select: { name: true } }, branch: { select: { name: true } } } }
       },
       orderBy: { createdAt: 'desc' }
     });

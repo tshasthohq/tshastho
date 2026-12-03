@@ -39,10 +39,25 @@ export default function PayslipPage() {
 
   const t = T[lang], l = d.line, c = d.diagnostic, e = d.employee;
   const earn = [[t.salary, l.grossEarned], [t.ot, l.overtimePay], [t.bonus, l.bonus], [t.inc, l.incentive]].filter(([, v]) => N(v) > 0);
-  const ded = [[t.abs, l.absentDeduct], [t.late, l.lateDeduct], [t.adv, l.advanceDeduct], [t.oth, l.otherDeduct]].filter(([, v]) => N(v) > 0);
+  const ded = [[t.abs, l.absentDeduct], [t.late, l.lateDeduct], [t.adv, l.advanceDeduct], [t.oth, l.otherDeduct], ["Provident fund (PF)", (l as any).snapshot?.statutory?.pf], ["Income tax", (l as any).snapshot?.statutory?.tax]].filter(([, v]) => N(v) > 0);
   const tg = earn.reduce((a, [, v]) => a + N(v), 0), td = ded.reduce((a, [, v]) => a + N(v), 0);
   const [y, m] = d.run.month.split("-");
   const monthName = new Date(Number(y), Number(m) - 1, 1).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", { month: "long", year: "numeric" });
+  const net = tg - td;
+  const fm = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
+  const centerNm = c.centerName || c.name || "";
+  const shareText = lang === "bn"
+    ? `${centerNm}\nবেতন স্লিপ - ${monthName}\n${e.name}\nমোট আয়: ${fm(tg)}\nমোট কর্তন: ${fm(td)}\nনিট বেতন: ${fm(net)}`
+    : `${centerNm}\nPayslip - ${monthName}\n${e.name}\nGross: ${fm(tg)}\nDeductions: ${fm(td)}\nNet pay: ${fm(net)}`;
+  const waNum = (p: string) => { let x = p.replace(/\D/g, ""); if (x.startsWith("0")) x = "88" + x; return x; };
+  function sendPay(ch: "WHATSAPP" | "SMS") {
+    let ph = String(e.phone || "");
+    if (!ph) ph = window.prompt("Staff-er phone number:") || "";
+    if (!ph) return;
+    if (ch === "WHATSAPP") window.open(`https://wa.me/${waNum(ph)}?text=${encodeURIComponent(shareText)}`, "_blank");
+    else window.location.href = `sms:${ph}?body=${encodeURIComponent(shareText)}`;
+  }
+
   const Row = ({ k, v }: { k: string; v: any }) => <div className="flex justify-between py-1 text-sm"><span className="text-slate-600">{k}</span><span className="font-semibold">{v}</span></div>;
 
   return (
@@ -52,6 +67,12 @@ export default function PayslipPage() {
         <div className="flex gap-2">
           <button onClick={() => setLang(lang === "bn" ? "en" : "bn")} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">{lang === "bn" ? "English" : "বাংলা"}</button>
           <button onClick={() => window.print()} className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 px-4 py-2 text-sm font-bold text-white"><Printer size={14} /> Print / PDF</button>
+        {user?.role === "DIAGNOSTIC_OWNER" && (
+          <div className="flex gap-2">
+            <button onClick={() => sendPay("WHATSAPP")} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white">WhatsApp</button>
+            <button onClick={() => sendPay("SMS")} className="rounded-xl bg-slate-700 px-4 py-2 text-sm font-bold text-white">SMS</button>
+          </div>
+        )}
         </div>
       </div>
 

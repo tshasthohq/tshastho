@@ -1,3 +1,4 @@
+import { checkPlanLimit } from '@/lib/hospital-subscription';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -143,7 +144,10 @@ export async function POST(req: Request) {
           throw new HttpError(409, 'Your access is suspended. Ask an owner to re-activate it.');
         }
 
-        if (existing) {
+        const planMsg = await checkPlanLimit(invite.hospitalId, 'staff', tx);
+          if (planMsg) throw new HttpError(403, planMsg);
+
+          if (existing) {
           await tx.hospitalMember.update({
             where: { id: existing.id },
             data: { role: invite.role, status: 'ACTIVE', branchIds },

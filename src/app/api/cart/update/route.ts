@@ -7,16 +7,23 @@ export async function POST(req: Request) {
 
   try {
     const { cartItemId, quantity, unitType } = await req.json();
+    // Without an id the filter below would match the whole cart.
+    if (!cartItemId || typeof cartItemId !== "string") {
+      return NextResponse.json({ message: "Item not found" }, { status: 400 });
+    }
+    const mine = { id: cartItemId, userId: auth.user!.id };
 
     if (quantity <= 0) {
-      await prisma.cartItem.delete({ where: { id: cartItemId } });
+      const removed = await prisma.cartItem.deleteMany({ where: mine });
+      if (!removed.count) return NextResponse.json({ message: "Item not found" }, { status: 404 });
       return NextResponse.json({ message: "Removed" }, { status: 200 });
     }
 
-    await prisma.cartItem.update({
-      where: { id: cartItemId },
+    const updated = await prisma.cartItem.updateMany({
+      where: mine,
       data: { quantity, unitType: unitType || "piece" },
     });
+    if (!updated.count) return NextResponse.json({ message: "Item not found" }, { status: 404 });
 
     return NextResponse.json({ message: "Updated" }, { status: 200 });
   } catch (error) {

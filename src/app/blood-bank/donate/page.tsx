@@ -1,12 +1,13 @@
 "use client";
 import BackHeader from "@/components/BackHeader";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SCREENING_QUESTIONS } from "@/lib/blood-screening";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HeartHandshake, Loader2 } from "lucide-react";
 import { GROUPS, DISTRICTS, divisionOf } from "@/lib/bd-locations";
 import { useAuth } from "@/hooks/useAuth";
+import { saveNext, clearNext } from "@/lib/post-login";
 import EligibilityCheck from "@/components/blood-bank/EligibilityCheck";
 import { DONATION_GAP_DAYS, DONOR_LIMITS } from "@/lib/blood-rules";
 
@@ -14,6 +15,16 @@ const inp = "w-full px-3 py-3 bg-white text-slate-900 placeholder:text-slate-400
 
 export default function DonatePage() {
   const { user } = useAuth();
+  useEffect(() => {
+    if (user) clearNext();
+    else saveNext("/blood-bank/donate");
+  }, [user]);
+  useEffect(() => {
+    try {
+      const r = new URLSearchParams(window.location.search).get("ref");
+      if (r && r.length <= 40) localStorage.setItem("tsh_ref", r);
+    } catch {}
+  }, []);
   const router = useRouter();
   const [f, setF] = useState({ bloodGroup: "", gender: "", district: "", upazila: "", area: "", lastDonationDate: "", showPhone: false });
   const [busy, setBusy] = useState(false);
@@ -21,6 +32,9 @@ export default function DonatePage() {
   const [ok, setOk] = useState(false);
   const [sc, setSc] = useState<Record<string, boolean | undefined>>({});
   const [deferredUntil, setDeferredUntil] = useState("");
+  const [registered, setRegistered] = useState(false);
+  const [myId, setMyId] = useState("");
+  const [copied, setCopied] = useState(false);
   const set = (k: string, v: any) => setF((p) => ({ ...p, [k]: v }));
 
   async function submit() {
@@ -32,15 +46,34 @@ export default function DonatePage() {
     try {
       const r = await fetch("/api/blood/donors", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, eligibleDeclared: ok, screening: sc, division: divisionOf(f.district), lastDonationDate: f.lastDonationDate || null }),
+        body: JSON.stringify({ ...f, eligibleDeclared: ok, ref: new URLSearchParams(window.location.search).get("ref") || (() => { try { return localStorage.getItem("tsh_ref") || undefined; } catch { return undefined; } })(), screening: sc, division: divisionOf(f.district), lastDonationDate: f.lastDonationDate || null }),
       });
       const d = await r.json();
       if (!r.ok) { setErr(d.error || "Failed"); return; }
       if (d.deferred?.until) { setDeferredUntil(String(d.deferred.until)); return; }
-      router.push("/blood-bank");
+      try { localStorage.removeItem("tsh_ref"); } catch {} setMyId(d.donor?.id || ""); setRegistered(true);
     } catch { setErr("Network error"); } finally { setBusy(false); }
   }
 
+  if (registered) {
+    const shareUrl = typeof window !== "undefined" ? window.location.origin + "/blood-bank/donate" + (myId ? "?ref=" + myId : "") : "";
+    const shareText = "I just registered as a blood donor on Tshastho. Join me and help save lives:";
+    const btn = "block w-full py-3 rounded-xl font-semibold text-sm text-white ";
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl p-8 shadow-xl max-w-sm w-full text-center">
+          <h1 className="text-xl font-extrabold">Thank you, donor!</h1>
+          <p className="text-sm text-slate-600 mt-2">You are now on the donor list. Invite friends so more patients can find a donor.</p>
+          <div className="mt-5 space-y-2">
+            <a href={"https://wa.me/?text=" + encodeURIComponent(shareText + " " + shareUrl)} target="_blank" rel="noopener noreferrer" className={btn + "bg-green-600"}>Share on WhatsApp</a>
+            <a href={"https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(shareUrl)} target="_blank" rel="noopener noreferrer" className={btn + "bg-blue-600"}>Share on Facebook</a>
+            <button type="button" onClick={() => { try { navigator.clipboard.writeText(shareUrl); setCopied(true); } catch {} }} className={btn + "bg-slate-700"}>{copied ? "Link copied" : "Copy link"}</button>
+            <button type="button" onClick={() => router.push("/blood-bank/me")} className="block w-full py-3 rounded-xl font-semibold text-sm border border-slate-300 text-slate-700">Go to my dashboard</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (deferredUntil) return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl p-8 shadow-xl max-w-sm w-full text-center">
@@ -60,8 +93,9 @@ export default function DonatePage() {
       <div className="bg-white rounded-3xl p-8 text-center shadow-xl max-w-sm w-full">
         <HeartHandshake className="mx-auto text-red-600 mb-3" size={40} />
         <h1 className="text-xl font-extrabold">Become a donor</h1>
-        <p className="text-sm text-slate-500 mt-1 mb-5">Please log in to register as a blood donor.</p>
+        <p className="text-sm text-slate-500 mt-1 mb-5">Please log in or create an account to register as a blood donor. After that you will be brought back here.</p>
         <Link href="/login" className="block bg-red-600 text-white font-bold py-3 rounded-xl">Log in</Link>
+        <Link href="/register" className="block mt-2 border border-red-600 text-red-600 font-bold py-3 rounded-xl">Create account</Link>
       </div>
     </div>
   );

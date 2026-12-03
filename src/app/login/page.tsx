@@ -5,6 +5,7 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { takeNext } from "@/lib/post-login";
 import { useGoogleLogin } from "@react-oauth/google";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export default function Login() {
       });
       const data = await res.json();
       if (res.ok) {
-        window.location.href = "/dashboard";
+        window.location.href = takeNext("/dashboard");
       } else {
         setMessage(data.message || "Google login failed");
       }
@@ -71,7 +72,8 @@ export default function Login() {
           PHARMACY_OWNER: "/pharmacy", PHARMACY_STAFF: "/staff",
           DIAGNOSTIC_OWNER: "/diagnostic", BLOOD_BANK_OWNER: "/blood-bank/dashboard", HOSPITAL_ADMIN: "/hospital", CUSTOMER: "/dashboard",
         };
-        const target = routes[role] || "/dashboard";
+        const base = routes[role] || "/dashboard";
+        const target = base === "/dashboard" ? takeNext(base) : base;
         setTimeout(() => router.push(target), 800);
       } else {
         setMessage(data.message || data.error || "Invalid credentials");

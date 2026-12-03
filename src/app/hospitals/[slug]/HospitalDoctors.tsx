@@ -42,7 +42,7 @@ export default async function HospitalDoctors({ hospitalId }: { hospitalId: stri
                 {fee > 0 && <span>Fee ৳{fee}</span>}
               </div>
               <Link
-                href={`/doctors/${r.doctor.id}`}
+                href={`/doctors/${r.doctor.id}?hospital=${hospitalId}&branch=${r.branch.id}`}
                 className="mt-3 block rounded-2xl bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white"
               >
                 Book appointment

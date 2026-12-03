@@ -69,6 +69,8 @@ export default function AdminDashboard() {
     { href: "/admin/blood-reports", title: "Blood Reports", icon: Droplet, color: "from-amber-500 to-orange-700", desc: "Review user reports" },
     { href: "/admin/blood-analytics", title: "Blood Analytics", icon: Droplet, color: "from-amber-500 to-orange-700", desc: "Fill rate, donors, camps" },
     { href: "/admin/hospitals", title: "Hospitals", icon: Building2, color: "from-sky-500 to-blue-700", desc: "Approve hospitals" },
+    { href: "/admin/plans", title: "Hospital Plans", icon: Building2, color: "from-sky-500 to-blue-700", desc: "Subscription plans" },
+    { href: "/admin/subscriptions", title: "Subscriptions", icon: Wallet, color: "from-emerald-500 to-green-700", desc: "Hospital invoices & payments" },
     { href: "/admin/doctors", title: "Doctor Directory", icon: Stethoscope, color: "from-teal-500 to-emerald-700", desc: "Import & approve claims" },
     { href: "/admin/customers", title: "Customers", icon: Users, color: "from-orange-500 to-red-600", desc: "View all users" },
     { href: "/admin/settings", title: "Settings", icon: Settings, color: "from-blue-500 to-indigo-600", desc: "Platform config" },

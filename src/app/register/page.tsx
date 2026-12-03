@@ -5,6 +5,7 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { takeNext } from "@/lib/post-login";
 import { useGoogleLogin } from "@react-oauth/google";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export default function Register() {
       });
       const data = await res.json();
       if (res.ok) {
-        window.location.href = "/dashboard";
+        window.location.href = takeNext("/dashboard");
       } else {
         setMessage(data.message || "Google login failed");
       }

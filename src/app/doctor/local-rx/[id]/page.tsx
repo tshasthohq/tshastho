@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import RxReportsCard from "@/components/doctor/RxReportsCard";
 
 export default function LocalRxViewPage() {
   const { t: tr } = useLanguage();
@@ -195,6 +196,8 @@ export default function LocalRxViewPage() {
           </div>
         </div>
       </div>
+
+      <RxReportsCard rxId={rx.id} investigations={rx.investigations || ""} />
 
       <style jsx global>{`
         @media print {

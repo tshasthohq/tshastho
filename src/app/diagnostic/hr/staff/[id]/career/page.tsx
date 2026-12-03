@@ -1,4 +1,5 @@
 "use client";
+import ClearanceExtras from "@/components/diagnostic/ClearanceExtras";
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -84,6 +85,7 @@ export default function CareerPage() {
 
       <div className={ui.card + " space-y-3"}>
         <div className="flex items-center gap-2 font-bold"><ClipboardCheck size={16} /> Resign / exit clearance {cl.status === "DONE" && <span className="flex items-center gap-1 text-xs text-emerald-600"><CheckCircle2 size={14} /> Complete</span>}</div>
+        <ClearanceExtras staffId={id} />
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-xl bg-amber-50 p-3"><div className="text-xs text-slate-500">Advance/loan baki</div><div className="font-black">{money(d.dues.advance)}</div></div>
           <div className="rounded-xl bg-amber-50 p-3"><div className="text-xs text-slate-500">Salary baki (locked payroll)</div><div className="font-black">{money(d.dues.salary)}</div></div>

@@ -509,15 +509,16 @@ model SystemSetting {
 }
 
 model Appointment {
-  id                String            @id @default(cuid())
+  hospitalLink      HospitalAppointment?
+  id                String               @id @default(cuid())
   patientId         String?
   doctorId          String
   date              String
   time              String
-  status            AppointmentStatus @default(REQUESTED)
-  slotType          String            @default("IN_PERSON")
-  consultationFee   Decimal           @default(0)
-  paymentStatus     String            @default("UNPAID")
+  status            AppointmentStatus    @default(REQUESTED)
+  slotType          String               @default("IN_PERSON")
+  consultationFee   Decimal              @default(0)
+  paymentStatus     String               @default("UNPAID")
   paymentId         String?
   symptoms          String?
   patientNotes      String?
@@ -573,6 +574,7 @@ model Appointment {
   collectedById  String?
   collectedAt    DateTime?
   bookedById     String?
+  isReportVisit  Boolean       @default(false)
 
   @@unique([doctorId, date, scheduleId, serialNo])
   @@index([patientId, status])
@@ -3896,6 +3898,7 @@ model BloodDonor {
   suspendedReason  String?
   screenedAt       DateTime?
   deferUntil       DateTime?
+  referredById     String?
   showPhone        Boolean                @default(false)
   verified         Boolean                @default(false)
   createdAt        DateTime               @default(now())
@@ -3904,6 +3907,7 @@ model BloodDonor {
 
   @@index([bloodGroup, district, isAvailable])
   @@index([district, isAvailable])
+  @@index([referredById])
 }
 
 model BloodRequest {
@@ -3982,21 +3986,37 @@ model Diagnostic {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  branches          DiagnosticBranch[]
-  staff             DiagnosticStaff[]
-  departments       DiagnosticDepartment[]
-  tests             DiagnosticTest[]
-  packages          DiagnosticPackage[]
-  patients          DiagnosticPatient[]
-  referrers         DiagnosticReferrer[]
-  orders            DiagnosticOrder[]
-  tagline           String?
-  email             String?
-  website           String?
-  dghsRegNo         String?
-  helpline          String?
-  footerAddress     String?
-  DiagnosticBooking DiagnosticBooking[]
+  branches                    DiagnosticBranch[]
+  staff                       DiagnosticStaff[]
+  departments                 DiagnosticDepartment[]
+  tests                       DiagnosticTest[]
+  packages                    DiagnosticPackage[]
+  patients                    DiagnosticPatient[]
+  referrers                   DiagnosticReferrer[]
+  orders                      DiagnosticOrder[]
+  tagline                     String?
+  email                       String?
+  website                     String?
+  dghsRegNo                   String?
+  helpline                    String?
+  footerAddress               String?
+  DiagnosticBooking           DiagnosticBooking[]
+  DiagnosticAsset             DiagnosticAsset[]
+  DiagnosticAssetAssignment   DiagnosticAssetAssignment[]
+  DiagnosticChecklistTemplate DiagnosticChecklistTemplate[]
+  DiagnosticOnboardingItem    DiagnosticOnboardingItem[]
+  DiagnosticAppraisalCycle    DiagnosticAppraisalCycle[]
+  DiagnosticAppraisal         DiagnosticAppraisal[]
+  DiagnosticTraining          DiagnosticTraining[]
+  DiagnosticJobOpening        DiagnosticJobOpening[]
+  DiagnosticCandidate         DiagnosticCandidate[]
+  DiagnosticInterview         DiagnosticInterview[]
+  DiagnosticInventoryItem     DiagnosticInventoryItem[]
+  DiagnosticInventoryBatch    DiagnosticInventoryBatch[]
+  DiagnosticStockMove         DiagnosticStockMove[]
+  DiagnosticTestReagent       DiagnosticTestReagent[]
+  DiagnosticPaymentSetting    DiagnosticPaymentSetting?
+  DiagnosticOnlinePayment     DiagnosticOnlinePayment[]
 }
 
 model DiagnosticBranch {
@@ -4776,29 +4796,39 @@ enum HospitalInviteStatus {
 }
 
 model Hospital {
+  insurers        HospitalInsurer[]
+  rxDispenses     HospitalRxDispense[]
+  labTests        HospitalLabTest[]
+  labOrders       HospitalLabOrder[]
+  subscription    HospitalSubscription?
+  admissions      HospitalAdmission[]
+  beds            HospitalBed[]
+  wards           HospitalWard[]
+  invoices        HospitalInvoice[]
+  appointments    HospitalAppointment[]
   doctors         HospitalDoctor[]
-  id              String           @id @default(cuid())
-  slug            String           @unique
+  id              String                @id @default(cuid())
+  slug            String                @unique
   name            String
   nameBn          String?
   logo            String?
   coverImage      String?
   about           String?
-  type            String           @default("GENERAL")
+  type            String                @default("GENERAL")
   registrationNo  String?
-  licenseNo       String?          @unique
+  licenseNo       String?               @unique
   licenseDocUrl   String?
   website         String?
   email           String?
   phone           String?
-  country         String           @default("BD")
-  status          HospitalStatus   @default(PENDING)
+  country         String                @default("BD")
+  status          HospitalStatus        @default(PENDING)
   verifiedAt      DateTime?
   rejectionReason String?
   metadata        Json?
   deletedAt       DateTime?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
   branches  HospitalBranch[]
   members   HospitalMember[]
@@ -4809,33 +4839,43 @@ model Hospital {
 }
 
 model HospitalBranch {
+  erCases        HospitalEmergencyCase[]
+  ambulances     HospitalAmbulance[]
+  ambulanceTrips HospitalAmbulanceTrip[]
+  rxDispenses    HospitalRxDispense[]
+  labOrders      HospitalLabOrder[]
+  admissions     HospitalAdmission[]
+  beds           HospitalBed[]
+  wards          HospitalWard[]
+  invoices       HospitalInvoice[]
+  appointments   HospitalAppointment[]
   services       HospitalService[]
   doctors        HospitalDoctor[]
-  id             String            @id @default(cuid())
+  id             String                  @id @default(cuid())
   hospitalId     String
-  hospital       Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  hospital       Hospital                @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   name           String
   code           String
   address        String
   area           String?
   city           String?
   district       String?
-  country        String            @default("BD")
+  country        String                  @default("BD")
   latitude       Float?
   longitude      Float?
   phone          String?
   emergencyPhone String?
-  is24x7         Boolean           @default(false)
-  hasEmergency   Boolean           @default(false)
-  isMain         Boolean           @default(false)
-  isActive       Boolean           @default(true)
+  is24x7         Boolean                 @default(false)
+  hasEmergency   Boolean                 @default(false)
+  isMain         Boolean                 @default(false)
+  isActive       Boolean                 @default(true)
   bedCount       Int?
   openTime       String?
   closeTime      String?
   metadata       Json?
   deletedAt      DateTime?
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
 
   departments HospitalDepartment[]
 
@@ -5756,4 +5796,956 @@ model DiagnosticBooking {
   @@index([diagnosticId, status])
   @@index([diagnosticId, preferredDate])
   @@index([userId])
+}
+
+model DiagnosticAsset {
+  id           String     @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  branchId     String?
+  code         String
+  name         String
+  category     String     @default("OTHER")
+  serial       String?
+  note         String?
+  status       String     @default("AVAILABLE")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  assignments DiagnosticAssetAssignment[]
+
+  @@unique([diagnosticId, code])
+  @@index([diagnosticId, status])
+}
+
+model DiagnosticAssetAssignment {
+  id           String          @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic      @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  assetId      String
+  asset        DiagnosticAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  staffId      String
+  assignedAt   String
+  assignedBy   String
+  conditionOut String?
+  returnedAt   String?
+  returnedTo   String?
+  conditionIn  String?
+  note         String?
+  createdAt    DateTime        @default(now())
+
+  @@index([diagnosticId, staffId])
+  @@index([assetId])
+}
+
+model DiagnosticChecklistTemplate {
+  id           String     @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  title        String
+  kind         String     @default("OTHER")
+  dueDays      Int        @default(7)
+  sort         Int        @default(0)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+
+  @@index([diagnosticId])
+}
+
+model DiagnosticOnboardingItem {
+  id           String     @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  staffId      String
+  title        String
+  kind         String     @default("OTHER")
+  dueDate      String?
+  done         Boolean    @default(false)
+  doneAt       DateTime?
+  doneBy       String?
+  note         String?
+  createdBy    String
+  createdAt    DateTime   @default(now())
+
+  @@index([diagnosticId, staffId])
+}
+
+model DiagnosticAppraisalCycle {
+  id           String     @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  name         String
+  startDate    String
+  endDate      String
+  status       String     @default("OPEN")
+  createdBy    String
+  createdAt    DateTime   @default(now())
+
+  appraisals DiagnosticAppraisal[]
+
+  @@index([diagnosticId, status])
+}
+
+model DiagnosticAppraisal {
+  id             String                   @id @default(cuid())
+  diagnosticId   String
+  diagnostic     Diagnostic               @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  cycleId        String
+  cycle          DiagnosticAppraisalCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  staffId        String
+  ratings        Json
+  score          Decimal?
+  strengths      String?
+  improvements   String?
+  goals          String?
+  recommendation String                   @default("NONE")
+  incrementPct   Decimal?
+  reviewerId     String?
+  status         String                   @default("DRAFT")
+  staffComment   String?
+  submittedAt    DateTime?
+  acknowledgedAt DateTime?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  @@unique([cycleId, staffId])
+  @@index([diagnosticId, staffId])
+}
+
+model DiagnosticTraining {
+  id             String     @id @default(cuid())
+  diagnosticId   String
+  diagnostic     Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  staffId        String
+  title          String
+  provider       String?
+  date           String
+  expiresOn      String?
+  certificateUrl String?
+  note           String?
+  createdBy      String
+  createdAt      DateTime   @default(now())
+
+  @@index([diagnosticId, staffId])
+  @@index([diagnosticId, expiresOn])
+}
+
+enum HospitalQueueStatus {
+  WAITING
+  IN_CONSULTATION
+  DONE
+  SKIPPED
+}
+
+model HospitalAppointment {
+  id            String              @id @default(cuid())
+  appointmentId String              @unique
+  appointment   Appointment         @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  hospitalId    String
+  hospital      Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId      String
+  branch        HospitalBranch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  doctorId      String
+  queueDate     String
+  tokenNo       Int
+  queueStatus   HospitalQueueStatus @default(WAITING)
+  checkedInAt   DateTime?
+  calledAt      DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@unique([branchId, doctorId, queueDate, tokenNo])
+  @@index([hospitalId, branchId, queueDate, queueStatus])
+}
+
+enum HospitalInvoiceStatus {
+  OPEN
+  PARTIAL
+  PAID
+  VOID
+}
+
+enum HospitalPaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  CARD
+  BANK
+  OTHER
+}
+
+enum HospitalBedStatus {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+
+enum HospitalAdmissionStatus {
+  ADMITTED
+  DISCHARGED
+}
+
+model HospitalInvoice {
+  id                    String                @id @default(cuid())
+  hospitalId            String
+  hospital              Hospital              @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId              String
+  branch                HospitalBranch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  seq                   Int
+  invoiceNo             String
+  hospitalAppointmentId String?
+  admissionId           String?
+  patientUserId         String?
+  patientName           String
+  patientPhone          String?
+  subtotal              Decimal               @default(0) @db.Decimal(12, 2)
+  discount              Decimal               @default(0) @db.Decimal(12, 2)
+  total                 Decimal               @default(0) @db.Decimal(12, 2)
+  paidAmount            Decimal               @default(0) @db.Decimal(12, 2)
+  status                HospitalInvoiceStatus @default(OPEN)
+  notes                 String?
+  voidReason            String?
+  voidedAt              DateTime?
+  createdById           String
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  items                 HospitalInvoiceItem[]
+  payments              HospitalPayment[]
+
+  @@unique([branchId, seq])
+  @@index([hospitalId, branchId, createdAt])
+  @@index([hospitalId, status])
+  @@index([hospitalAppointmentId])
+  @@index([patientUserId])
+}
+
+model HospitalInvoiceItem {
+  id          String          @id @default(cuid())
+  invoiceId   String
+  invoice     HospitalInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  qty         Int             @default(1)
+  unitPrice   Decimal         @default(0) @db.Decimal(12, 2)
+  amount      Decimal         @default(0) @db.Decimal(12, 2)
+  serviceId   String?
+
+  @@index([invoiceId])
+}
+
+model HospitalPayment {
+  id           String                @id @default(cuid())
+  invoiceId    String
+  invoice      HospitalInvoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  hospitalId   String
+  branchId     String
+  amount       Decimal               @db.Decimal(12, 2)
+  method       HospitalPaymentMethod @default(CASH)
+  reference    String?
+  receivedById String
+  createdAt    DateTime              @default(now())
+
+  @@index([invoiceId])
+  @@index([hospitalId, branchId, createdAt])
+}
+
+model HospitalWard {
+  id         String         @id @default(cuid())
+  hospitalId String
+  hospital   Hospital       @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     HospitalBranch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name       String
+  type       String         @default("GENERAL")
+  floor      String?
+  isActive   Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  beds       HospitalBed[]
+
+  @@unique([branchId, name])
+  @@index([hospitalId, branchId])
+}
+
+model HospitalBed {
+  id         String              @id @default(cuid())
+  hospitalId String
+  hospital   Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     HospitalBranch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  wardId     String
+  ward       HospitalWard        @relation(fields: [wardId], references: [id], onDelete: Cascade)
+  bedNo      String
+  dailyRate  Decimal             @default(0) @db.Decimal(12, 2)
+  status     HospitalBedStatus   @default(AVAILABLE)
+  isActive   Boolean             @default(true)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  admissions HospitalAdmission[]
+
+  @@unique([wardId, bedNo])
+  @@index([hospitalId, branchId, status])
+}
+
+model HospitalAdmission {
+  id            String                  @id @default(cuid())
+  hospitalId    String
+  hospital      Hospital                @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId      String
+  branch        HospitalBranch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  bedId         String
+  bed           HospitalBed             @relation(fields: [bedId], references: [id])
+  patientUserId String?
+  patientName   String
+  patientPhone  String?
+  age           Int?
+  gender        String?
+  doctorId      String?
+  diagnosis     String?
+  status        HospitalAdmissionStatus @default(ADMITTED)
+  admittedAt    DateTime                @default(now())
+  dischargedAt  DateTime?
+  dischargeNote String?
+  invoiceId     String?
+  createdById   String
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([hospitalId, branchId, status])
+  @@index([bedId, status])
+  @@index([patientUserId])
+}
+
+model DiagnosticJobOpening {
+  id           String                @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic            @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  branchId     String?
+  title        String
+  department   String?
+  vacancies    Int                   @default(1)
+  description  String?
+  requirements String?
+  salaryMin    Decimal?              @db.Decimal(12, 2)
+  salaryMax    Decimal?              @db.Decimal(12, 2)
+  status       String                @default("OPEN")
+  closeDate    String?
+  createdBy    String
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  candidates   DiagnosticCandidate[]
+
+  @@index([diagnosticId, status])
+}
+
+model DiagnosticCandidate {
+  id             String                @id @default(cuid())
+  diagnosticId   String
+  diagnostic     Diagnostic            @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  openingId      String
+  opening        DiagnosticJobOpening  @relation(fields: [openingId], references: [id], onDelete: Cascade)
+  name           String
+  phone          String
+  email          String?
+  source         String                @default("MANUAL")
+  experience     String?
+  expectedSalary Decimal?              @db.Decimal(12, 2)
+  cvUrl          String?
+  note           String?
+  stage          String                @default("APPLIED")
+  rating         Int?
+  rejectReason   String?
+  offerSalary    Decimal?              @db.Decimal(12, 2)
+  offerDate      String?
+  joinDate       String?
+  hiredStaffId   String?
+  createdBy      String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  interviews     DiagnosticInterview[]
+
+  @@unique([openingId, phone])
+  @@index([diagnosticId, stage])
+  @@index([openingId])
+}
+
+model DiagnosticInterview {
+  id            String              @id @default(cuid())
+  diagnosticId  String
+  diagnostic    Diagnostic          @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  candidateId   String
+  candidate     DiagnosticCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  round         Int                 @default(1)
+  scheduledDate String
+  scheduledTime String?
+  mode          String              @default("ONSITE")
+  interviewer   String?
+  status        String              @default("SCHEDULED")
+  score         Int?
+  feedback      String?
+  result        String?
+  createdBy     String
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([candidateId])
+  @@index([diagnosticId, scheduledDate])
+}
+
+model DiagnosticInventoryItem {
+  id           String                     @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic                 @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  branchId     String?
+  name         String
+  code         String?
+  category     String                     @default("REAGENT")
+  unit         String                     @default("pcs")
+  minLevel     Decimal                    @default(0) @db.Decimal(14, 3)
+  stock        Decimal                    @default(0) @db.Decimal(14, 3)
+  costPerUnit  Decimal?                   @db.Decimal(12, 2)
+  supplier     String?
+  note         String?
+  isActive     Boolean                    @default(true)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  batches      DiagnosticInventoryBatch[]
+  moves        DiagnosticStockMove[]
+  testUses     DiagnosticTestReagent[]
+
+  @@index([diagnosticId, isActive])
+}
+
+model DiagnosticInventoryBatch {
+  id           String                  @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic              @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  itemId       String
+  item         DiagnosticInventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  lotNo        String?
+  expiryDate   String?
+  qtyIn        Decimal                 @db.Decimal(14, 3)
+  qtyLeft      Decimal                 @db.Decimal(14, 3)
+  costPerUnit  Decimal?                @db.Decimal(12, 2)
+  supplier     String?
+  receivedDate String
+  createdBy    String?
+  createdAt    DateTime                @default(now())
+
+  @@index([itemId])
+  @@index([diagnosticId, expiryDate])
+}
+
+model DiagnosticStockMove {
+  id           String                  @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic              @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  itemId       String
+  item         DiagnosticInventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  batchId      String?
+  type         String
+  qty          Decimal                 @db.Decimal(14, 3)
+  balanceAfter Decimal                 @db.Decimal(14, 3)
+  refType      String?
+  refId        String?
+  note         String?
+  createdBy    String?
+  createdAt    DateTime                @default(now())
+
+  @@index([diagnosticId, createdAt])
+  @@index([itemId])
+}
+
+model DiagnosticTestReagent {
+  id           String                  @id @default(cuid())
+  diagnosticId String
+  diagnostic   Diagnostic              @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  testId       String
+  itemId       String
+  item         DiagnosticInventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  qtyPerTest   Decimal                 @db.Decimal(14, 3)
+  createdAt    DateTime                @default(now())
+
+  @@unique([testId, itemId])
+  @@index([diagnosticId])
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+}
+
+enum PlatformInvoiceStatus {
+  OPEN
+  PAID
+  VOID
+}
+
+model HospitalPlan {
+  id            String                 @id @default(cuid())
+  code          String                 @unique
+  name          String
+  description   String?
+  priceMonthly  Decimal                @default(0) @db.Decimal(12, 2)
+  priceYearly   Decimal                @default(0) @db.Decimal(12, 2)
+  maxBranches   Int                    @default(1)
+  maxDoctors    Int                    @default(10)
+  maxStaff      Int                    @default(10)
+  features      Json?
+  isActive      Boolean                @default(true)
+  sortOrder     Int                    @default(0)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  subscriptions HospitalSubscription[]
+}
+
+model HospitalSubscription {
+  id                 String             @id @default(cuid())
+  hospitalId         String             @unique
+  hospital           Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  planId             String
+  plan               HospitalPlan       @relation(fields: [planId], references: [id])
+  status             SubscriptionStatus @default(TRIAL)
+  billingCycle       String             @default("MONTHLY")
+  trialEndsAt        DateTime?
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime
+  commissionPercent  Decimal            @default(0) @db.Decimal(5, 2)
+  notes              String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  invoices           PlatformInvoice[]
+
+  @@index([status, currentPeriodEnd])
+  @@index([planId])
+}
+
+model PlatformInvoice {
+  id             String                @id @default(cuid())
+  seq            Int                   @unique
+  number         String                @unique
+  subscriptionId String
+  subscription   HospitalSubscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  hospitalId     String
+  periodStart    DateTime
+  periodEnd      DateTime
+  amount         Decimal               @db.Decimal(12, 2)
+  status         PlatformInvoiceStatus @default(OPEN)
+  dueDate        DateTime
+  paidAt         DateTime?
+  paymentMethod  String?
+  paymentRef     String?
+  recordedById   String?
+  notes          String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@index([hospitalId, status])
+  @@index([subscriptionId])
+}
+
+model DiagnosticPaymentSetting {
+  id           String     @id @default(cuid())
+  diagnosticId String     @unique
+  diagnostic   Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  mode         String     @default("MANUAL")
+  bkashNo      String?
+  bkashType    String?
+  nagadNo      String?
+  nagadType    String?
+  instructions String?
+  isActive     Boolean    @default(false)
+  updatedBy    String?
+  updatedAt    DateTime   @updatedAt
+}
+
+model DiagnosticOnlinePayment {
+  id             String     @id @default(cuid())
+  diagnosticId   String
+  diagnostic     Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  orderId        String
+  provider       String
+  amount         Decimal    @db.Decimal(12, 2)
+  trxId          String
+  senderNo       String?
+  patientPhone   String?
+  status         String     @default("PENDING")
+  rejectReason   String?
+  verifiedAt     DateTime?
+  verifiedBy     String?
+  orderPaymentId String?
+  createdAt      DateTime   @default(now())
+
+  @@unique([diagnosticId, provider, trxId])
+  @@index([diagnosticId, status])
+  @@index([orderId])
+}
+
+enum HospitalLabOrderStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  COMPLETED
+  CANCELLED
+}
+
+model HospitalLabTest {
+  id             String                 @id @default(cuid())
+  hospitalId     String
+  hospital       Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name           String
+  category       String?
+  sampleType     String?
+  unit           String?
+  referenceRange String?
+  price          Decimal                @db.Decimal(12, 2)
+  isActive       Boolean                @default(true)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  orderItems     HospitalLabOrderItem[]
+
+  @@unique([hospitalId, name])
+  @@index([hospitalId, isActive])
+}
+
+model HospitalLabOrder {
+  id                    String                 @id @default(cuid())
+  hospitalId            String
+  hospital              Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId              String
+  branch                HospitalBranch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  seq                   Int
+  orderNo               String
+  hospitalAppointmentId String?
+  admissionId           String?
+  patientUserId         String?
+  patientName           String
+  patientPhone          String?
+  orderedById           String
+  doctorName            String?
+  status                HospitalLabOrderStatus @default(ORDERED)
+  notes                 String?
+  invoiceId             String?
+  sampleCollectedAt     DateTime?
+  completedAt           DateTime?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  items                 HospitalLabOrderItem[]
+
+  @@unique([branchId, seq])
+  @@index([hospitalId, branchId, status])
+  @@index([patientUserId])
+}
+
+model HospitalLabOrderItem {
+  id             String           @id @default(cuid())
+  orderId        String
+  order          HospitalLabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  testId         String
+  test           HospitalLabTest  @relation(fields: [testId], references: [id])
+  testName       String
+  price          Decimal          @db.Decimal(12, 2)
+  unit           String?
+  referenceRange String?
+  resultValue    String?
+  isAbnormal     Boolean          @default(false)
+  remarks        String?
+  resultAt       DateTime?
+  enteredById    String?
+
+  @@index([orderId])
+  @@index([testId])
+}
+
+model DiagnosticCommissionAlloc {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  referrerId   String
+  payoutId     String
+  commissionId String
+  amount       Decimal  @db.Decimal(14, 2)
+  createdAt    DateTime @default(now())
+
+  @@index([diagnosticId, referrerId])
+  @@index([payoutId])
+  @@index([commissionId])
+}
+
+model HospitalRxDispense {
+  id             String                   @id @default(cuid())
+  hospitalId     String
+  hospital       Hospital                 @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  branchId       String
+  branch         HospitalBranch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  prescriptionId String                   @unique
+  patientUserId  String?
+  patientName    String
+  dispensedById  String
+  totalAmount    Decimal                  @default(0) @db.Decimal(12, 2)
+  invoiceId      String?
+  notes          String?
+  createdAt      DateTime                 @default(now())
+  items          HospitalRxDispenseItem[]
+
+  @@index([hospitalId, branchId, createdAt])
+}
+
+model HospitalRxDispenseItem {
+  id                 String             @id @default(cuid())
+  dispenseId         String
+  dispense           HospitalRxDispense @relation(fields: [dispenseId], references: [id], onDelete: Cascade)
+  prescriptionItemId String?
+  medicineName       String
+  qty                Int
+  unitPrice          Decimal            @db.Decimal(12, 2)
+  amount             Decimal            @db.Decimal(12, 2)
+
+  @@index([dispenseId])
+}
+
+model DiagnosticSnippet {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  scope        String   @default("GLOBAL")
+  ownerId      String?
+  modality     String   @default("ANY")
+  code         String
+  title        String
+  body         String   @db.Text
+  category     String?
+  useCount     Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdBy    String?
+  updatedBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([diagnosticId, isActive])
+  @@index([diagnosticId, code])
+}
+
+model DiagnosticReportTemplate {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  modality     String
+  name         String
+  testIds      String[]
+  sections     Json
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdBy    String?
+  updatedBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([diagnosticId, modality])
+  @@index([diagnosticId, isActive])
+}
+
+model DiagnosticReportImage {
+  id           String   @id @default(cuid())
+  diagnosticId String
+  itemId       String
+  path         String
+  caption      String?
+  sortOrder    Int      @default(0)
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([diagnosticId, itemId])
+}
+
+enum HospitalErTriage {
+  RED
+  ORANGE
+  YELLOW
+  GREEN
+}
+
+enum HospitalErStatus {
+  WAITING
+  IN_TREATMENT
+  ADMITTED
+  DISCHARGED
+  REFERRED
+  DECEASED
+}
+
+enum HospitalAmbulanceType {
+  BASIC
+  ICU
+  FREEZER
+}
+
+enum HospitalAmbulanceStatus {
+  AVAILABLE
+  ON_TRIP
+  MAINTENANCE
+}
+
+enum HospitalTripStatus {
+  REQUESTED
+  DISPATCHED
+  COMPLETED
+  CANCELLED
+}
+
+model HospitalEmergencyCase {
+  id            String           @id @default(cuid())
+  hospitalId    String
+  branchId      String
+  branch        HospitalBranch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  seq           Int
+  caseNo        String
+  patientUserId String?
+  patientName   String
+  patientPhone  String?
+  age           Int?
+  gender        String?
+  complaint     String
+  triage        HospitalErTriage
+  status        HospitalErStatus @default(WAITING)
+  doctorId      String?
+  vitals        Json?
+  notes         String?
+  admissionId   String?
+  invoiceId     String?
+  createdById   String
+  arrivedAt     DateTime         @default(now())
+  closedAt      DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([branchId, seq])
+  @@index([hospitalId, branchId, status])
+  @@index([patientUserId])
+}
+
+model HospitalAmbulance {
+  id          String                  @id @default(cuid())
+  hospitalId  String
+  branchId    String
+  branch      HospitalBranch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  regNo       String
+  type        HospitalAmbulanceType   @default(BASIC)
+  driverName  String
+  driverPhone String?
+  status      HospitalAmbulanceStatus @default(AVAILABLE)
+  isActive    Boolean                 @default(true)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  trips       HospitalAmbulanceTrip[]
+
+  @@unique([hospitalId, regNo])
+  @@index([branchId, status])
+}
+
+model HospitalAmbulanceTrip {
+  id            String             @id @default(cuid())
+  hospitalId    String
+  branchId      String
+  branch        HospitalBranch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  seq           Int
+  tripNo        String
+  ambulanceId   String
+  ambulance     HospitalAmbulance  @relation(fields: [ambulanceId], references: [id])
+  patientUserId String?
+  patientName   String
+  patientPhone  String?
+  pickup        String
+  destination   String
+  distanceKm    Float?
+  fare          Decimal            @default(0) @db.Decimal(12, 2)
+  status        HospitalTripStatus @default(REQUESTED)
+  notes         String?
+  invoiceId     String?
+  createdById   String
+  requestedAt   DateTime           @default(now())
+  dispatchedAt  DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@unique([branchId, seq])
+  @@index([hospitalId, branchId, status])
+  @@index([ambulanceId])
+}
+
+enum HospitalInsurerType {
+  INSURANCE
+  CORPORATE
+}
+
+enum HospitalClaimStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  SETTLED
+}
+
+model HospitalInsurer {
+  id          String                  @id @default(cuid())
+  hospitalId  String
+  hospital    Hospital                @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name        String
+  type        HospitalInsurerType     @default(INSURANCE)
+  contactName String?
+  phone       String?
+  email       String?
+  isActive    Boolean                 @default(true)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  policies    HospitalPatientPolicy[]
+  claims      HospitalClaim[]
+
+  @@unique([hospitalId, name])
+}
+
+model HospitalPatientPolicy {
+  id              String          @id @default(cuid())
+  hospitalId      String
+  insurerId       String
+  insurer         HospitalInsurer @relation(fields: [insurerId], references: [id], onDelete: Cascade)
+  patientUserId   String?
+  patientName     String
+  patientPhone    String?
+  policyNo        String
+  coveragePercent Int             @default(100)
+  validTill       DateTime?
+  isActive        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  claims          HospitalClaim[]
+
+  @@unique([insurerId, policyNo])
+  @@index([hospitalId, patientUserId])
+}
+
+model HospitalClaim {
+  id             String                 @id @default(cuid())
+  hospitalId     String
+  branchId       String
+  seq            Int
+  claimNo        String
+  invoiceId      String
+  insurerId      String
+  insurer        HospitalInsurer        @relation(fields: [insurerId], references: [id])
+  policyId       String?
+  policy         HospitalPatientPolicy? @relation(fields: [policyId], references: [id], onDelete: SetNull)
+  claimAmount    Decimal                @db.Decimal(12, 2)
+  approvedAmount Decimal?               @db.Decimal(12, 2)
+  status         HospitalClaimStatus    @default(SUBMITTED)
+  notes          String?
+  createdById    String
+  submittedAt    DateTime               @default(now())
+  resolvedAt     DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([hospitalId, seq])
+  @@unique([invoiceId])
+  @@index([hospitalId, status])
 }

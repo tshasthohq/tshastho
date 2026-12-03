@@ -1,3 +1,4 @@
+import { dhakaHHMM } from '@/lib/doctor/tz';
 import { NextResponse } from "next/server";
 import { requireRole } from '@/lib/auth/guards';
 import { prisma } from '@/lib/prisma';
@@ -28,7 +29,8 @@ export async function POST(req: Request) {
     }
 
     const now = new Date();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const [dh, dm] = dhakaHHMM(now).split(':').map(Number);
+  const currentMinutes = dh * 60 + dm;
     const lateThreshold = 9 * 60;
     const status = currentMinutes > lateThreshold ? "LATE" : "PRESENT";
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
+import SnippetArea from "@/components/diagnostic/SnippetArea";
 import { Search, X, Plus, Droplets, ShieldCheck, Pencil, Trash2 } from "lucide-react";
 
 const TABS: [string, string][] = [
@@ -340,7 +341,7 @@ export default function LabPage() {
                     {rowFlag(r) === "A" && <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-black text-red-600">ABN</span>}{isCritical(r) && <span className="animate-pulse rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-black text-white">CRITICAL</span>}
                   </div>
                 ) : (
-                  r.text ? (<textarea rows={5} className={ui.area} placeholder="Findings..." value={r.value} onChange={(e) => setRow(i, "value", e.target.value)} />) : (<input className={ui.field} placeholder="Value" value={r.value} onChange={(e) => setRow(i, "value", e.target.value)} />)
+                  r.text ? (<SnippetArea rows={6} className={ui.area} placeholder="Findings... (;code + Space / F3)" sex={open?.order?.patient?.gender} ageLabel={ageText(open?.order?.patient)} itemId={open?.id} showImages={i === rows.findIndex((x: any) => x.text)} value={r.value} onChange={(v) => setRow(i, "value", v)} />) : (<input className={ui.field} placeholder="Value" value={r.value} onChange={(e) => setRow(i, "value", e.target.value)} />)
                 )}
                       </div>
                       <input className={ui.field} placeholder="Unit" value={r.unit} onChange={(e) => setRow(i, "unit", e.target.value)} />

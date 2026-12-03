@@ -84,6 +84,16 @@ export default function Memo() {
           <Barcode value={o.orderNo} height={thermal ? 36 : 50} width={thermal ? 1.2 : 1.6} fontSize={11} margin={0} />
           <QRCodeSVG value={o.orderNo} size={thermal ? 56 : 72} />
         </div>
+        {(center.id || o.diagnosticId) && (
+          <div className="mt-2 flex items-center justify-center gap-2 border-t border-dashed border-slate-300 pt-2">
+            <QRCodeSVG value={`${typeof window !== "undefined" ? window.location.origin : ""}/diagnostics/${center.id || o.diagnosticId}/portal`} size={thermal ? 56 : 64} />
+            <div className="text-left text-[10px] leading-tight">
+              <div className="font-bold">Online report &amp; payment</div>
+              <div>Scan to open patient portal</div>
+              <div>Login: your phone + Memo no <b>{o.orderNo}</b></div>
+            </div>
+          </div>
+        )}
         <p className="mt-2 text-center text-[10px]">Thank you. Please bring this memo to collect your report.</p>
       </div>
     </div>

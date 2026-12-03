@@ -1,3 +1,4 @@
+import { ensureSubscription } from '@/lib/hospital-subscription';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -70,6 +71,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
 
     if (nextStatus === 'APPROVED') {
+      await ensureSubscription(id, tx);
       const owners = await tx.hospitalMember.findMany({
         where: { hospitalId: id, role: 'OWNER', status: 'ACTIVE' },
         select: { userId: true },

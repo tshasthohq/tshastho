@@ -4,6 +4,7 @@ import { requireRole } from '@/lib/auth/guards';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { getDoctorContext } from '@/lib/auth/doctor-context';
 import { z } from 'zod';
+import { reportVisitInfo } from '@/lib/doctor/report-visit';
 
 const bodySchema = z.object({
   scheduleId: z.string().min(1),
@@ -14,6 +15,7 @@ const bodySchema = z.object({
   phone: z.string().optional(),
   fee: z.coerce.number().min(0).optional(),
   collectNow: z.boolean().optional(),
+  reportVisit: z.boolean().optional(),
 });
 
 async function ctx() {
@@ -47,7 +49,7 @@ export async function GET(req: Request) {
     phone: r.localPatient?.phone || r.patient?.phone || r.walkInPhone || '',
     arrivedAt: r.arrivedAt, fee: Number(r.consultationFee || 0),
     feeCollected: r.feeCollected != null ? Number(r.feeCollected) : null,
-    paymentStatus: r.paymentStatus, localPatientId: r.localPatientId,
+    paymentStatus: r.paymentStatus, localPatientId: r.localPatientId, isReportVisit: !!r.isReportVisit,
   }));
   const schedules = await prisma.doctorSchedule.findMany({
     where: { doctorId: c.doctor!.id, isActive: true, bookingMode: 'SERIAL' },
@@ -80,7 +82,14 @@ export async function POST(req: Request) {
     const cap = Number(sched.maxSerials) || 9999;
     const sm = sched.startTime.split(':').map(Number);
     const dur = Number(sched.slotDuration) || 10;
-    const fee = data.fee != null ? data.fee : Number(sched.consultationFee || 0);
+    let isReportVisit = false;
+    if (data.reportVisit) {
+      if (!data.localPatientId) return errorResponse(ErrorCodes.VALIDATION_ERROR, 'Report visit needs an existing patient', 400);
+      const rv = await reportVisitInfo(doctor.id, data.localPatientId);
+      if (!rv.eligible) return errorResponse(ErrorCodes.VALIDATION_ERROR, 'No recent prescription with tests for this patient', 400);
+      isReportVisit = true;
+    }
+    const fee = isReportVisit ? 0 : (data.fee != null ? data.fee : Number(sched.consultationFee || 0));
 
     for (let attempt = 0; attempt < 4; attempt++) {
       try {
@@ -97,17 +106,18 @@ export async function POST(req: Request) {
             data: {
               doctorId: doctor.id, patientId: null, date: data.date, time, serialNo, scheduleId: sched.id,
               source: data.source, status: 'CONFIRMED', slotType: 'IN_PERSON',
-              consultationFee: fee, paymentStatus: data.collectNow ? 'PAID' : 'UNPAID',
+              consultationFee: fee, paymentStatus: isReportVisit ? 'PAID' : (data.collectNow ? 'PAID' : 'UNPAID'),
               localPatientId: data.localPatientId || null,
               walkInName: data.localPatientId ? null : name, walkInPhone: data.localPatientId ? null : (phone || null),
-              feeCollected: data.collectNow ? fee : null,
+              feeCollected: isReportVisit ? null : (data.collectNow ? fee : null),
               collectedById: data.collectNow ? user.id : null,
               collectedAt: data.collectNow ? new Date() : null,
               bookedById: user.id,
+              isReportVisit,
             } as any,
           });
         });
-        if (data.collectNow && fee > 0) {
+        if (data.collectNow && fee > 0 && !isReportVisit) {
           try {
             await prisma.walkInEarning.create({ data: { doctorId: doctor.id, appointmentId: appt.id, localPatientId: data.localPatientId || null, patientName: name, amount: fee, method: 'CASH', serviceType: 'CONSULTATION', description: 'Serial #' + appt.serialNo + ' (reception)' } as any });
           } catch (e) { console.error('[RECEPTION_EARNING]', e); }

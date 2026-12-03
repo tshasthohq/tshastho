@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   if (!staff) return err("Staff pawa jayni", 404);
   const [profile, sal, letters] = await Promise.all([
     prisma.diagnosticStaffProfile.findFirst({ where: { diagnosticId: did, staffId }, select: { designation: true, joinDate: true, exitDate: true } }),
-    prisma.diagnosticSalaryStructure.findMany({ where: { diagnosticId: did, staffId }, orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }], take: 1 }),
+    prisma.diagnosticSalaryStructure.findMany({ where: { diagnosticId: did, staffId, effectiveFrom: { lte: new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) } }, orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }], take: 1 }),
     prisma.diagnosticStaffLetter.findMany({ where: { diagnosticId: did, staffId }, orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
   const s: any = sal[0];

@@ -12,8 +12,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // ডাটাবেসে সেল নম্বরটি খোঁজা হচ্ছে
     const sale = await prisma.posSale.findFirst({
       where: { saleNumber: id },
-      include: {
-        items: true,
+      select: {
+        saleNumber: true,
+        createdAt: true,
+        totalAmount: true,
         pharmacy: {
           select: { shopName: true, address: true, city: true, phone: true, logo: true }
         }

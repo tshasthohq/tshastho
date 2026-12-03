@@ -1,15 +1,18 @@
+import { advCtx, advScope } from "@/lib/diagnostic/advAccess";
 import { pinGate } from "@/lib/diagnostic/security";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
 import { writeAudit } from "@/lib/diagnostic/audit";
+import { resolvePolicy, dhakaDate } from "@/lib/diagnostic/hr";
 
 const n = (v: any) => Number(v || 0);
 
 export async function GET(req: Request) {
-  const c = await diagCtx(true);
-  if (c.error) return c.error;
+  const ac = await advCtx();
+  if (ac.err) return ac.err;
+  const c: any = ac.c;
   const status = new URL(req.url).searchParams.get("status") || undefined;
   const rows = await prisma.diagnosticStaffAdvance.findMany({
     where: { diagnosticId: c.diagnostic.id, ...(status ? { status } : {}) }, orderBy: { createdAt: "desc" }, take: 200,
@@ -18,7 +21,7 @@ export async function GET(req: Request) {
   const users = await prisma.user.findMany({ where: { id: { in: staff.map((s) => s.userId) } }, select: { id: true, name: true } });
   const un = new Map(users.map((u) => [u.id, u.name]));
   const sn = new Map(staff.map((s) => [s.id, un.get(s.userId) || "Staff"]));
-  return NextResponse.json(rows.map((r) => ({ ...r, staffName: sn.get(r.staffId), remaining: n(r.amount) - n(r.recovered) })));
+  return NextResponse.json(rows.filter((r) => !ac.mgr || staff.find((x) => x.id === r.staffId)?.branchId === ac.mgr.branchId).map((r) => ({ ...r, staffName: sn.get(r.staffId), remaining: n(r.amount) - n(r.recovered) })));
 }
 
 const Body = z.object({
@@ -32,8 +35,9 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  const c = await diagCtx(true);
-  if (c.error) return c.error;
+  const ac = await advCtx();
+  if (ac.err) return ac.err;
+  const c: any = ac.c;
   { const pg = await pinGate(c, req); if (pg) return pg; }
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
@@ -42,6 +46,14 @@ export async function POST(req: Request) {
   const did = c.diagnostic.id;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: did } });
   if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (ac.mgr && (staff.id === ac.mgr.id || !(await advScope(ac.mgr, did, staff.id))))
+    return NextResponse.json({ message: "Shudhu nijer branch-er onno staff-ke advance dite paren" }, { status: 403 });
+  if (ac.mgr) {
+    const mpol: any = await resolvePolicy(did, { date: dhakaDate(), branchId: ac.mgr.branchId || null });
+    const lim = n(mpol?.approval?.advanceMgrMax);
+    if (lim > 0 && d.amount > lim)
+      return NextResponse.json({ message: "Manager sorbocho " + lim + " taka porjonto advance dite pare. Eta owner-ke dite hobe" }, { status: 403 });
+  }
   const user = await prisma.user.findUnique({ where: { id: staff.userId }, select: { name: true } });
   const row = await prisma.$transaction(async (tx) => {
     const exp = await tx.diagnosticExpense.create({

@@ -6,7 +6,10 @@ import { writeAudit } from "@/lib/diagnostic/audit";
 import { resolvePolicy, dhakaDate, hhmmToMin } from "@/lib/diagnostic/hr";
 
 const err = (m: string, s = 400) => NextResponse.json({ message: m }, { status: s });
-const at = (date: string, min: number) => new Date(`${date}T${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}:00+06:00`);
+const at = (date: string, min: number) => {
+  const base = new Date(`${date}T00:00:00+06:00`).getTime();
+  return new Date(base + min * 60000);
+};
 
 export async function GET() {
   const c = await diagCtx(true);
@@ -69,6 +72,40 @@ export async function POST(req: Request) {
     const key = staffId + "|" + date;
     const g = groups.get(key) || { staffId, date, times: [] };
     g.times.push(h * 60 + m); groups.set(key, g);
+  }
+  // Night shift: early-morning punches belong to the previous day's overnight shift
+  {
+    const prevOf = (dt: string) => dhakaDate(new Date(new Date(`${dt}T12:00:00+06:00`).getTime() - 86400000));
+    const gArr = Array.from(groups.values());
+    const sidsN = Array.from(new Set(gArr.map((g) => g.staffId)));
+    const datesN = Array.from(new Set(gArr.flatMap((g) => [g.date, prevOf(g.date)])));
+    const rosN = await prisma.diagnosticRoster.findMany({
+      where: { diagnosticId: did, staffId: { in: sidsN }, date: { in: datesN }, shiftId: { not: null } },
+      select: { staffId: true, date: true, shiftId: true },
+    });
+    const shN = await prisma.diagnosticShift.findMany({
+      where: { diagnosticId: did, id: { in: Array.from(new Set(rosN.map((r) => r.shiftId as string))) } },
+    });
+    const shById = new Map(shN.map((x) => [x.id, x]));
+    const rosBy = new Map(rosN.map((r) => [r.staffId + "|" + r.date, shById.get(r.shiftId as string)]));
+    for (const g of gArr) {
+      const pd = prevOf(g.date);
+      const ps: any = rosBy.get(g.staffId + "|" + pd);
+      if (!ps) continue;
+      const stP = hhmmToMin(ps.startTime), enP = hhmmToMin(ps.endTime);
+      if (enP > stP) continue; // previous day's shift is not overnight
+      const cutoff = enP + 120;
+      const cs: any = rosBy.get(g.staffId + "|" + g.date);
+      const curStart = cs ? hhmmToMin(cs.startTime) : 1440;
+      const early = g.times.filter((t) => t <= cutoff && t < curStart - 60);
+      if (!early.length) continue;
+      g.times = g.times.filter((t) => !early.includes(t));
+      const pk = g.staffId + "|" + pd;
+      const pg = groups.get(pk) || { staffId: g.staffId, date: pd, times: [] as number[] };
+      pg.times.push(...early.map((t) => t + 1440));
+      groups.set(pk, pg);
+      if (!g.times.length) groups.delete(g.staffId + "|" + g.date);
+    }
   }
   const gl = Array.from(groups.values());
   const sids = Array.from(new Set(gl.map((g) => g.staffId)));

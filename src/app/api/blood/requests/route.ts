@@ -75,6 +75,14 @@ export async function POST(req: Request) {
     if (!BD_PHONE.test(contactPhone))
       return NextResponse.json({ error: "Enter a valid Bangladeshi phone number" }, { status: 400 });
 
+    if (urgency === "CRITICAL") {
+      const sos = await prisma.bloodRequest.count({
+        where: { requesterId: user.id, urgency: "CRITICAL", createdAt: { gt: new Date(Date.now() - 24 * HOUR) } },
+      });
+      if (sos >= 2)
+        return NextResponse.json({ error: "You can send at most 2 critical (SOS) requests per day. Please choose Today instead." }, { status: 429 });
+    }
+
     let neededBy: Date | null = null;
     if (b.neededBy) {
       neededBy = new Date(b.neededBy);

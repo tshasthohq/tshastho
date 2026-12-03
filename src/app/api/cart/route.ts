@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth/guards';
+import { withoutPrivateFields } from "@/lib/private-fields";
 export async function POST(req: Request) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ items }, { status: 200 });
+    return NextResponse.json({ items: withoutPrivateFields(items) }, { status: 200 });
   } catch (error) {
     return NextResponse.json({ message: "Error", error: String(error) }, { status: 500 });
   }

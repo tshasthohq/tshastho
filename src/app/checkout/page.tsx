@@ -23,6 +23,13 @@ export default function CheckoutPage() {
   const [groupedPharmacies, setGroupedPharmacies] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const [routedBranch, setRoutedBranch] = useState<any>(null);
+  const [allBranches, setAllBranches] = useState<any[]>([]);
+  useEffect(() => {
+    fetch("/api/pharmacy/branches/public")
+      .then(r => r.json())
+      .then(d => setAllBranches(d.branches || []))
+      .catch(() => {});
+  }, []);
   const [placing, setPlacing] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -41,6 +48,13 @@ export default function CheckoutPage() {
   const rxInputRef = useRef<HTMLInputElement>(null);
 
   const [paidInput, setPaidInput] = useState<string>("0");
+  const [feePerPharmacy, setFeePerPharmacy] = useState<number>(60);
+  useEffect(() => {
+    fetch("/api/delivery-fee", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && typeof d.fee === "number") setFeePerPharmacy(d.fee); })
+      .catch(() => {});
+  }, []);
   const [promoCode, setPromoCode] = useState("");
   const [discountAmount, setDiscountAmount] = useState(0);
   const [deliverySlot, setDeliverySlot] = useState("INSTANT");
@@ -64,7 +78,7 @@ export default function CheckoutPage() {
             const pId = item.medicine.pharmacyId;
             const pName = item.medicine.pharmacy?.shopName || "Pharmacy";
             if (!grouped[pId]) {
-              grouped[pId] = { name: pName, items: [], subtotal: 0, deliveryFee: 60 };
+              grouped[pId] = { name: pName, items: [], subtotal: 0, deliveryFee: feePerPharmacy };
             }
             grouped[pId].items.push(item);
             
@@ -130,7 +144,7 @@ export default function CheckoutPage() {
   };
 
   const subTotal = Object.values(groupedPharmacies).reduce((sum: number, p: any) => sum + p.subtotal, 0);
-  const deliveryFee = Object.keys(groupedPharmacies).length * 60;
+  const deliveryFee = Object.keys(groupedPharmacies).length * feePerPharmacy;
   const vatAmount = 0;
   const finalAmount = Math.max(0, subTotal + deliveryFee + vatAmount - discountAmount);
   const parsedPaid = parseFloat(paidInput) || 0;
@@ -258,6 +272,21 @@ export default function CheckoutPage() {
           <div className="flex items-center gap-2 mb-4 border-b border-slate-100 pb-3">
             <div className="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center text-blue-600"><Store size={18} /></div>
             <h2 className="text-lg font-bold text-slate-900">{tr("co.fulfil", "Fulfillment Summary")}</h2>
+            <div className="mb-4">
+              <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase">Pharmacy Branch</label>
+              <select
+                value={formData.branchId}
+                onChange={(e) => setFormData(prev => ({ ...prev, branchId: e.target.value }))}
+                className="w-full h-12 px-3 rounded-xl border-2 border-slate-200 bg-white text-sm font-semibold text-slate-800"
+              >
+                <option value="">Select branch</option>
+                {allBranches
+                  .filter((b: any) => true)
+                  .map((b: any) => (
+                    <option key={b.id} value={b.id}>{b.name?.trim()}{b.area ? " - " + b.area : ""}{b.city ? ", " + b.city : ""}</option>
+                  ))}
+              </select>
+            </div>
             {routedBranch && (
               <div className="ms-auto bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-emerald-600" />

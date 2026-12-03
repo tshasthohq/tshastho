@@ -13,7 +13,7 @@ export async function POST(req: Request) {
       where: { patientId: user.id, status: { not: "PAID" } },
       include: {
         pharmacy: {
-          include: { user: { select: { phone: true } } },
+          select: { shopName: true, city: true, user: { select: { phone: true } } },
         },
       },
       orderBy: { createdAt: "desc" },

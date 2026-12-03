@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth/guards';
+import { withoutPrivateFields } from "@/lib/private-fields";
 import { recordStockMovement } from "@/lib/pharmacy/stock";
 import { recordOrderSale } from '@/lib/pharmacy/ledger';
 import { sendEmail, emailTemplates } from '@/lib/email';
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { earnPoints } from "@/lib/pharmacy/loyalty";
+
+import { getDeliveryFee } from "@/lib/pricing";
 
 export async function POST(req: Request) {
   const auth = await requireAuth();
@@ -13,7 +16,8 @@ export async function POST(req: Request) {
 
   try {
     // 🔥 branchId রিসিভ করা হচ্ছে
-    const { deliveryAddress, deliveryPhone, receiverPhone, paymentMethod, notes, deliveryCharge, paidInput, prescriptionUrl, branchId } = await req.json();
+    // paidInput / deliveryCharge from the browser are deliberately ignored: the server decides both.
+    const { deliveryAddress, deliveryPhone, receiverPhone, paymentMethod, notes, prescriptionUrl, branchId } = await req.json();
 
     const user = auth.user!;
 
@@ -36,9 +40,9 @@ export async function POST(req: Request) {
     }
 
     const orders = [];
-    let remainingPaid = Math.max(parseFloat(paidInput) || 0, 0);
+    let remainingPaid = 0;
 
-    const deliveryFeePerPharmacy = Math.max(0, Number(deliveryCharge) || 0) / Object.keys(byPharmacy).length;
+    const deliveryFeePerPharmacy = await getDeliveryFee();
 
     for (const pharmacyId of Object.keys(byPharmacy)) {
       const items = byPharmacy[pharmacyId];
@@ -111,7 +115,7 @@ export async function POST(req: Request) {
           deliveryAddress,
           deliveryPhone,
           receiverPhone: receiverPhone || null,
-          paymentMethod: paymentMethod || "COD",
+          paymentMethod: ["COD", "ONLINE"].includes(String(paymentMethod)) ? String(paymentMethod) : "COD",
           isDue,
           paidAmount,
           dueAmount,
@@ -255,7 +259,7 @@ export async function POST(req: Request) {
       }
     }
 
-    return NextResponse.json({ message: "Order placed! ✅", orders }, { status: 201 });
+    return NextResponse.json({ message: "Order placed! ✅", orders: withoutPrivateFields(orders) }, { status: 201 });
   } catch (error) {
     console.error("Order error:", error);
     return NextResponse.json({ message: "Error", error: String(error) }, { status: 500 });

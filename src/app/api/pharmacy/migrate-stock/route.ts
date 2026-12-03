@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth/guards";
 
 export async function GET() {
+  const auth = await requireRole(["SUPER_ADMIN"]);
+  if (auth.error) return auth.error;
+
   try {
     const pharmacies = await prisma.pharmacy.findMany();
     let migratedCount = 0;

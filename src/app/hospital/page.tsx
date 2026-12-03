@@ -169,6 +169,46 @@ export default async function HospitalDashboardPage() {
                   Manage doctors
                 </Link>
               )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'RECEPTIONIST', 'DOCTOR', 'NURSE'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/queue`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Patient queue
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'ACCOUNTANT', 'RECEPTIONIST'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/billing`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Billing
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'RECEPTIONIST', 'NURSE', 'DOCTOR'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/beds`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Beds
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'ACCOUNTANT'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/analytics`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Analytics
+                </Link>
+              )}
+{h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'DOCTOR', 'NURSE', 'PHARMACIST'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/prescriptions`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Prescriptions
+                </Link>
+              )}
+{h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'LAB_STAFF'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/lab`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Lab
+                </Link>
+              )}
+{h.status === 'APPROVED' && ['OWNER', 'ADMIN'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/subscription`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Subscription
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'RECEPTIONIST', 'DOCTOR', 'NURSE'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/patients`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Patient history
+                </Link>
+              )}
               {h.status === 'APPROVED' && (
                 <Link href={`/hospitals/${h.slug}`} className="mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
                   View public page

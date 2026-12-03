@@ -22,6 +22,7 @@ interface RecordMovementParams {
   reason?: string;
   userId?: string;
   metadata?: any;
+  tx?: any; // optional: join the caller's transaction
 }
 
 /**
@@ -29,14 +30,14 @@ interface RecordMovementParams {
  * Quantity is always positive in input; service determines direction.
  */
 export async function recordStockMovement(params: RecordMovementParams) {
-  const { pharmacyId, medicineId, type, quantity, batchId, referenceId, reason, userId, metadata } = params;
+  const { pharmacyId, medicineId, type, quantity, batchId, referenceId, reason, userId, metadata, tx: outerTx } = params;
 
   // Determine direction
   const inwardTypes: StockChangeType[] = ['PURCHASE', 'RETURN_IN', 'TRANSFER_IN', 'OPENING'];
   const isInward = inwardTypes.includes(type);
   const signedQty = isInward ? quantity : -quantity;
 
-  return await prisma.$transaction(async (tx) => {
+  const run = async (tx: any) => {
     // Get current medicine stock
     const medicine = await tx.medicine.findUnique({
       where: { id: medicineId },
@@ -110,7 +111,8 @@ export async function recordStockMovement(params: RecordMovementParams) {
     });
 
     return movement;
-  });
+  };
+  return outerTx ? run(outerTx) : prisma.$transaction(run);
 }
 
 /**

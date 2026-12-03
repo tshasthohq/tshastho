@@ -22,6 +22,7 @@ const rowSchema = z.object({
 });
 
 import { isCritical } from "@/lib/diagnostic/critical";
+import { consumeForOrderItem } from "@/lib/diagnostic/inventory";
 
 const apiFlag = (r: any) => {
   if (Array.isArray(r.normal) && r.normal.length) {
@@ -101,6 +102,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
+    if (d.action === "result") {
+      const rowsX: any[] = ((d as any).rows || []) as any[];
+      const bad = rowsX.some((r: any) => /\[__\]/.test(String(r?.value ?? ""))) || /\[__\]/.test(String((d as any).interpretation ?? ""));
+      if (bad) return NextResponse.json({ message: "Report-e [__] fill-in field baki ache. Sob field puron kore abar save korun" }, { status: 400 });
+    }
     await prisma.$transaction(
       async (tx) => {
         const item = await tx.diagnosticOrderItem.findFirst({
@@ -188,6 +194,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       },
       { timeout: 20000, maxWait: 10000 }
     );
+    try {
+      if (d.action === "result") {
+        const stk = await prisma.diagnosticOrderItem.findUnique({ where: { id }, select: { testId: true } });
+        if (stk?.testId) await consumeForOrderItem({ diagnosticId, testId: stk.testId, orderItemId: id, userId: (c.user as any)?.id || null });
+      }
+    } catch {}
     return NextResponse.json({ success: true });
   } catch (e: any) {
     if (ERR[e?.message]) return NextResponse.json({ message: ERR[e.message] }, { status: 400 });

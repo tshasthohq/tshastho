@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { dhakaToday, dhakaDateKey } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -10,7 +11,7 @@ import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { z } from 'zod';
 import { recordPosSale } from '@/lib/pharmacy/ledger';
 import { logCashDrawer } from '@/lib/pharmacy/cash-drawer';
-import { walletSpend } from '@/lib/wallet';
+import { walletSpend, walletRefund } from '@/lib/wallet';
 import { earnPoints } from '@/lib/pharmacy/loyalty';
 import { calcStaffCommission } from '@/lib/pharmacy/staff-commission';
 
@@ -167,8 +168,33 @@ export async function POST(req: Request) {
       }
     }
 
+    const saleId = randomUUID();
+    let walletDebited = false;
+    if (data.paymentMethod === 'WALLET' && walletCustomerId) {
+      const spend = await walletSpend({
+        userId: walletCustomerId,
+        amount: Number(totalAmount),
+        ctx: {
+          vertical: 'PHARMACY',
+          contextId: pharmacyId,
+          referenceType: 'POS_SALE',
+          referenceId: saleId,
+          description: 'POS sale (wallet)',
+          idempotencyKey: 'pos-' + saleId,
+          createdBy: user.id,
+          createdByRole: user.role,
+        },
+      });
+      if (!spend.ok) {
+        return errorResponse(ErrorCodes.VALIDATION_ERROR, 'Wallet debit failed: ' + spend.error, 400);
+      }
+      walletDebited = true;
+    }
+
     // Create sale + items + deduct stock atomically
-    const sale = await prisma.$transaction(async (tx) => {
+    let sale: any;
+    try {
+    sale = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'pos-sale|' + pharmacyId}))`;
       const todayCount = await tx.posSale.count({
         where: { pharmacyId, createdAt: { gte: todayStart } },
@@ -177,7 +203,8 @@ export async function POST(req: Request) {
 
       const createdSale = await tx.posSale.create({
         data: {
-          saleNumber,
+          id: saleId,
+        saleNumber,
           pharmacyId,
           branchId: data.branchId || null, // 🔥 Save branchId
           customerId,
@@ -219,6 +246,7 @@ export async function POST(req: Request) {
           referenceId: createdSale.id,
           reason: `POS Sale ${saleNumber}`,
           userId: user.id,
+          tx,
         });
 
         // 🔥 Deduct Branch Stock if branchId is provided
@@ -250,36 +278,38 @@ export async function POST(req: Request) {
 
       return createdSale;
     }, { timeout: 20000 });
+    } catch (txError) {
+      if (walletDebited && walletCustomerId) {
+        const refund = await walletRefund({
+          userId: walletCustomerId,
+          amount: Number(totalAmount),
+          ctx: {
+            vertical: 'PHARMACY',
+            contextId: pharmacyId,
+            referenceType: 'POS_SALE',
+            referenceId: saleId,
+            description: 'Refund: POS sale failed',
+            idempotencyKey: 'pos-refund-' + saleId,
+            createdBy: user.id,
+            createdByRole: user.role,
+          },
+        }).catch((e: any) => ({ ok: false, error: String(e) }));
+        if (!refund.ok) console.error('[POS_WALLET_REFUND_FAILED] manual refund needed', saleId, refund);
+      }
+      throw txError;
+    }
+    if (walletDebited) {
+      await prisma.walletTransaction.updateMany({
+        where: { idempotencyKey: 'pos-' + saleId },
+        data: { referenceNumber: saleNumber, description: 'POS sale ' + saleNumber },
+      }).catch(() => {});
+    }
 
     if (sale.staffId) {
       calcStaffCommission(sale.id).catch((e) => console.error('[AUTO_COMMISSION_TRIGGER]', e));
     }
 
-    if (data.paymentMethod === 'WALLET' && walletCustomerId) {
-      const spend = await walletSpend({
-        userId: walletCustomerId,
-        amount: Number(totalAmount),
-        ctx: {
-          vertical: 'PHARMACY',
-          contextId: pharmacyId,
-          referenceType: 'POS_SALE',
-          referenceId: sale.id,
-          referenceNumber: saleNumber,
-          description: 'POS sale ' + saleNumber,
-          idempotencyKey: 'pos-' + sale.id,
-          createdBy: user.id,
-          createdByRole: user.role,
-        },
-      });
-      if (!spend.ok) {
-        console.error('[POS_WALLET_SPEND_FAILED]', sale.id, spend.error);
-        return NextResponse.json({
-          success: false,
-          error: 'Sale created but wallet debit failed: ' + spend.error,
-          saleId: sale.id,
-        }, { status: 500 });
-      }
-    }
+    
 
     if (data.paymentMethod === 'CASH') {
       logCashDrawer({

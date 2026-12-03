@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutPrivateFields } from "@/lib/private-fields";
 
 export async function GET(
   req: Request,
@@ -74,7 +75,7 @@ export async function GET(
       select: { id: true, name: true, category: true, strength: true, sellingPrice: true }
     });
 
-    return NextResponse.json({ medicine, allPharmacies, substitutes, sameBrandMeds });
+    return NextResponse.json(withoutPrivateFields({ medicine, allPharmacies, substitutes, sameBrandMeds }));
   } catch (error) {
     console.error("Medicine details error:", error);
     return NextResponse.json({ message: "Error fetching details" }, { status: 500 });

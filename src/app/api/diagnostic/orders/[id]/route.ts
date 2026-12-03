@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
@@ -29,6 +30,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   });
   if (!order) return NextResponse.json({ message: "Order not found" }, { status: 404 });
   if (memo) delete order.agentId;
+  try {
+    const its: any[] = Array.isArray((order as any).items) ? (order as any).items : [];
+    const url0 = process.env.NEXT_PUBLIC_SUPABASE_URL, key0 = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (its.length && url0 && key0) {
+      const imgs = await prisma.diagnosticReportImage.findMany({
+        where: { diagnosticId: (order as any).diagnosticId, itemId: { in: its.map((x: any) => x.id) } },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      });
+      if (imgs.length) {
+        const { data } = await createClient(url0, key0).storage.from("tshastho_private_docs").createSignedUrls(imgs.map((m) => m.path), 3600);
+        const u = new Map<string, string>();
+        for (const d of data || []) if (d.path && d.signedUrl) u.set(d.path, d.signedUrl);
+        for (const it of its) it.images = imgs.filter((m) => m.itemId === it.id && u.get(m.path)).map((m) => ({ id: m.id, caption: m.caption, url: u.get(m.path) }));
+      }
+    }
+  } catch {}
   if (pt) order.payments = [];
 
   const verifyTokens: Record<string, string> = {};
@@ -237,13 +254,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             payStatus: due === 0 ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID",
           });
 
-          await tx.diagnosticCommission.deleteMany({ where: { orderId: id } });
+          const oldC = await tx.diagnosticCommission.findMany({ where: { orderId: id }, select: { id: true, referrerId: true, role: true } });
+      await tx.diagnosticCommission.deleteMany({ where: { orderId: id } });
           const comms = calcCommissions(items, subtotal, total, [
             { role: "DOCTOR", p: doctor },
             { role: "AGENT", p: agent },
           ]);
           if (comms.length) {
             await tx.diagnosticCommission.createMany({ data: comms.map((x) => ({ ...x, diagnosticId, orderId: id })) });
+        if (oldC.length) {
+          const newC = await tx.diagnosticCommission.findMany({ where: { orderId: id }, select: { id: true, referrerId: true, role: true } });
+          for (const o of oldC) {
+            const nw = newC.find((z: any) => z.referrerId === o.referrerId && z.role === o.role);
+            if (nw) await tx.diagnosticCommissionAlloc.updateMany({ where: { commissionId: o.id }, data: { commissionId: nw.id } });
+          }
+        }
           }
         }
 

@@ -1,3 +1,4 @@
+import { dhakaDateKey } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -6,10 +7,8 @@ import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { z } from 'zod';
 
 function generateSettlementNumber(seq: number) {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  return `SET-${y}${m}-${String(seq).padStart(4, '0')}`;
+  const key = dhakaDateKey(new Date()).replace(/-/g, '').slice(0, 6);
+  return `SET-${key}-${String(seq).padStart(4, '0')}`;
 }
 
 const schema = z.object({

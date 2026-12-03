@@ -1,15 +1,13 @@
+import { dhakaDateKey } from '@/lib/tz';
 import { prisma } from '@/lib/prisma';
 
 function genInvoiceNumber(seq: number, prefix = 'INV') {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  return `${prefix}-${y}${m}-${String(seq + 1).padStart(5, '0')}`;
+  const key = dhakaDateKey(new Date()).replace(/-/g, '').slice(0, 6);
+  return `${prefix}-${key}-${String(seq + 1).padStart(5, '0')}`;
 }
 
 function genReportNumber(seq: number) {
-  const d = new Date();
-  return `VAT-${d.getFullYear()}-${String(seq + 1).padStart(4, '0')}`;
+  return `VAT-${dhakaDateKey(new Date()).slice(0, 4)}-${String(seq + 1).padStart(4, '0')}`;
 }
 
 /**
@@ -41,10 +39,12 @@ export async function createVatInvoice(params: {
   const vatAmount = (taxableAmount * vatRate) / 100;
   const totalAmount = taxableAmount + vatAmount;
 
-  const count = await prisma.vatInvoice.count({ where: { pharmacyId: params.pharmacyId } });
+  return prisma.$transaction(async (tx) => {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'vat-invoice|' + params.pharmacyId}))`;
+  const count = await tx.vatInvoice.count({ where: { pharmacyId: params.pharmacyId } });
   const invoiceNumber = genInvoiceNumber(count, config.invoicePrefix);
 
-  return prisma.vatInvoice.create({
+  return tx.vatInvoice.create({
     data: {
       invoiceNumber,
       pharmacyId: params.pharmacyId,
@@ -59,6 +59,7 @@ export async function createVatInvoice(params: {
       vatAmount,
       totalAmount,
     },
+  });
   });
 }
 

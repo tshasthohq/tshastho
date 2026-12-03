@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import Link from "next/link";
+import FeeCard from "./FeeCard";
 import {
   AlertTriangle, Bike, ChevronLeft, Clock, LayoutDashboard, MapPin,
   Package, Phone, Plus, Settings, Store, Truck, Wallet,
@@ -607,6 +608,7 @@ export default function AdminDeliveryPage() {
           {/* Settings */}
           {!loading && tab === "settings" && overview && (
             <>
+              <FeeCard />
               <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div>
                   <h2 className="text-base font-black text-slate-900">Rider payout per delivery</h2>

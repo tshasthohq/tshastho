@@ -163,7 +163,7 @@ export default function ReportPage() {
         const ver = Math.max(1, it.reportVersion || 0);
         const dochash = it.reportHash ? String(it.reportHash).slice(0, 8).toUpperCase().replace(/(.{4})/, "$1-") : "";
         const nGroups = new Set(results.map((r: any) => r.group || "")).size;
-        const estMm = 165 + results.length * 5.4 + nGroups * 5 + (it.interpretation ? 16 : 0) + (sig.critical ? 8 : 0) + results.reduce((a: number, r: any) => a + (r.text ? Math.ceil(String(r.value).length / 95) * 4.2 : 0), 0) + (methods[it.testId] ? 5 : 0) + (center?.footerAddress ? 8 : 0);
+        const estMm = 165 + results.length * 5.4 + nGroups * 5 + (Array.isArray(it.images) ? 70 * Math.ceil(it.images.length / 2) : 0) + (it.interpretation ? 16 : 0) + (sig.critical ? 8 : 0) + results.reduce((a: number, r: any) => a + (r.text ? Math.ceil(String(r.value).length / 95) * 4.2 : 0), 0) + (methods[it.testId] ? 5 : 0) + (center?.footerAddress ? 8 : 0);
         const pz = Math.max(0.6, Math.min(1, 240 / estMm));
         let prevGroup: string | null = null;
         return (
@@ -307,7 +307,17 @@ export default function ReportPage() {
                   ⚠ Critical value ({(sig.critical.params || []).join(", ")}) informed to {sig.critical.informedTo} at {new Date(sig.critical.informedAt).toLocaleString("en-GB")}
                 </div>
               )}
-              {it.interpretation && (
+              {Array.isArray(it.images) && it.images.length > 0 && (
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    {it.images.map((m: any) => (
+                      <figure key={m.id} className="m-0" style={{ breakInside: "avoid" }}>
+                        <img src={m.url} alt={m.caption || ""} className="w-full rounded-lg border border-slate-200 object-contain" style={{ maxHeight: 260 }} />
+                        {m.caption && <figcaption className="mt-0.5 text-center text-[10px] text-slate-600">{m.caption}</figcaption>}
+                      </figure>
+                    ))}
+                  </div>
+                )}
+                {it.interpretation && (
                 <div className="mt-4 rounded-xl border-l-4 border-blue-500 bg-blue-50/60 p-3 text-[11.5px] leading-5">
                   <p className="text-[10px] font-black uppercase tracking-wide text-blue-700">Interpretation / Comment</p>
                   <p className="mt-0.5">{it.interpretation}</p>

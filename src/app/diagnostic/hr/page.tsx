@@ -94,7 +94,14 @@ export default function HrPage() {
         <div className="mt-2 flex flex-wrap gap-2">
           {isOwner && <Link href="/diagnostic/hr/dashboard" className={ui.btn}>Dashboard</Link>}
           <Link href="/diagnostic/hr/notices" className={ui.btnGhost}>Notices</Link>
+          <Link href="/diagnostic/hr/assets" className={ui.btnGhost}>Assets</Link>
+          <Link href="/diagnostic/hr/training" className={ui.btnGhost}>Training</Link>
+          <Link href="/diagnostic/hr/onboarding" className={ui.btnGhost}>Onboarding</Link>
+          <Link href="/diagnostic/hr/appraisal" className={ui.btnGhost}>Appraisal</Link>
+          <Link href="/diagnostic/hr/gratuity" className={ui.btnGhost}>Gratuity</Link>
+          <Link href="/diagnostic/hr/recruitment" className={ui.btnGhost}>Recruitment</Link>
           {isOwner && <Link href="/diagnostic/hr/security" className={ui.btnGhost}>Security</Link>}
+          {!isOwner && <Link href="/diagnostic/hr/advances" className={ui.btnGhost}>Advances</Link>}
           <Link href="/diagnostic/hr/swaps" className={ui.btnGhost}>Swaps</Link>
           <Link href="/diagnostic/hr/monthly" className={ui.btnGhost}>Monthly</Link>
           {isOwner && <Link href="/diagnostic/hr/payroll" className={ui.btnGhost}>Payroll</Link>}

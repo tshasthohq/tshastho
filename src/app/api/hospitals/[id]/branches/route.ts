@@ -1,3 +1,4 @@
+import { checkPlanLimit } from '@/lib/hospital-subscription';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { z } from 'zod';
@@ -45,6 +46,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const msg = e instanceof z.ZodError ? e.issues[0]?.message : 'Invalid JSON';
     return NextResponse.json({ error: `Invalid request: ${msg}` }, { status: 400 });
   }
+
+  const planMsg = await checkPlanLimit(id, 'branches');
+  if (planMsg) return NextResponse.json({ error: planMsg }, { status: 403 });
 
   const total = await prisma.hospitalBranch.count({ where: { hospitalId: id, deletedAt: null } });
   if (total >= MAX_BRANCHES) {

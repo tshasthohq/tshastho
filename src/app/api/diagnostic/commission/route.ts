@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
 import { writeAudit } from "@/lib/diagnostic/audit";
+import { computePaid } from "@/lib/diagnostic/commissionPaid";
 
 const n = (x: unknown) => Number(x ?? 0);
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -42,13 +43,12 @@ export async function GET(req: Request) {
     const live = coms.filter((x) => !dead((x.order as any)?.status)).sort((a, b) => dt(a) - dt(b));
     const earned = r2(live.reduce((s, x) => s + n(x.amount), 0));
     const paid = r2(pays.filter((p) => !p.voidedAt).reduce((s, p) => s + n(p.amount), 0));
-    let rem = paid;
-    const fifo = new Map<string, number>();
-    for (const x of live) {
-      const p = Math.min(n(x.amount), Math.max(rem, 0));
-      fifo.set(x.id, r2(p));
-      rem -= p;
-    }
+    const allocs = await prisma.diagnosticCommissionAlloc.findMany({ where: { diagnosticId: did, referrerId } });
+    const fifo = computePaid(
+      live.map((x: any) => ({ id: x.id, amount: n(x.amount), t: dt(x) })),
+      pays.filter((p: any) => !p.voidedAt).map((p: any) => ({ id: p.id, amount: n(p.amount) })),
+      allocs.map((a: any) => ({ payoutId: a.payoutId, commissionId: a.commissionId, amount: n(a.amount) })),
+    );
     const commissions = coms
       .map((x) => {
         const o: any = x.order;
@@ -118,6 +118,8 @@ const schema = z.object({
   note: z.string().trim().max(300).optional(),
   paidAt: z.string().optional(),
   allowOverpay: z.boolean().optional(),
+  allowHeld: z.boolean().optional(),
+  allocations: z.array(z.object({ commissionId: z.string().min(1), amount: z.coerce.number().positive() })).max(500).optional(),
 });
 
 export async function POST(req: Request) {
@@ -136,6 +138,27 @@ export async function POST(req: Request) {
     if (d.amount > b.balance && !d.allowOverpay) {
       return { err: `Balance ৳${b.balance} er beshi dewa jabe na`, code: 409 };
     }
+    const allocIn = (d.allocations ?? []).filter((a: any) => a.amount > 0);
+    if (allocIn.length) {
+      const sum = r2(allocIn.reduce((s: number, a: any) => s + a.amount, 0));
+      if (sum !== r2(d.amount)) return { err: `Order-wise total (৳${sum}) ar amount (৳${r2(d.amount)}) mile na`, code: 400 };
+      const [cs, ps, al] = await Promise.all([
+        tx.diagnosticCommission.findMany({ where: { diagnosticId: did, referrerId: ref.id }, include: { order: { select: { status: true, createdAt: true, due: true } } } }),
+        tx.diagnosticCommissionPayout.findMany({ where: { diagnosticId: did, referrerId: ref.id, voidedAt: null }, select: { id: true, amount: true } }),
+        tx.diagnosticCommissionAlloc.findMany({ where: { diagnosticId: did, referrerId: ref.id } }),
+      ]);
+      const liveC = cs.filter((x: any) => !dead(x.order?.status)).map((x: any) => ({ id: x.id as string, amount: n(x.amount), t: +new Date(x.order?.createdAt ?? x.createdAt), due: n(x.order?.due) }));
+      const cur = computePaid(liveC, ps.map((p: any) => ({ id: p.id, amount: n(p.amount) })), al.map((a: any) => ({ payoutId: a.payoutId, commissionId: a.commissionId, amount: n(a.amount) })));
+      const seen = new Set<string>();
+      for (const a of allocIn) {
+        const cm = liveC.find((x) => x.id === a.commissionId);
+        if (!cm || seen.has(a.commissionId)) return { err: "Order commission paoa jayni ba duplicate", code: 400 };
+        if (cm.due > 0 && !d.allowHeld) return { err: `Order-e patient-er ৳${cm.due} baki, commission hold. Confirm kore abar dao`, code: 423 };
+        seen.add(a.commissionId);
+        const due = r2(cm.amount - (cur.get(cm.id) ?? 0));
+        if (a.amount > due + 0.001) return { err: `Ekta order-er commission due ৳${due}, tar beshi deya jabe na`, code: 409 };
+      }
+    }
     const payout = await tx.diagnosticCommissionPayout.create({
       data: {
         diagnosticId: did, referrerId: ref.id, amount: d.amount, method: d.method,
@@ -147,6 +170,7 @@ export async function POST(req: Request) {
       diagnosticId: did, entity: "COMMISSION_PAYOUT", entityId: payout.id,
       entityLabel: `${ref.type}: ${ref.name} · ৳${d.amount} (${d.method})`, action: "CREATE", user: c.user,
     });
+    if (allocIn.length) await tx.diagnosticCommissionAlloc.createMany({ data: allocIn.map((a: any) => ({ diagnosticId: did, referrerId: ref.id, payoutId: payout.id, commissionId: a.commissionId, amount: a.amount })) });
     return { payout };
   });
   if ("err" in out) return NextResponse.json({ message: out.err }, { status: out.code });

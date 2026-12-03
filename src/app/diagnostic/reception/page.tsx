@@ -83,6 +83,57 @@ export default function Reception() {
     setCart([...cart, ...add]);
     setDiscount(String((Number(discount) || 0) + extra));
   }
+
+  const [bookingId, setBookingId] = useState("");
+  const [bk, setBk] = useState<any>(null);
+  const [bkDone, setBkDone] = useState(false);
+  useEffect(() => {
+    try {
+      const id = new URLSearchParams(window.location.search).get("booking");
+      if (!id) return;
+      setBookingId(id);
+      fetch("/api/diagnostic/bookings/" + id, { credentials: "include" }).then((r) => r.json())
+        .then((d) => d.success && setBk(d)).catch(() => {});
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (!bk || bkDone || !tests.length) return;
+    setBkDone(true);
+    const b = bk.booking;
+    setIsNew(true);
+    setNp({ name: b.name || "", phone: b.phone || "", age: b.age != null ? String(b.age) : "", ageUnit: "Y", gender: b.gender || "", address: b.address || "" });
+    const ids = new Set<string>(bk.testIds);
+    setCart(tests.filter((t: any) => ids.has(t.id)));
+    let disc = 0;
+    for (const pk of bk.packages || []) {
+      const list = pk.testIds.reduce((a: number, tid: string) => a + Number(tests.find((t: any) => t.id === tid)?.price || 0), 0);
+      disc += Math.max(0, Math.round(list - Number(pk.price)));
+    }
+    if (disc > 0) setDiscount(String(disc));
+    setNote("Booking " + b.bookingNo + (b.homeCollection ? " (Home collection)" : "") + (b.note ? " - " + b.note : ""));
+    setMsg("Booking " + b.bookingNo + " theke data bhora hoyeche. Patient age theke thakle search kore nin.");
+      fetch(`/api/diagnostic/patients?q=${encodeURIComponent(b.phone || "")}`, { credentials: "include" })
+        .then((r) => r.json())
+        .then((d) => {
+          const m = (d.patients || []).filter((x: any) => x.phone === b.phone);
+          if (d.success && m.length === 1) { setPatient(m[0]); setMsg("Booking " + b.bookingNo + ": purono patient " + m[0].patientNo + " paowa gese, auto select hoyeche."); }
+        })
+        .catch(() => {});
+  }, [bk, bkDone, tests]);
+  async function fetchOrderAndLink(url: string, init: RequestInit) {
+    const r = await fetch(url, init);
+    if (r.ok && bookingId) {
+      try {
+        const j = await r.clone().json();
+        const oid = j?.order?.id || j?.id || j?.orderId;
+        await fetch("/api/diagnostic/bookings/" + bookingId, {
+          method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "COMPLETE", orderId: oid }),
+        });
+      } catch {}
+    }
+    return r;
+  }
   const [doctorId, setDoctorId] = useState("");
   const [agentId, setAgentId] = useState("");
   const [discount, setDiscount] = useState("");
@@ -148,7 +199,7 @@ export default function Reception() {
       ageUnit: np.ageUnit, gender: np.gender || undefined, address: np.address || undefined,
     };
     try {
-      const r = await fetch("/api/diagnostic/orders", {
+      const r = await fetchOrderAndLink("/api/diagnostic/orders", {
         method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(body),
       });
       const d = await r.json();

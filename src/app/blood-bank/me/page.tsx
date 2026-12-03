@@ -214,6 +214,23 @@ export default function MyBloodPage() {
                   </div>
                 );
               })()}
+              {(() => {
+                if (donor.suspended) return null;
+                const inv = data.referred || 0;
+                const link = typeof window !== "undefined" ? window.location.origin + "/blood-bank/donate?ref=" + donor.id : "";
+                const text = "Join me as a blood donor on Tshastho and help save lives:";
+                return (
+                  <div className="mt-4 rounded-xl bg-rose-50 border border-rose-100 p-3">
+                    <p className="font-bold text-sm text-rose-800">{inv >= 3 ? "Recruiter badge earned" : "Invite friends to donate"}</p>
+                    <p className="text-xs text-rose-700 mt-0.5">{inv} invited{inv < 3 ? ` - invite ${3 - inv} more to earn the Recruiter badge` : ""}</p>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <a href={"https://wa.me/?text=" + encodeURIComponent(text + " " + link)} target="_blank" rel="noopener noreferrer" className="text-center py-2 rounded-lg bg-green-600 text-white text-xs font-bold">WhatsApp</a>
+                      <button type="button" onClick={() => { try { navigator.clipboard.writeText(link); setMsg("Invite link copied"); } catch {} }} className="py-2 rounded-lg bg-slate-700 text-white text-xs font-bold">Copy link</button>
+                      <Link href="/blood-bank/poster" className="col-span-2 text-center py-2 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold">Print poster (QR)</Link>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="grid grid-cols-2 gap-3 mt-4">
                   <button disabled={busy === "me"} onClick={() => patchMe({ action: "toggle", isAvailable: !donor.isAvailable })}

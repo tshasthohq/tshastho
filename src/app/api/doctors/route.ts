@@ -33,7 +33,21 @@ export async function GET(req: Request) {
       { licenseNumber: { contains: q, mode: 'insensitive' } },
     ] });
   }
-  if (specialty) where.specialties = { some: { name: { contains: specialty, mode: 'insensitive' } } };
+  if (specialty) where.AND.push({ OR: [
+    { specialty: { contains: specialty, mode: 'insensitive' } },
+    { specialties: { some: { name: { contains: specialty, mode: 'insensitive' } } } },
+  ] });
+  const hospital = (url.searchParams.get('hospital') || '').trim();
+  if (hospital) where.AND.push({ OR: [
+    { hospitalAffiliation: { contains: hospital, mode: 'insensitive' } },
+    { chambers: { some: { isActive: true, name: { contains: hospital, mode: 'insensitive' } } } },
+  ] });
+  const gender = (url.searchParams.get('gender') || '').toUpperCase();
+  if (['MALE', 'FEMALE', 'OTHER'].includes(gender)) where.gender = gender;
+  const minExp = Number(url.searchParams.get('minExp'));
+  if (minExp > 0) where.experience = { gte: minExp };
+  const minRating = Number(url.searchParams.get('minRating'));
+  if (minRating > 0) where.averageRating = { gte: minRating };
   if (city) where.chamberAddress = { contains: city, mode: 'insensitive' };
   if (online) where.onlineAvailable = true;
   if (minFee || maxFee) {

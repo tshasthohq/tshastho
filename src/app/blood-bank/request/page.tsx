@@ -127,11 +127,12 @@ export default function RequestPage() {
         {f.component !== "WHOLE_BLOOD" && <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">Platelets and plasma are usually collected at a hospital or blood bank. Please also contact the hospital blood bank directly.</p>}
         <label className="text-xs font-bold text-slate-500 uppercase">Urgency</label>
         <div className="grid grid-cols-3 gap-2 mt-1 mb-4">
-          {[["CRITICAL", "Critical"], ["TODAY", "Today"], ["SCHEDULED", "Scheduled"]].map(([v, l]) => (
+          {[["CRITICAL", "SOS"], ["TODAY", "Today"], ["SCHEDULED", "Scheduled"]].map(([v, l]) => (
             <button key={v} type="button" onClick={() => set("urgency", v)}
               className={`py-2.5 rounded-full text-sm font-bold ${f.urgency === v ? "bg-slate-900 text-white" : "bg-slate-50 border border-slate-200 text-slate-700"}`}>{l}</button>
           ))}
         </div>
+        {f.urgency === "CRITICAL" && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">SOS alerts many donors at once. Use it only for a real emergency. You can send at most 2 per day.</p>}
 
         <div className="space-y-3">
           <input className={inp} placeholder="Hospital name *" value={f.hospital} onChange={(e) => set("hospital", e.target.value)} />

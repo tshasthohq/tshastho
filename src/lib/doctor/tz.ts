@@ -45,3 +45,8 @@ export const dhakaHourDow = (d: Date) => {
   const l = new Date(d.getTime() + 6 * 3600000);
   return { dow: l.getUTCDay(), hour: l.getUTCHours() };
 };
+
+export const dhakaHHMM = (d: Date = new Date()) => {
+  const l = new Date(d.getTime() + 6 * 3600000);
+  return String(l.getUTCHours()).padStart(2, '0') + ':' + String(l.getUTCMinutes()).padStart(2, '0');
+};

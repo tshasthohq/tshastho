@@ -1,3 +1,4 @@
+import { dhakaDayStart } from '@/lib/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -69,9 +70,10 @@ export async function POST(req: Request) {
     if (!staff) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Staff not found', 404);
 
     // Auto-calculate from attendance
-    const monthStart = new Date(data.month + '-01');
-    const monthEnd = new Date(monthStart);
-    monthEnd.setMonth(monthEnd.getMonth() + 1);
+    const [pYear, pMon] = String(data.month).split('-').map(Number);
+    const nextMonthKey = new Date(Date.UTC(pYear, pMon, 1)).toISOString().slice(0, 7);
+    const monthStart = dhakaDayStart(data.month + '-01');
+    const monthEnd = dhakaDayStart(nextMonthKey + '-01');
 
     const attendances = await prisma.staffAttendance.findMany({
       where: {

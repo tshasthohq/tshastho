@@ -32,6 +32,52 @@ export default function CertificatePage() {
     }
   }
 
+  async function shareImage() {
+    const W = 1080;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = W;
+    const g = c.getContext("2d");
+    if (!g) return;
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, W);
+    g.strokeStyle = "#fbbf24"; g.lineWidth = 14; g.strokeRect(40, 40, W - 80, W - 80);
+    g.strokeStyle = "#fde68a"; g.lineWidth = 4; g.strokeRect(70, 70, W - 140, W - 140);
+    g.textAlign = "center";
+    g.font = "120px sans-serif"; g.fillStyle = "#dc2626"; g.fillText("\u{1FA78}", W / 2, 250);
+    g.font = "bold 34px sans-serif"; g.fillStyle = "#b45309"; g.fillText("TSHASTHO", W / 2, 320);
+    g.font = "bold 66px sans-serif"; g.fillStyle = "#0f172a"; g.fillText("Certificate of Appreciation", W / 2, 410);
+    g.font = "32px sans-serif"; g.fillStyle = "#64748b"; g.fillText("proudly presented to", W / 2, 490);
+    let size = 84;
+    g.font = `bold ${size}px sans-serif`;
+    while (g.measureText(name).width > W - 220 && size > 30) { size -= 4; g.font = `bold ${size}px sans-serif`; }
+    g.fillStyle = "#dc2626"; g.fillText(name, W / 2, 600);
+    g.font = "36px sans-serif"; g.fillStyle = "#334155";
+    g.fillText(`for ${total} blood donation${total === 1 ? "" : "s"} recorded on Tshastho`, W / 2, 690);
+    if (b.current) {
+      g.font = "bold 44px sans-serif"; g.fillStyle = "#92400e";
+      g.fillText(`\u{1F3C5} ${b.current.label}`, W / 2, 790);
+    }
+    g.font = "28px sans-serif"; g.fillStyle = "#94a3b8";
+    g.fillText(`Issued on ${date}`, W / 2, 900);
+    g.font = "24px sans-serif"; g.fillText("Not a medical document", W / 2, 950);
+    const blob: Blob | null = await new Promise((r) => c.toBlob((x) => r(x), "image/png"));
+    if (!blob) return;
+    const file = new File([blob], "tshastho-certificate.png", { type: "image/png" });
+    const nav = navigator as any;
+    try {
+      if (nav.canShare && nav.canShare({ files: [file] })) {
+        await nav.share({ files: [file], text: `I have donated blood ${total} time${total === 1 ? "" : "s"} on Tshastho.` });
+        return;
+      }
+    } catch {
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "tshastho-certificate.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  
   if (failed)
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
@@ -90,6 +136,9 @@ export default function CertificatePage() {
         </button>
         <button onClick={share} className="py-3 rounded-xl font-bold text-sm bg-slate-100 text-slate-800 flex items-center justify-center gap-2">
           <Share2 size={16} /> Share
+        </button>
+        <button onClick={shareImage} className="col-span-2 py-3 rounded-xl font-bold text-sm bg-amber-500 text-white flex items-center justify-center gap-2">
+          <Share2 size={16} /> Share as image
         </button>
       </div>
     </div>

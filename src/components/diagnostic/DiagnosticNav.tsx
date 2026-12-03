@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { Pencil, Bell } from "lucide-react";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -17,7 +17,11 @@ const NAV = [
   { href: "/diagnostic/lab", icon: FlaskConical, label: "Lab" },
   { href: "/diagnostic/referrers", icon: Stethoscope, label: "Doctors & Agents" },
   { href: "/diagnostic/commission", icon: Wallet, label: "Commission" },
+  { href: "/diagnostic/commission/orders", icon: Wallet, label: "Order Commission" },
+  { href: "/diagnostic/commission/pay", icon: Wallet, label: "Order Pay" },
+  { href: "/diagnostic/snippets", icon: Pencil, label: "Snippets (F3)" },
   { href: "/diagnostic/accounts", icon: Banknote, label: "Accounts" },
+  { href: "/diagnostic/finance", icon: Banknote, label: "Finance" },
   { href: "/diagnostic/tests", icon: TestTube, label: "Tests" },
   { href: "/diagnostic/bookings", icon: CalendarCheck, label: "Bookings" },
   { href: "/diagnostic/packages", icon: Package, label: "Packages" },
@@ -32,9 +36,21 @@ const NAV = [
   { href: "/diagnostic/performance", icon: BadgeCheck, label: "My Performance" },
   { href: "/diagnostic/notices", icon: Bell, label: "Notices" },
   { href: "/diagnostic/swaps", icon: CalendarCheck, label: "Shift Swap" },
+  { href: "/diagnostic/my-hr", icon: BadgeCheck, label: "My HR" },
+  { href: "/diagnostic/inventory", icon: Package, label: "Inventory" },
+  { href: "/diagnostic/online-payments", icon: BadgeCheck, label: "Online Pay" },
+  { href: "/diagnostic/payment-setup", icon: Banknote, label: "Payment setup" },
 ];
 
 export default function DiagnosticNav() {
+  const pathNow = usePathname();
+  const [unreadNotices, setUnreadNotices] = useState(0);
+  useEffect(() => {
+    fetch("/api/diagnostic/hr/notices?mine=1", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setUnreadNotices(Number(d?.unread) || 0))
+      .catch(() => {});
+  }, [pathNow]);
   useEffect(() => { installPinFetch(); }, []);
   const pathname = usePathname();
   const router = useRouter();
@@ -53,7 +69,13 @@ export default function DiagnosticNav() {
     "/diagnostic/lab": ["lab.enter", "lab.verify", "sample.collect"],
     "/diagnostic/referrers": ["referrers.manage"],
     "/diagnostic/commission": "owner",
+    "/diagnostic/commission/orders": "owner",
+    "/diagnostic/commission/pay": "owner",
+    "/diagnostic/snippets": "owner",
     "/diagnostic/accounts": "owner",
+    "/diagnostic/finance": "owner",
+    "/diagnostic/payment-setup": "owner",
+    "/diagnostic/online-payments": ["payments.take"],
     "/diagnostic/tests": "owner",
   "/diagnostic/bookings": ["orders.create"],
   "/diagnostic/packages": "owner",
@@ -64,7 +86,7 @@ export default function DiagnosticNav() {
     "/diagnostic/hr": ["hr.manage"],
   };
   const visibleNav = NAV.filter((n) => {
-    if (n.href === "/diagnostic/attendance" || n.href === "/diagnostic/leave" || n.href === "/diagnostic/payslips" || n.href === "/diagnostic/performance" || n.href === "/diagnostic/notices" || n.href === "/diagnostic/swaps") return user?.role === "DIAGNOSTIC_STAFF";
+    if (n.href === "/diagnostic/attendance" || n.href === "/diagnostic/leave" || n.href === "/diagnostic/payslips" || n.href === "/diagnostic/performance" || n.href === "/diagnostic/notices" || n.href === "/diagnostic/swaps" || n.href === "/diagnostic/my-hr") return user?.role === "DIAGNOSTIC_STAFF";
     if (user?.role !== "DIAGNOSTIC_STAFF") return true;
     const need = NEED[n.href];
     if (need === undefined) return true;
@@ -107,7 +129,7 @@ export default function DiagnosticNav() {
                   : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               }`}
             >
-              <n.icon size={15} /> {n.label}
+              <n.icon size={15} /> {n.label}{n.href === "/diagnostic/notices" && unreadNotices > 0 && (<span className="ml-1 rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">{unreadNotices}</span>)}
             </Link>
           );
         })}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/guards";
+import { canManagePharmacyOrder } from "@/lib/order-access";
 
 export async function GET(
   req: Request,
@@ -23,7 +24,9 @@ export async function GET(
       },
     });
 
-    if (!order) return NextResponse.json({ message: "Order not found" }, { status: 404 });
+    if (!order || !(await canManagePharmacyOrder(auth.user!, order.pharmacyId))) {
+      return NextResponse.json({ message: "Order not found" }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true, order });
   } catch (error) {

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { eligibleWhere, groupLabel } from "@/lib/blood";
 
 const MAX_ALERTS = 30;
+const MAX_CRITICAL_ALERTS = 80;
 const PER_HOUR = 2;
 
 type Req = {
@@ -58,7 +59,7 @@ export async function alertDonors(req: Req): Promise<number> {
   const targets = candidates
     .filter((c) => (cnt.get(c.userId) || 0) < PER_HOUR)
     .sort((a, b) => score(b) - score(a))
-    .slice(0, MAX_ALERTS);
+    .slice(0, req.urgency === "CRITICAL" ? MAX_CRITICAL_ALERTS : MAX_ALERTS);
   if (targets.length === 0) return 0;
 
   const urgent = req.urgency === "CRITICAL";

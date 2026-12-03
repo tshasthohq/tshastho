@@ -52,6 +52,16 @@ export default function PatientAppointmentsPage() {
 
   const closeModal = () => { setSelected(null); setAction(""); setMessage(""); };
 
+  // dashboard er "Reschedule" button theke asle form ta nijei khule
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("reschedule");
+    if (!id) return;
+    const apt = appointments.find((a) => a.id === id);
+    if (!apt) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (["REQUESTED", "CONFIRMED", "PATIENT_CONFIRMED", "RESCHEDULED"].includes(apt.status)) openAction(apt, "RESCHEDULE");
+  }, [appointments]);
+
   const handleAction = async () => {
     if (!selected) return;
     setProcessing(true);
@@ -129,6 +139,11 @@ export default function PatientAppointmentsPage() {
             <p className="text-xs text-blue-600 font-semibold mt-0.5 break-words">
               {apt.doctor?.specialty || tr("ap.specialist", "Specialist")}
             </p>
+              {apt.hospitalLink && (
+                <p className="mt-1 text-xs font-semibold text-emerald-700 break-words">
+                  🏥 {apt.hospitalLink.hospital?.name} · {apt.hospitalLink.branch?.name} · Token #{apt.hospitalLink.tokenNo}
+                </p>
+              )}
           </div>
         </div>
         <span className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide border ${statusColor(apt.status)}`}>

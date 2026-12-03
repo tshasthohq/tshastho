@@ -1,3 +1,4 @@
+import { dhakaHHMM } from '@/lib/doctor/tz';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth/guards';
@@ -92,7 +93,7 @@ export async function POST(req: Request) {
       let lateMinutes = 0;
       if (rule) {
         const now = new Date();
-        const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const currentTime = dhakaHHMM(now);
         const diff = minutesBetween(rule.workingHoursStart, currentTime) - rule.lateGraceMinutes;
         if (diff > 0) {
           isLate = true;
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
       let earlyMinutes = 0;
       if (rule) {
         const now = new Date();
-        const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const currentTime = dhakaHHMM(now);
         const diff = minutesBetween(currentTime, rule.workingHoursEnd);
         if (diff > 0) {
           isEarlyLeave = true;
