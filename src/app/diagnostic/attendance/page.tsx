@@ -105,7 +105,6 @@ export default function AttendancePage() {
     window.addEventListener("online", f);
     if (navigator.onLine && readQ().length) f();
     return () => window.removeEventListener("online", f);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 async function punch() {

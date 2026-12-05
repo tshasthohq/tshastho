@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: P) {
   const { member } = access;
   const o = await prisma.hospitalLabOrder.findFirst({
     where: { id: orderId, hospitalId: id },
-    include: { items: { orderBy: { testName: 'asc' } } },
+    include: { items: { orderBy: { testName: 'asc' } }, branch: { select: { name: true, city: true, hospital: { select: { name: true } } } } },
   });
   if (!o || !canAccessBranch(member, o.branchId)) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Order not found', 404);
   return NextResponse.json({
@@ -39,6 +39,9 @@ export async function GET(_req: Request, { params }: P) {
       id: o.id,
       orderNo: o.orderNo,
       branchId: o.branchId,
+      hospitalName: o.branch.hospital.name,
+      branchName: o.branch.name,
+      branchCity: o.branch.city,
       patientName: o.patientName,
       patientPhone: o.patientPhone,
       doctorName: o.doctorName,

@@ -61,6 +61,9 @@ export async function POST(req: Request) {
     const fee = isOnline
       ? (Number(doctor.onlineFee) || Number(doctor.consultationFee) || 0)
       : (Number(sched?.consultationFee) || chamberFee || Number(doctor.offlineFee) || Number(doctor.consultationFee) || 0);
+    if (!(fee > 0) && data.paymentMethod === 'WALLET') {
+      return errorResponse(ErrorCodes.VALIDATION_ERROR, 'Doctor fee is not set. Please choose another option or contact support.', 400);
+    }
     let paymentStatus = 'UNPAID';
 
     // 4. Create Appointment & handle Payment in a Transaction

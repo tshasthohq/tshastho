@@ -42,7 +42,8 @@ export default function DoctorsPage() {
     if (q) setSearch(q);
     setCity(new URLSearchParams(window.location.search).get("city") || "");
     const sp = new URLSearchParams(window.location.search).get("specialty");
-    if (sp) setExtra((x) => ({ ...x, specialty: sp }));
+    const hs = new URLSearchParams(window.location.search).get("hospital");
+    if (sp || hs) setExtra((x) => ({ ...x, specialty: sp || x.specialty, hospital: (hs || x.hospital).slice(0, 80) }));
   }, []);
   const [loading, setLoading] = useState(true);
   const [hotlineNumber, setHotlineNumber] = useState("01737326555");

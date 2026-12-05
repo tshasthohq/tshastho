@@ -20,7 +20,7 @@ export default function BloodPosterPage() {
         <p className="text-xl font-bold text-slate-800 mt-8">Scan to register as a blood donor</p>
         <p className="text-sm text-slate-500 mt-1">Takes about a minute. Free. Patients nearby can find you.</p>
         <div className="mt-6 p-4 rounded-2xl border-4 border-red-600 bg-white">
-          <QRCodeSVG value={url} size={300} level="M" marginSize={1} />
+          <QRCodeSVG value={url + "?src=poster"} size={300} level="M" marginSize={1} />
         </div>
         <p className="text-sm text-slate-600 mt-4 break-all">{url}</p>
         <p className="text-xs text-slate-400 mt-auto pt-8">Your phone number is shown only if you choose to share it.</p>

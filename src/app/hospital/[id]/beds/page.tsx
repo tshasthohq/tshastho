@@ -166,7 +166,7 @@ export default function BedsPage() {
   function discharge() {
     if (!sel?.admission) return;
     call(`/api/hospitals/${id}/admissions/${sel.admission.id}/discharge`, "POST", { note: dNote || undefined }, (d) => {
-      setBill(d.bill);
+      setBill({ ...d.bill, admissionId: sel?.admission?.id });
       setSelId("");
       setDNote("");
     });
@@ -234,6 +234,11 @@ export default function BedsPage() {
             >
               Create bill
             </Link>
+            {bill.admissionId && (
+              <Link href={`/hospital/${id}/admissions/${bill.admissionId}/summary`} className="font-semibold underline">
+                Discharge summary
+              </Link>
+            )}
             <button onClick={() => setBill(null)} className="text-emerald-700">
               Dismiss
             </button>
@@ -350,6 +355,11 @@ export default function BedsPage() {
               <button disabled={busy} onClick={discharge} className={`${btn} w-full bg-red-600 text-white`}>
                 {busy ? "Saving…" : "Discharge patient"}
               </button>
+        {sel?.admission && (
+          <Link href={`/hospital/${id}/admissions/${sel.admission.id}/summary`} className="mt-2 block text-center text-sm font-semibold text-blue-700">
+            Discharge summary (print) →
+          </Link>
+        )}
             </div>
           )}
 

@@ -27,6 +27,11 @@ const bodySchema = z.strictObject({
   logo: httpLink.optional(),
   website: httpLink.optional(),
   phone: z.string().trim().max(20).optional(),
+  coverImage: httpLink.optional(),
+  establishedYear: z.union([z.number().int().min(1800).max(new Date().getFullYear()), z.null()]).optional(),
+  tourVideoUrl: httpLink.optional(),
+  gallery: z.array(httpLink.refine((v) => v !== '', 'Gallery link is empty')).max(12).optional(),
+  faqs: z.array(z.strictObject({ q: z.string().trim().min(1).max(200), a: z.string().trim().min(1).max(800) })).max(10).optional(),
 });
 
 const nul = (v: string | undefined) => (v === undefined ? undefined : v === '' ? null : v);
@@ -41,6 +46,9 @@ const SELECT = {
   logo: true,
   website: true,
   phone: true,
+  coverImage: true,
+  establishedYear: true,
+  metadata: true,
   licenseNo: true,
   status: true,
 } as const;
@@ -80,6 +88,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (b.logo !== undefined) data.logo = nul(b.logo);
   if (b.website !== undefined) data.website = nul(b.website);
   if (b.phone !== undefined) data.phone = nul(b.phone);
+
+  if (b.coverImage !== undefined) data.coverImage = nul(b.coverImage);
+  if (b.establishedYear !== undefined) data.establishedYear = b.establishedYear;
+
+  // gallery, tour video and FAQs live in the hospital's metadata (other keys are kept)
+  if (b.gallery !== undefined || b.tourVideoUrl !== undefined || b.faqs !== undefined) {
+    const cur = await prisma.hospital.findUnique({ where: { id }, select: { metadata: true } });
+    const meta: Record<string, unknown> = cur?.metadata && typeof cur.metadata === 'object' && !Array.isArray(cur.metadata) ? { ...(cur.metadata as Record<string, unknown>) } : {};
+    if (b.gallery !== undefined) meta.gallery = b.gallery;
+    if (b.tourVideoUrl !== undefined) meta.tourVideoUrl = b.tourVideoUrl;
+    if (b.faqs !== undefined) meta.faqs = b.faqs;
+    data.metadata = meta as Prisma.InputJsonValue;
+  }
 
   const fields = Object.keys(data);
   if (fields.length === 0) {

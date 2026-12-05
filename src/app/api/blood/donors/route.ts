@@ -123,6 +123,8 @@ export async function POST(req: Request) {
       data.isAvailable = false;
     }
     if (existing?.suspended) data.isAvailable = false;
+    const team = typeof b.team === "string" ? b.team.trim().replace(/\s+/g, " ").slice(0, 40) : "";
+    const src = typeof b.src === "string" && /^[a-z0-9_-]{1,20}$/.test(b.src) ? b.src : null;
     let refId: string | null = null;
     if (!existing && typeof b.ref === "string" && b.ref.length > 0 && b.ref.length <= 40) {
       const r = await prisma.bloodDonor.findUnique({ where: { id: b.ref }, select: { id: true, userId: true } });
@@ -130,8 +132,8 @@ export async function POST(req: Request) {
     }
     const donor = await prisma.bloodDonor.upsert({
       where: { userId: user.id },
-      create: { userId: user.id, ...data, ...extra, ...(refId ? { referredById: refId } : {}) },
-      update: { ...data, ...extra },
+      create: { userId: user.id, ...data, ...extra, ...(team ? { team } : {}), ...(refId ? { referredById: refId } : {}), ...(src && !existing ? { signupSource: src } : {}) },
+      update: { ...data, ...extra, ...(team ? { team } : {}) },
       select: { id: true, bloodGroup: true, isAvailable: true, verified: true },
     });
     return NextResponse.json({ success: true, donor, deferred });

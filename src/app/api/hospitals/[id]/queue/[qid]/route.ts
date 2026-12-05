@@ -12,13 +12,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id, qid } = await params;
   const access = await requireHospitalAccess(id, { roles: QUEUE_ROLES });
   if (access.error) return access.error;
-  const { member } = access;
+  const { member, user } = access;
 
   try {
     const { action } = schema.parse(await req.json());
     const row = await prisma.hospitalAppointment.findFirst({
       where: { id: qid, hospitalId: id },
-      select: { id: true, branchId: true, tokenNo: true, appointment: { select: { status: true, patientId: true } } },
+      select: { id: true, branchId: true, tokenNo: true, appointmentId: true, appointment: { select: { status: true, patientId: true } } },
     });
     if (!row || !canAccessBranch(member, row.branchId)) {
       return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Not found', 404);
@@ -43,6 +43,25 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
     if (r.count === 0) {
       return errorResponse(ErrorCodes.CONFLICT, 'Status already changed. Refresh and try again.', 409);
+    }
+    if (action === 'DONE' && row.appointmentId) {
+      const done = await prisma.appointment.updateMany({
+        where: { id: row.appointmentId, status: { in: ['REQUESTED', 'CONFIRMED', 'PATIENT_CONFIRMED', 'RESCHEDULED'] } },
+        data: { status: 'COMPLETED', completedAt: now },
+      });
+      if (done.count > 0) {
+        await prisma.appointmentStatusHistory.create({
+          data: { appointmentId: row.appointmentId, fromStatus: row.appointment?.status ?? null, toStatus: 'COMPLETED', changedById: user.id, reason: 'Completed from hospital queue' },
+        });
+        if (row.appointment?.patientId) {
+          await notifyUser({
+            userId: row.appointment.patientId,
+            title: 'Visit completed',
+            message: `Your visit (token #${row.tokenNo}) is complete. Get well soon.`,
+            link: '/dashboard/appointments',
+          });
+        }
+      }
     }
     if (action === 'CALL' && row.appointment?.patientId) {
       await notifyUser({

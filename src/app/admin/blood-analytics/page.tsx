@@ -76,6 +76,14 @@ export default function BloodAnalyticsPage() {
             <p>By type: {Object.entries(d.requests.byComponent).map(([k, v]) => `${k} ${v}`).join(" · ") || "-"}</p>
             <p>Donor responses (all time): {Object.entries(d.responses).map(([k, v]) => `${k} ${v}`).join(" · ") || "-"}</p>
           </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm space-y-1">
+            <h2 className="font-bold mb-1">Donor signup sources</h2>
+            <p className="text-xs text-slate-500">Where donors came from. Direct means no tracking link. Invited by another donor: {d.referred ?? 0}</p>
+            {Object.entries(d.sources || {}).sort((a: any, b: any) => b[1] - a[1]).map(([k, v]: any) => (
+              <div key={k} className="flex items-center justify-between"><span className="font-bold">{k}</span><span>{v}</span></div>
+            ))}
+          </section>
         </>
       )}
     </main>

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReportImages from "./ReportImages";
+import ImagingTools from "./ImagingTools";
+import TemplatePanel from "./TemplatePanel";
 
 export type Snip = { id: string; code: string; title: string; body: string; modality: string; category?: string | null; scope?: string; mine?: boolean };
 let CACHE: Snip[] | null = null;
@@ -27,8 +29,8 @@ const MEAS = new RegExp(`(^|\\s);?([A-Za-z0-9_.\\-]{1,24})(?::|\\s+)(${NUM}(?:\\
 const fillNums = (b: string, nums: string[]) => { let k = 0; return b.replace(/\[__\]/g, (m) => (k < nums.length ? nums[k++] : m)); };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export default function SnippetArea({ value, onChange, className, placeholder, rows = 5, vars, sex, ageLabel, itemId, showImages }: {
-  value: string; onChange: (v: string) => void; className?: string; placeholder?: string; rows?: number; vars?: Record<string, any>; sex?: string | null; ageLabel?: string | null; itemId?: string | null; showImages?: boolean;
+export default function SnippetArea({ value, onChange, className, placeholder, rows = 5, vars, sex, ageLabel, itemId, showImages, testId }: {
+  value: string; onChange: (v: string) => void; className?: string; placeholder?: string; rows?: number; vars?: Record<string, any>; sex?: string | null; ageLabel?: string | null; itemId?: string | null; showImages?: boolean; testId?: string | null;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [raw, setRaw] = useState<Snip[]>(CACHE || []);
@@ -41,6 +43,11 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
   const [note, setNote] = useState("");
   const [prior, setPrior] = useState<any[] | null>(null);
   const [showPrior, setShowPrior] = useState(false);
+  const [tools, setTools] = useState(false);
+  const [tplOpen, setTplOpen] = useState(false);
+  const [rec, setRec] = useState(false);
+  const [vlang, setVlang] = useState("en-US");
+  const recRef = useRef<any>(null);
   useEffect(() => { let on = true; loadSnips().then((r) => on && setRaw(r)); return () => { on = false; }; }, []);
   const snips = useMemo(() => [...raw].sort((a, b) => Number(!!b.mine) - Number(!!a.mine)), [raw]);
 
@@ -162,6 +169,41 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
     onChange(base + (base ? "\n\n" : "") + imp);
   }
 
+  const heardRef = useRef<(t: string) => void>(() => {});
+  function heard(t: string) {
+    const low = t.toLowerCase().replace(/[.,!?]+$/, "").trim();
+    const el = ref.current;
+    if (low === "next field" || low === "next") { jump(el ? el.selectionEnd : 0); return; }
+    if (low === "auto impression" || low === "impression") { autoImpression(); return; }
+    const m = low.match(/^(?:insert|add|snippet)\s+(.+)$/);
+    if (m) {
+      const key = m[1].replace(/\s+/g, "");
+      const s = snips.find((x) => x.code.toLowerCase() === key) || snips.find((x) => x.title.toLowerCase() === m[1]);
+      if (s) { insertText(s.body); return; }
+    }
+    if (el && value.slice(el.selectionStart, el.selectionEnd) === "[__]" && /^[\d.\s]+$/.test(low)) {
+      const a = el.selectionStart, n = low.replace(/\s+/g, "");
+      onChange(value.slice(0, a) + n + value.slice(el.selectionEnd));
+      setTimeout(() => { const e2 = ref.current; if (!e2) return; const i = e2.value.indexOf("[__]", a + n.length); if (i >= 0) { e2.focus(); e2.setSelectionRange(i, i + 4); } }, 0);
+      return;
+    }
+    const pos = el ? el.selectionStart : value.length;
+    const before = value.slice(0, pos);
+    put(value, (before && !/\s$/.test(before) ? " " : "") + t, pos, pos);
+  }
+  heardRef.current = heard;
+  function toggleVoice() {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { setNote("Ei browser-e voice nai (Chrome use koro)"); setPanel(true); return; }
+    if (rec) { recRef.current?.stop(); return; }
+    const r = new SR();
+    r.lang = vlang; r.continuous = true; r.interimResults = false;
+    r.onresult = (e: any) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) heardRef.current(String(e.results[i][0].transcript).trim()); };
+    r.onend = () => setRec(false);
+    r.onerror = () => setRec(false);
+    recRef.current = r; r.start(); setRec(true);
+  }
+
   async function saveMine() {
     const el = ref.current;
     const sel = el && el.selectionEnd > el.selectionStart ? value.slice(el.selectionStart, el.selectionEnd) : value;
@@ -240,9 +282,15 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setPanel((p) => !p)} className="rounded-full border border-teal-500 px-3 py-0.5 text-xs text-teal-700">⚡ Snippets</button>
         <button type="button" onClick={autoImpression} className="rounded-full border border-blue-500 px-3 py-0.5 text-xs text-blue-700">✨ Auto impression</button>
+        <button type="button" onClick={() => setTools((v) => !v)} className="rounded-full border border-violet-500 px-3 py-0.5 text-xs text-violet-700">🧮 Calculators</button>
+        <button type="button" onClick={() => setTplOpen((v) => !v)} className="rounded-full border border-teal-600 px-3 py-0.5 text-xs text-teal-700">📋 Template</button>
+        <button type="button" onClick={toggleVoice} className={"rounded-full border px-3 py-0.5 text-xs " + (rec ? "border-red-500 bg-red-50 text-red-600" : "border-slate-400 text-slate-700")}>{rec ? "⏹ Stop" : "🎤 Voice"}</button>
+        <button type="button" onClick={() => setVlang((l) => (l === "en-US" ? "bn-BD" : "en-US"))} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px]">{vlang === "en-US" ? "EN" : "বাং"}</button>
         {itemId && <button type="button" onClick={loadPrior} className="rounded-full border border-slate-400 px-3 py-0.5 text-xs text-slate-700">🕘 Ager report</button>}
         <span className="text-[10px] text-slate-400">;code+Space · rk 98x45+Space · F3 · Tab/F2 next [__]</span>
       </div>
+      {tplOpen && <TemplatePanel testId={testId} sex={sex} onInsert={insertText} />}
+      {tools && <ImagingTools onInsert={insertText} />}
       {itemId && showImages && <ReportImages itemId={itemId} />}
       {showPrior && (
         <div className="mt-1 space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-2 text-xs">

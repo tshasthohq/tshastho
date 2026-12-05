@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { canAccessBranch, getClientIp, logHospitalAudit, requireHospitalAccess } from '@/lib/hospital-access';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { notifyUser } from '@/lib/hospital-notify';
+import { findPatientUserId } from '@/lib/hospital-link';
 import { BILLING_ROLES, PAY_METHODS, fromCents, invoiceStatus, toCents } from '@/lib/hospital-billing';
 
 const schema = z.object({
@@ -109,6 +110,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (dup) return errorResponse(ErrorCodes.CONFLICT, 'A bill already exists for this token', 409);
       patientUserId = ha.appointment.patientId ?? null;
     }
+
+    if (!patientUserId) patientUserId = await findPatientUserId(data.patientPhone);
 
     const subC = data.items.reduce((s, i) => s + toCents(i.unitPrice) * i.qty, 0);
     const discC = toCents(data.discount);

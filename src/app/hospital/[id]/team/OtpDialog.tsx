@@ -63,7 +63,6 @@ export function OtpDialog({
     if (started.current) return;
     started.current = true;
     send();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

@@ -28,6 +28,7 @@ export default function MyBloodPage() {
   const [forMe, setForMe] = useState<any[]>([]);
   const [meDone, setMeDone] = useState<Record<string, string>>({});
   const [meErr, setMeErr] = useState("");
+  const [thanks, setThanks] = useState(false);
   useEffect(() => {
     const dn = data?.donor;
     if (!dn || !data?.eligible) { setForMe([]); return; }
@@ -100,7 +101,7 @@ export default function MyBloodPage() {
       });
       const d = await r.json();
       if (!r.ok) setMsg(d.error || "Failed");
-      else await load();
+      else { if (status === "FULFILLED") setThanks(true); await load(); }
     } catch {
       setMsg("Network error");
     } finally {
@@ -217,7 +218,7 @@ export default function MyBloodPage() {
               {(() => {
                 if (donor.suspended) return null;
                 const inv = data.referred || 0;
-                const link = typeof window !== "undefined" ? window.location.origin + "/blood-bank/donate?ref=" + donor.id : "";
+                const link = typeof window !== "undefined" ? window.location.origin + "/blood-bank/donate?src=invite&ref=" + donor.id : "";
                 const text = "Join me as a blood donor on Tshastho and help save lives:";
                 return (
                   <div className="mt-4 rounded-xl bg-rose-50 border border-rose-100 p-3">
@@ -266,6 +267,23 @@ export default function MyBloodPage() {
                     )}
                   </div>
                 ))}
+              </div>
+            )}
+            {thanks && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4">
+                <p className="font-bold text-sm text-emerald-800">Glad you got blood. Thank you for using Tshastho.</p>
+                <p className="text-xs text-emerald-700 mt-1">The friends and family who stood by you are often the best new donors. Invite them to join the donor list.</p>
+                {(() => {
+                  const link = typeof window !== "undefined" ? window.location.origin + "/blood-bank/donate?src=request" + (data?.donor?.id ? "&ref=" + data.donor.id : "") : "";
+                  const text = "Our patient got the blood we needed through Tshastho. Please register as a blood donor so others can be helped too:";
+                  return (
+                    <div className="grid grid-cols-2 gap-2 mt-3">
+                      <a href={"https://wa.me/?text=" + encodeURIComponent(text + " " + link)} target="_blank" rel="noopener noreferrer" className="text-center py-2 rounded-lg bg-green-600 text-white text-xs font-bold">Share on WhatsApp</a>
+                      <button type="button" onClick={() => { try { navigator.clipboard.writeText(link); setMsg("Link copied"); } catch {} }} className="py-2 rounded-lg bg-slate-700 text-white text-xs font-bold">Copy link</button>
+                    </div>
+                  );
+                })()}
+                <button type="button" onClick={() => setThanks(false)} className="text-xs text-emerald-700 underline mt-2">Dismiss</button>
               </div>
             )}
             <h2 className="font-extrabold text-slate-900 pt-2">My blood requests</h2>

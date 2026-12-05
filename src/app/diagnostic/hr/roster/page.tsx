@@ -63,7 +63,7 @@ export default function RosterPage() {
     if (!r.ok) return setMsg(d.message || "Hoyni");
     setMsg(`${d.count} ta entry save hoyeche ✓`); loadGrid();
   }
-  const tog = <T,>(s: Set<T>, v: T, set: (x: Set<T>) => void) => { const n = new Set(s); n.has(v) ? n.delete(v) : n.add(v); set(n); };
+  const tog = <T,>(s: Set<T>, v: T, set: (x: Set<T>) => void) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); set(n); };
 
   if (loading || !user) return <div className="p-8 text-center text-slate-500">Loading...</div>;
   return (

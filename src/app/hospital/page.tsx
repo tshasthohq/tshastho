@@ -189,6 +189,21 @@ export default async function HospitalDashboardPage() {
                   Analytics
                 </Link>
               )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'DOCTOR', 'NURSE', 'RECEPTIONIST'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/emergency`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Emergency
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'NURSE', 'RECEPTIONIST'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/ambulance`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Ambulance
+                </Link>
+              )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'ACCOUNTANT', 'RECEPTIONIST'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/insurance`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Insurance
+                </Link>
+              )}
 {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'DOCTOR', 'NURSE', 'PHARMACIST'].includes(m.role) && (
                 <Link href={`/hospital/${h.id}/prescriptions`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
                   Prescriptions

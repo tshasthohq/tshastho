@@ -136,6 +136,11 @@ export default function Reception() {
   }
   const [doctorId, setDoctorId] = useState("");
   const [agentId, setAgentId] = useState("");
+  const [corporateId, setCorporateId] = useState("");
+  const [corps, setCorps] = useState<any[]>([]);
+  useEffect(() => {
+    fetch("/api/diagnostic/corporate", { credentials: "include" }).then((r) => r.json()).then((j) => j.success && setCorps(j.rows)).catch(() => {});
+  }, []);
   const [discount, setDiscount] = useState("");
   const [paid, setPaid] = useState("");
   const [method, setMethod] = useState("CASH");
@@ -188,6 +193,7 @@ export default function Reception() {
       testIds: cart.map((t) => t.id),
       referrerId: doctorId || null,
       agentId: agentId || null,
+    corporateId: corporateId || null,
       discount: Number(discount || 0),
       paid: paidN, method,
       reference: reference || undefined,
@@ -317,6 +323,12 @@ export default function Reception() {
           <label className="text-xs font-bold text-slate-700">Agent (optional)</label>
           <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Memo-te print hobe na</span>
         </div>
+        {corps.length > 0 && (
+          <select className={ui.field + " mt-1.5"} value={corporateId} onChange={(e) => setCorporateId(e.target.value)}>
+            <option value="">Bill to: Patient (normal)</option>
+            {corps.map((x: any) => <option key={x.id} value={x.id}>{x.name}{x.discountPercent > 0 ? ` (${x.discountPercent}% disc)` : ""}</option>)}
+          </select>
+        )}
         <select className={ui.field + " mt-1.5"} value={agentId} onChange={(e) => setAgentId(e.target.value)}>
           <option value="">No agent</option>
           {agents.map((r) => <option key={r.id} value={r.id}>{r.name} • {r.type}</option>)}

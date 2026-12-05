@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { canAccessBranch, getClientIp, logHospitalAudit, requireHospitalAccess } from '@/lib/hospital-access';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
+import { findPatientUserId } from '@/lib/hospital-link';
 import { ER_ROLES, ER_ACTIVE, TRIAGE_RANK } from '@/lib/hospital-emergency';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -53,6 +54,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const b = createSchema.parse(await req.json());
     const branch = await prisma.hospitalBranch.findFirst({ where: { id: b.branchId, hospitalId: id, isActive: true }, select: { id: true } });
     if (!branch || !canAccessBranch(member, branch.id)) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Branch not found', 404);
+    const patientUserId = await findPatientUserId(b.patientPhone);
     const created = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'er|' + branch.id}))`;
       const agg = await tx.hospitalEmergencyCase.aggregate({ where: { branchId: branch.id }, _max: { seq: true } });
@@ -64,7 +66,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           seq,
           caseNo: 'ER-' + String(seq).padStart(5, '0'),
           patientName: b.patientName,
-          patientPhone: b.patientPhone || null,
+          patientPhone: b.patientPhone || null, patientUserId,
           age: b.age ?? null,
           gender: b.gender ?? null,
           complaint: b.complaint,

@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
 import HistoryPanel from "@/components/diagnostic/HistoryPanel";
+import RefundButton from "@/components/diagnostic/RefundButton";
+import CancelOrderButton from "@/components/diagnostic/CancelOrderButton";
 import { Pencil, Printer, X, Plus, Search } from "lucide-react";
 
 type Ref = { id: string; name: string; type: string; degree: string | null };
@@ -112,12 +114,20 @@ export default function OrderDetail() {
         </div>
         <div className="flex gap-2">
           <Link href={`/diagnostic/orders/${id}/memo`} className={ui.btnGhost + " flex items-center gap-1.5"}><Printer size={15} /> Memo</Link>
+        <Link href={`/diagnostic/orders/${id}/labels`} className={ui.btnGhost + " flex items-center gap-1.5"}><Printer size={15} /> Labels</Link>
           {o.items.some((i: any) => i.status === "VERIFIED" || i.status === "APPROVED") && (
             <Link href={`/diagnostic/orders/${id}/report`} className={ui.btnGhost + " flex items-center gap-1.5"}><Printer size={15} /> Report</Link>
           )}
           {o.status !== "CANCELLED" && <button onClick={openEdit} className={ui.btn + " flex items-center gap-1.5"}><Pencil size={15} /> Edit</button>}
         </div>
       </div>
+
+      {isOwner && o.status !== "CANCELLED" && (
+        <div className="flex flex-wrap gap-2">
+          <RefundButton orderId={id} paid={Number(o.paid)} onDone={() => window.location.reload()} />
+          <CancelOrderButton orderId={id} orderNo={o.orderNo} paid={Number(o.paid)} onDone={() => window.location.reload()} />
+        </div>
+      )}
 
       <div className="grid grid-cols-4 gap-3">
         {stat.map((s) => (

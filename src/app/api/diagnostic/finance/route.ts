@@ -77,7 +77,7 @@ export async function GET(req: Request) {
   let R = rangeOf(sp.get("from"), sp.get("to"));
   if (R.to < R.from) R = rangeOf(R.from, R.from);
   let len = daysBetween(R.from, R.to);
-  if (len > 400) { R = rangeOf(addDays(R.to, -399), R.to); len = 400; }
+  if (len > 1100) { R = rangeOf(addDays(R.to, -1099), R.to); len = 1100; }
   const pTo = addDays(R.from, -1);
   const P = rangeOf(addDays(pTo, -(len - 1)), pTo);
   const [cur, prv, brs] = await Promise.all([

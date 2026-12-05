@@ -35,7 +35,7 @@ export default function LettersPage() {
     setTitle(t.title);
     setBody(fillLetter(t.body, { today: fmtDate(date), name: v.name, designation: v.designation, joinDate: fmtDate(v.joinDate), exitDate: fmtDate(v.exitDate), salary: salaryText(v.gross, lang), center: v.center }));
   }, [d, type, lang, date]);
-  useEffect(() => { fill(); }, [d, type, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { fill(); }, [d, type, lang]);
 
   async function issue() {
     if (body.includes("{{") && !window.confirm("Letter-e ekhono kichu {{...}} faka ache. Tobuo issue korben?")) return;

@@ -14,7 +14,7 @@ const ITEMS = [
 ];
 
 /** Same bottom bar as the patient dashboard, shown on the phone doctor pages when a patient is logged in. */
-export default function PatientBottomNav() {
+export default function PatientBottomNav({ active: activeIdx = 0 }: { active?: number | null } = {}) {
   const { user } = useAuth();
   const { t } = useLanguage();
   if (!user || user.role !== "CUSTOMER") return null;
@@ -24,7 +24,7 @@ export default function PatientBottomNav() {
       <nav data-patient-nav className="fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-white/70 rounded-t-3xl shadow-[0_-8px_30px_rgba(30,64,175,0.12)] pb-[env(safe-area-inset-bottom)] print:hidden">
         <div className="max-w-2xl mx-auto flex justify-between px-1">
           {ITEMS.map(({ href, k, label, Icon }, i) => {
-            const active = i === 0; // the doctor pages sit under Home in the patient app
+            const active = i === activeIdx; // doctor pages sit under Home; hospital pages highlight nothing
             return (
               <Link key={href} href={href} className={`relative min-w-0 flex-auto flex flex-col items-center gap-1 px-0.5 pt-2.5 pb-2.5 ${active ? "text-blue-600" : "text-slate-500"}`}>
                 <Icon size={22} strokeWidth={active ? 2.5 : 1.8} />

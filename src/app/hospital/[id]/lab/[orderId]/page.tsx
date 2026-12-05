@@ -112,7 +112,7 @@ export default function LabOrderDetailPage() {
           <button disabled={busy} onClick={() => doPatch({ action: "COLLECT" })} className={`${btn} bg-blue-600 text-white`}>Collect sample</button>
         )}
         {o.status === "COMPLETED" && (
-          <button onClick={() => window.print()} className={`${btn} bg-slate-800 text-white`}>Print report</button>
+          <Link href={`/hospital/${id}/lab/${orderId}/print`} className={`${btn} bg-slate-800 text-white`}>Print report</Link>
         )}
         {o.status !== "CANCELLED" &&
           (o.invoiceId && o.invoiceId !== "PENDING" ? (

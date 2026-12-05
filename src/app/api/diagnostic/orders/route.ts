@@ -20,6 +20,7 @@ const schema = z.object({
   testIds: z.array(z.string()).min(1).max(100),
   referrerId: z.string().nullable().optional(),
   agentId: z.string().nullable().optional(),
+  corporateId: z.string().nullable().optional(),
   discount: z.coerce.number().min(0).default(0),
   paid: z.coerce.number().min(0).default(0),
   method: z.enum(["CASH", "BKASH", "NAGAD", "CARD", "BANK", "OTHER"]).default("CASH"),
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
     where: {
       diagnosticId: c.diagnostic.id,
       ...(all || q || dueOnly ? {} : { createdAt: { gte: start } }),
-      ...(dueOnly ? { due: { gt: 0 }, status: { not: "CANCELLED" } } : {}),
+      ...(dueOnly ? { due: { gt: 0 }, status: { not: "CANCELLED" }, corporateId: null } : {}),
       ...(q
         ? {
             OR: [
@@ -98,6 +99,7 @@ export async function POST(req: Request) {
     const p = await prisma.diagnosticPatient.findFirst({ where: { id: d.patientId, diagnosticId } });
     if (!p) return NextResponse.json({ message: "Patient paoa jayni" }, { status: 400 });
   }
+  if (d.corporateId && !(await prisma.diagnosticCorporate.findFirst({ where: { id: d.corporateId, diagnosticId, isActive: true } }))) return NextResponse.json({ message: "Corporate paoa jayni" }, { status: 400 });
   const doctor = d.referrerId ? await prisma.diagnosticReferrer.findFirst({ where: { id: d.referrerId, diagnosticId } }) : null;
   if (d.referrerId && !doctor) return NextResponse.json({ message: "Doctor paoa jayni" }, { status: 400 });
   const agent = d.agentId ? await prisma.diagnosticReferrer.findFirst({ where: { id: d.agentId, diagnosticId } }) : null;
@@ -158,6 +160,7 @@ export async function POST(req: Request) {
             patientId,
             referrerId: d.referrerId || null,
             agentId: d.agentId || null,
+      corporateId: d.corporateId || null,
             payStatus,
             subtotal,
             discount: d.discount,

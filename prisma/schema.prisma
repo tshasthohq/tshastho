@@ -1045,6 +1045,7 @@ enum PosPaymentMethod {
   NAGAD
   MIXED
   DUE
+  WALLET
 }
 
 enum PosShiftStatus {
@@ -3899,6 +3900,8 @@ model BloodDonor {
   screenedAt       DateTime?
   deferUntil       DateTime?
   referredById     String?
+  signupSource     String?
+  team                String?
   showPhone        Boolean                @default(false)
   verified         Boolean                @default(false)
   createdAt        DateTime               @default(now())
@@ -4361,7 +4364,10 @@ model DiagnosticOrder {
   agent       DiagnosticReferrer?      @relation("OrderAgent", fields: [agentId], references: [id], onDelete: SetNull)
   commissions DiagnosticCommission[]
 
+  corporateId String?
+
   @@unique([diagnosticId, orderNo])
+  @@index([corporateId])
   @@index([diagnosticId, createdAt])
   @@index([diagnosticId, status])
   @@index([patientId])
@@ -4830,10 +4836,16 @@ model Hospital {
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
 
-  branches  HospitalBranch[]
-  members   HospitalMember[]
-  invites   HospitalInvite[]
-  auditLogs HospitalAuditLog[]
+  branches        HospitalBranch[]
+  members         HospitalMember[]
+  invites         HospitalInvite[]
+  auditLogs       HospitalAuditLog[]
+  establishedYear Int?
+  averageRating   Float              @default(0)
+  totalReviews    Int                @default(0)
+  viewCount       Int                @default(0)
+  reviews         HospitalReview[]
+  views           HospitalView[]
 
   @@index([status, country])
 }
@@ -6748,4 +6760,137 @@ model HospitalClaim {
   @@unique([hospitalId, seq])
   @@unique([invoiceId])
   @@index([hospitalId, status])
+}
+
+// ---- Hospital public page: patient reviews and profile views ----
+model HospitalReview {
+  id         String   @id @default(cuid())
+  hospitalId String
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patientId  String
+  rating     Int
+  comment    String?
+  isPublic   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@unique([hospitalId, patientId])
+  @@index([hospitalId, createdAt])
+}
+
+model HospitalView {
+  id          String   @id @default(cuid())
+  hospitalId  String
+  hospital    Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  day         String
+  visitorHash String
+  createdAt   DateTime @default(now())
+
+  @@unique([hospitalId, day, visitorHash])
+  @@index([hospitalId, createdAt])
+}
+
+model DiagnosticQcControl {
+  id           String               @id @default(cuid())
+  diagnosticId String
+  testId       String?
+  analyte      String
+  level        String               @default("Normal")
+  lotNo        String?
+  unit         String?
+  mean         Decimal              @db.Decimal(14, 4)
+  sd           Decimal              @db.Decimal(14, 4)
+  isActive     Boolean              @default(true)
+  createdBy    String?
+  updatedBy    String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  results      DiagnosticQcResult[]
+
+  @@index([diagnosticId, isActive])
+}
+
+model DiagnosticQcResult {
+  id           String              @id @default(cuid())
+  diagnosticId String
+  controlId    String
+  control      DiagnosticQcControl @relation(fields: [controlId], references: [id], onDelete: Cascade)
+  runAt        DateTime            @default(now())
+  value        Decimal             @db.Decimal(14, 4)
+  zScore       Decimal             @db.Decimal(8, 3)
+  flag         String              @default("OK")
+  rule         String?
+  note         String?
+  enteredBy    String?
+  voidedAt     DateTime?
+  voidReason   String?
+  createdAt    DateTime            @default(now())
+
+  @@index([controlId, runAt])
+  @@index([diagnosticId, runAt])
+}
+
+model DiagnosticCorporate {
+  id              String                       @id @default(cuid())
+  diagnosticId    String
+  name            String
+  kind            String                       @default("CORPORATE")
+  contactName     String?
+  phone           String?
+  email           String?
+  address         String?
+  binNo           String?
+  discountPercent Decimal                      @default(0) @db.Decimal(5, 2)
+  creditLimit     Decimal?                     @db.Decimal(14, 2)
+  termDays        Int                          @default(30)
+  isActive        Boolean                      @default(true)
+  createdBy       String?
+  updatedBy       String?
+  createdAt       DateTime                     @default(now())
+  updatedAt       DateTime                     @updatedAt
+  invoices        DiagnosticCorporateInvoice[]
+
+  @@index([diagnosticId, isActive])
+}
+
+model DiagnosticCorporateInvoice {
+  id           String                       @id @default(cuid())
+  diagnosticId String
+  corporateId  String
+  corporate    DiagnosticCorporate          @relation(fields: [corporateId], references: [id], onDelete: Restrict)
+  invoiceNo    String
+  periodFrom   DateTime
+  periodTo     DateTime
+  subtotal     Decimal                      @db.Decimal(14, 2)
+  vatPercent   Decimal                      @default(0) @db.Decimal(5, 2)
+  vatAmount    Decimal                      @default(0) @db.Decimal(14, 2)
+  total        Decimal                      @db.Decimal(14, 2)
+  paid         Decimal                      @default(0) @db.Decimal(14, 2)
+  status       String                       @default("OPEN")
+  sellerBin    String?
+  note         String?
+  dueDate      DateTime?
+  orderIds     String[]
+  voidedAt     DateTime?
+  voidReason   String?
+  createdBy    String?
+  createdAt    DateTime                     @default(now())
+  payments     DiagnosticCorporatePayment[]
+
+  @@unique([diagnosticId, invoiceNo])
+  @@index([corporateId, status])
+}
+
+model DiagnosticCorporatePayment {
+  id           String                     @id @default(cuid())
+  diagnosticId String
+  invoiceId    String
+  invoice      DiagnosticCorporateInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  amount       Decimal                    @db.Decimal(14, 2)
+  method       String                     @default("BANK")
+  reference    String?
+  note         String?
+  receivedBy   String?
+  createdAt    DateTime                   @default(now())
+
+  @@index([invoiceId])
 }

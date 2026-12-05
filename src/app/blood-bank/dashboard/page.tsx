@@ -167,6 +167,7 @@ export default function BloodBankDashboard() {
     { t: "Issue blood", d: "Give a tested bag", icon: Droplet, tone: "emerald", onClick: () => goBags("AVAILABLE") },
     { t: "Service prices", d: "Set your charges", icon: ClipboardList, tone: "amber", href: "/blood-bank/prices" },
     { t: "Reports", d: "Sales, stock and waste", icon: Activity, tone: "emerald", href: "/blood-bank/reports" },
+    { t: "Profile", d: "Hours, phone, address", icon: Building2, tone: "slate", href: "/blood-bank/profile" },
     { t: "Requests", d: "Patients near you", icon: Droplet, tone: "red", href: "/blood-bank/requests" },
     { t: "Donation camps", d: "Organise and track camps", icon: CalendarDays, tone: "red", href: "/blood-bank/dashboard/camps" },
     { t: "Bank location", d: "Show distance to patients", icon: MapPin, tone: "red", href: "/blood-bank/dashboard/location" },

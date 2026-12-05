@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { canAccessBranch, getClientIp, logHospitalAudit, requireHospitalAccess } from '@/lib/hospital-access';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
+import { findPatientUserId } from '@/lib/hospital-link';
 import { LAB_ORDER_ROLES } from '@/lib/hospital-lab';
 
 const schema = z.object({
@@ -99,6 +100,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       });
       if (!adm) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Admission not found', 404);
     }
+
+    if (!patientUserId) patientUserId = await findPatientUserId(b.patientPhone);
 
     const ids = Array.from(new Set(b.testIds));
     const tests = await prisma.hospitalLabTest.findMany({ where: { id: { in: ids }, hospitalId: id, isActive: true } });

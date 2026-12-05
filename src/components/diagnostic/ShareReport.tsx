@@ -44,11 +44,15 @@ export default function ShareReport({ orderId }: { orderId: string }) {
     return true;
   }
 
-  function send(channel: string) {
+  async function send(channel: string) {
     if (!d || !canSend) return;
     if ((channel === "WHATSAPP" || channel === "SMS") && phone.replace(/\D/g, "").length < 10) return setMsg("Phone number din");
     if (channel === "WHATSAPP") window.open(`https://wa.me/${wa(phone)}?text=${encodeURIComponent(text)}`, "_blank");
-    else if (channel === "SMS") window.location.href = `sms:${phone}?body=${encodeURIComponent(text)}`;
+    else if (channel === "SMS") {
+      const rs: any = await fetch("/api/diagnostic/sms", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: phone, text }) }).then((x) => x.json()).catch(() => ({ mode: "error" }));
+      if (rs.mode === "disabled") window.location.href = `sms:${phone}?body=${encodeURIComponent(text)}`;
+      else if (!rs.success) return setMsg(rs.message || "SMS pathano jayni");
+    }
     else if (channel === "COPY") navigator.clipboard?.writeText(d.link).catch(() => {});
     log(channel);
   }

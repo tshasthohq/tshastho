@@ -23,10 +23,17 @@ export default function DonatePage() {
     try {
       const r = new URLSearchParams(window.location.search).get("ref");
       if (r && r.length <= 40) localStorage.setItem("tsh_ref", r);
+      const sc = new URLSearchParams(window.location.search).get("src");
+      if (sc && /^[a-z0-9_-]{1,20}$/.test(sc)) localStorage.setItem("tsh_src", sc);
+      const tm = (new URLSearchParams(window.location.search).get("team") || localStorage.getItem("tsh_team") || "").slice(0, 40);
+      if (tm) {
+        localStorage.setItem("tsh_team", tm);
+        setF((p) => ({ ...p, team: p.team || tm }));
+      }
     } catch {}
   }, []);
   const router = useRouter();
-  const [f, setF] = useState({ bloodGroup: "", gender: "", district: "", upazila: "", area: "", lastDonationDate: "", showPhone: false });
+  const [f, setF] = useState({ bloodGroup: "", gender: "", district: "", upazila: "", area: "", lastDonationDate: "", showPhone: false, team: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState(false);
@@ -46,17 +53,17 @@ export default function DonatePage() {
     try {
       const r = await fetch("/api/blood/donors", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, eligibleDeclared: ok, ref: new URLSearchParams(window.location.search).get("ref") || (() => { try { return localStorage.getItem("tsh_ref") || undefined; } catch { return undefined; } })(), screening: sc, division: divisionOf(f.district), lastDonationDate: f.lastDonationDate || null }),
+        body: JSON.stringify({ ...f, eligibleDeclared: ok, src: new URLSearchParams(window.location.search).get("src") || (() => { try { return localStorage.getItem("tsh_src") || undefined; } catch { return undefined; } })(), ref: new URLSearchParams(window.location.search).get("ref") || (() => { try { return localStorage.getItem("tsh_ref") || undefined; } catch { return undefined; } })(), screening: sc, division: divisionOf(f.district), lastDonationDate: f.lastDonationDate || null }),
       });
       const d = await r.json();
       if (!r.ok) { setErr(d.error || "Failed"); return; }
       if (d.deferred?.until) { setDeferredUntil(String(d.deferred.until)); return; }
-      try { localStorage.removeItem("tsh_ref"); } catch {} setMyId(d.donor?.id || ""); setRegistered(true);
+      try { localStorage.removeItem("tsh_ref"); localStorage.removeItem("tsh_src"); localStorage.removeItem("tsh_team"); } catch {} setMyId(d.donor?.id || ""); setRegistered(true);
     } catch { setErr("Network error"); } finally { setBusy(false); }
   }
 
   if (registered) {
-    const shareUrl = typeof window !== "undefined" ? window.location.origin + "/blood-bank/donate" + (myId ? "?ref=" + myId : "") : "";
+    const shareUrl = typeof window !== "undefined" ? window.location.origin + "/blood-bank/donate?src=invite" + (myId ? "&ref=" + myId : "") + (f.team ? "&team=" + encodeURIComponent(f.team) : "") : "";
     const shareText = "I just registered as a blood donor on Tshastho. Join me and help save lives:";
     const btn = "block w-full py-3 rounded-xl font-semibold text-sm text-white ";
     return (
@@ -132,6 +139,7 @@ export default function DonatePage() {
           </select>
           <input className={inp} placeholder="Upazila / Thana" value={f.upazila} onChange={(e) => set("upazila", e.target.value)} />
           <input className={inp} placeholder="Area (optional)" value={f.area} onChange={(e) => set("area", e.target.value)} />
+          <input className={inp} placeholder="Team / club / department (optional)" maxLength={40} value={f.team} onChange={(e) => set("team", e.target.value)} />
           <div>
             <label className="text-xs font-bold text-slate-500">Last donation date (leave empty if never)</label>
             <input type="date" max={new Date().toISOString().slice(0, 10)} className={inp} value={f.lastDonationDate} onChange={(e) => set("lastDonationDate", e.target.value)} />

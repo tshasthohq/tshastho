@@ -15,7 +15,7 @@ export default function MobileBottomNav() {
   const { user } = useAuth(); // tsh-patient-nav
   if (!SHOW.includes(path)) return null;
   // a logged-in patient gets the patient bottom bar (rendered by the doctors page itself)
-  if (path === "/doctors" && user?.role === "CUSTOMER") return null;
+  if ((path === "/doctors" || path === "/hospitals") && user?.role === "CUSTOMER") return null; // tsh-patient-hosp
 
   const blood: Item[] = [
     { href: "/", label: t("w.Home", "Home"), Icon: Home },

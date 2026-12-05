@@ -29,8 +29,6 @@ export default function DoctorDetailPage() {
   const [bookingType, setBookingType] = useState<"ONLINE" | "OFFLINE">("OFFLINE");
   const [message, setMessage] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"WALLET" | "CASH">("WALLET");
-  // In-Person defaults to Cash at Chamber; Video is always paid from the wallet
-  useEffect(() => { setPaymentMethod(bookingType === "ONLINE" ? "WALLET" : "CASH"); }, [bookingType]);
   const [slotFilter, setSlotFilter] = useState<"ALL" | "ONLINE" | "IN_PERSON">("ALL");
   const [consultMode, setConsultMode] = useState<"ONLINE" | "IN_PERSON">("IN_PERSON");
   const [reviews, setReviews] = useState<any[]>([]);
@@ -69,6 +67,7 @@ export default function DoctorDetailPage() {
   };
 
   const slotsReq = useRef(0);
+  const preSlot = useRef<{ time: string; sid: string } | null>(null);
   const loadSlots = async (date: string) => {
     const reqId = ++slotsReq.current;
     setSlotsLoading(true);
@@ -78,7 +77,11 @@ export default function DoctorDetailPage() {
       if (!res.ok) throw new Error("Failed to load slots");
       const data = await res.json();
       if (reqId !== slotsReq.current) return;
-      setSlots(data.slots || []);
+      const list = data.slots || [];
+      setSlots(list);
+      // arriving from a hospital page with a chosen time: select that slot
+      const want = preSlot.current; preSlot.current = null;
+      if (want) { const hit = list.find((x: any) => x.isAvailable && x.startTime === want.time && (!want.sid || String(x.scheduleId) === want.sid)); if (hit) setSelectedSlot(hit); }
     } catch (err) {
       console.error(err);
       setSlots([]);
@@ -91,7 +94,11 @@ export default function DoctorDetailPage() {
     if (doctorId) {
       loadDoctor();
       const today = new Date().toISOString().slice(0, 10);
-      setSelectedDate(today);
+      const qs = new URLSearchParams(window.location.search);
+      const qd = qs.get("date") || "", qt = qs.get("time") || "";
+      const okDate = /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd >= today;
+      if (okDate && /^\d{2}:\d{2}/.test(qt)) preSlot.current = { time: qt, sid: qs.get("sid") || "" };
+      setSelectedDate(okDate ? qd : today);
       
       fetchReviews();
     }

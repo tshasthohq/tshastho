@@ -17,6 +17,11 @@ type Form = {
   logo: string;
   website: string;
   phone: string;
+  coverImage: string;
+  establishedYear: string;
+  tourVideoUrl: string;
+  gallery: string[];
+  faqs: { q: string; a: string }[];
 };
 
 function errMsg(j: unknown, fallback: string): string {
@@ -66,6 +71,11 @@ export default function HospitalProfilePage() {
           logo: h.logo ?? '',
           website: h.website ?? '',
           phone: h.phone ?? '',
+          coverImage: h.coverImage ?? '',
+          establishedYear: h.establishedYear ? String(h.establishedYear) : '',
+          tourVideoUrl: typeof h.metadata?.tourVideoUrl === 'string' ? h.metadata.tourVideoUrl : '',
+          gallery: Array.isArray(h.metadata?.gallery) ? h.metadata.gallery.filter((u: unknown) => typeof u === 'string') : [],
+          faqs: Array.isArray(h.metadata?.faqs) ? h.metadata.faqs.filter((f: { q?: unknown; a?: unknown }) => typeof f?.q === 'string' && typeof f?.a === 'string') : [],
         });
       }
     } catch {
@@ -79,22 +89,35 @@ export default function HospitalProfilePage() {
     load();
   }, [load]);
 
-  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const set = (k: 'nameBn' | 'type' | 'about' | 'logo' | 'website' | 'phone' | 'coverImage' | 'establishedYear' | 'tourVideoUrl') => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => (f ? { ...f, [k]: e.target.value } : f));
 
   async function uploadLogo(e: React.ChangeEvent<HTMLInputElement>) {
+    const url = await uploadImage(e, 'Logo');
+    if (url) setForm((f) => (f ? { ...f, logo: url } : f));
+  }
+  async function uploadCover(e: React.ChangeEvent<HTMLInputElement>) {
+    const url = await uploadImage(e, 'Cover photo');
+    if (url) setForm((f) => (f ? { ...f, coverImage: url } : f));
+  }
+  async function uploadGallery(e: React.ChangeEvent<HTMLInputElement>) {
+    const url = await uploadImage(e, 'Gallery photo');
+    if (url) setForm((f) => (f && f.gallery.length < 12 ? { ...f, gallery: [...f.gallery, url] } : f));
+  }
+
+  async function uploadImage(e: React.ChangeEvent<HTMLInputElement>, label: string): Promise<string | null> {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file) return null;
     setError('');
     setOk('');
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setError('শুধু JPG, PNG বা WebP ছবি দিন।');
-      return;
+      return null;
     }
     if (file.size > 2 * 1024 * 1024) {
       setError('ছবি 2MB এর কম হতে হবে।');
-      return;
+      return null;
     }
     setUploading(true);
     try {
@@ -104,12 +127,13 @@ export default function HospitalProfilePage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.url) {
         setError(errMsg(json, 'Upload failed'));
-      } else {
-        setForm((f) => (f ? { ...f, logo: json.url } : f));
-        setOk('Logo upload হয়েছে। এখন "Save profile" চাপুন।');
+        return null;
       }
+      setOk(`${label} upload হয়েছে। এখন "Save profile" চাপুন।`);
+      return json.url as string;
     } catch {
       setError('Network error');
+      return null;
     } finally {
       setUploading(false);
     }
@@ -125,7 +149,14 @@ export default function HospitalProfilePage() {
       const res = await fetch(`/api/hospitals/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          nameBn: form.nameBn, type: form.type, about: form.about, logo: form.logo, website: form.website, phone: form.phone,
+          coverImage: form.coverImage,
+          establishedYear: form.establishedYear.trim() === '' ? null : Number(form.establishedYear),
+          tourVideoUrl: form.tourVideoUrl,
+          gallery: form.gallery,
+          faqs: form.faqs.filter((f) => f.q.trim() && f.a.trim()),
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) setError(errMsg(json, 'Save failed'));
@@ -206,6 +237,66 @@ export default function HospitalProfilePage() {
             </div>
             <p className="mt-1 text-xs text-slate-500">JPG, PNG বা WebP, সর্বোচ্চ 2MB।</p>
             <input className={field + ' mt-3'} value={form.logo} onChange={set('logo')} maxLength={500} placeholder="অথবা logo link (https://...)" />
+          </div>
+
+          <div>
+            <span className="mb-1 block text-xs font-medium text-slate-600">Cover photo (page এর উপরের বড় ছবি / list এর card ছবি)</span>
+            {form.coverImage && /^https?:\/\//i.test(form.coverImage) && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={form.coverImage} alt="Cover preview" className="mb-2 h-36 w-full rounded-2xl object-cover" />
+            )}
+            <div className="flex flex-wrap gap-2">
+              <label className="cursor-pointer rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                {uploading ? 'Uploading...' : 'Upload cover'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={uploadCover} disabled={uploading} />
+              </label>
+              {form.coverImage && (
+                <button type="button" onClick={() => setForm((f) => (f ? { ...f, coverImage: '' } : f))} className="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Remove</button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1 block text-xs font-medium text-slate-600">Photo gallery (সর্বোচ্চ 12 টি)</span>
+            <div className="grid grid-cols-3 gap-2">
+              {form.gallery.map((u, i) => (
+                <div key={u + i} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt="" className="h-20 w-full rounded-xl object-cover" />
+                  <button type="button" aria-label="Remove photo" onClick={() => setForm((f) => (f ? { ...f, gallery: f.gallery.filter((_, j) => j !== i) } : f))} className="absolute right-1 top-1 h-6 w-6 rounded-full bg-black/60 text-xs font-bold text-white">×</button>
+                </div>
+              ))}
+            </div>
+            {form.gallery.length < 12 && (
+              <label className="mt-2 inline-block cursor-pointer rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                {uploading ? 'Uploading...' : '+ Add photo'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={uploadGallery} disabled={uploading} />
+              </label>
+            )}
+          </div>
+
+          <Label text="Hospital tour video link (YouTube ইত্যাদি, https://...)">
+            <input className={field} value={form.tourVideoUrl} onChange={set('tourVideoUrl')} maxLength={500} placeholder="https://" />
+          </Label>
+
+          <Label text="Established year (যেমন 1995) — page এ 'N+ Years of Excellence' দেখাবে">
+            <input type="number" inputMode="numeric" className={field} value={form.establishedYear} onChange={set('establishedYear')} min={1800} max={new Date().getFullYear()} />
+          </Label>
+
+          <div>
+            <span className="mb-1 block text-xs font-medium text-slate-600">FAQs (patient দের সাধারণ প্রশ্ন, সর্বোচ্চ 10 টি)</span>
+            <div className="space-y-2">
+              {form.faqs.map((f, i) => (
+                <div key={i} className="rounded-2xl border border-slate-200 p-3 space-y-2">
+                  <input className={field} value={f.q} maxLength={200} placeholder="প্রশ্ন" onChange={(e) => setForm((x) => (x ? { ...x, faqs: x.faqs.map((y, j) => (j === i ? { ...y, q: e.target.value } : y)) } : x))} />
+                  <textarea className={field} rows={2} value={f.a} maxLength={800} placeholder="উত্তর" onChange={(e) => setForm((x) => (x ? { ...x, faqs: x.faqs.map((y, j) => (j === i ? { ...y, a: e.target.value } : y)) } : x))} />
+                  <button type="button" onClick={() => setForm((x) => (x ? { ...x, faqs: x.faqs.filter((_, j) => j !== i) } : x))} className="text-xs font-semibold text-red-600">Remove</button>
+                </div>
+              ))}
+            </div>
+            {form.faqs.length < 10 && (
+              <button type="button" onClick={() => setForm((x) => (x ? { ...x, faqs: [...x.faqs, { q: '', a: '' }] } : x))} className="mt-2 rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">+ Add FAQ</button>
+            )}
           </div>
 
           <Label text="Website (https://...)">

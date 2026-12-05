@@ -1,0 +1,1 @@
+ALTER TABLE "BloodDonor" ADD COLUMN IF NOT EXISTS "signupSource" TEXT;

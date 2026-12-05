@@ -56,7 +56,7 @@ export async function proxy(request: NextRequest) {
   const isPublicApi = publicApiRoutes.some(route => request.nextUrl.pathname.startsWith(route));
 
   // Protected page routes
-  const protectedRoutes = ['/dashboard', '/profile', '/admin', '/doctor', '/pharmacy', '/diagnostic', '/staff', '/wallet', '/hospital', '/international', '/blood-bank/dashboard', '/blood-bank/prices', '/blood-bank/reports', '/blood-bank/memo', '/blood-bank/requests'];
+  const protectedRoutes = ['/dashboard', '/profile', '/admin', '/doctor', '/pharmacy', '/diagnostic', '/staff', '/wallet', '/hospital', '/international', '/blood-bank/dashboard', '/blood-bank/prices', '/blood-bank/reports', '/blood-bank/memo', '/blood-bank/requests', '/blood-bank/profile'];
   const isProtectedPage = [...protectedRoutes, '/doctors/book'].some(
     route => request.nextUrl.pathname === route || request.nextUrl.pathname.startsWith(route + '/')
   );
@@ -71,7 +71,28 @@ export async function proxy(request: NextRequest) {
     }
 
     try {
-      await jwtVerify(token, SECRET_KEY);
+      const { payload } = await jwtVerify(token, SECRET_KEY);
+      const role = String(payload.role || '');
+      const path = request.nextUrl.pathname;
+      const guards: Array<[string, string[]]> = [
+        ['/admin', ['SUPER_ADMIN', 'MARKETING_MANAGER']],
+        ['/doctor', ['DOCTOR', 'DOCTOR_STAFF']],
+        ['/pharmacy', ['PHARMACY_OWNER', 'PHARMACY_STAFF']],
+        ['/diagnostic', ['DIAGNOSTIC_OWNER', 'DIAGNOSTIC_STAFF']],
+        ['/hospital', ['HOSPITAL_ADMIN']],
+        ['/blood-bank/dashboard', ['BLOOD_BANK_ADMIN', 'BLOOD_BANK_OWNER', 'BLOOD_BANK_STAFF']],
+        ['/blood-bank/prices', ['BLOOD_BANK_ADMIN', 'BLOOD_BANK_OWNER', 'BLOOD_BANK_STAFF']],
+        ['/blood-bank/reports', ['BLOOD_BANK_ADMIN', 'BLOOD_BANK_OWNER', 'BLOOD_BANK_STAFF']],
+        ['/blood-bank/memo', ['BLOOD_BANK_ADMIN', 'BLOOD_BANK_OWNER', 'BLOOD_BANK_STAFF']],
+        ['/blood-bank/requests', ['BLOOD_BANK_ADMIN', 'BLOOD_BANK_OWNER', 'BLOOD_BANK_STAFF']],
+      ];
+      if (role !== 'SUPER_ADMIN') {
+        for (const [prefix, allowed] of guards) {
+          if ((path === prefix || path.startsWith(prefix + '/')) && !allowed.includes(role)) {
+            return NextResponse.redirect(new URL('/dashboard', request.url));
+          }
+        }
+      }
       return NextResponse.next();
     } catch (error) {
       return NextResponse.redirect(new URL('/login', request.url));

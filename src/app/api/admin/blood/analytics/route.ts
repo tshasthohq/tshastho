@@ -30,6 +30,11 @@ export async function GET() {
         prisma.bloodRegularPlan.count({ where: { active: true } }),
       ]);
 
+    const [srcRows, refTotal] = await Promise.all([
+      prisma.bloodDonor.groupBy({ by: ["signupSource"], _count: { _all: true } }),
+      prisma.bloodDonor.count({ where: { referredById: { not: null } } }),
+      ]);
+    
     const byStatus: Record<string, number> = {};
     for (const r of reqStatus) byStatus[r.status] = r._count._all;
     const total30 = Object.values(byStatus).reduce((s, n) => s + n, 0);
@@ -53,6 +58,8 @@ export async function GET() {
       },
       donors: { total: donorsTotal, available: Object.values(availMap).reduce((s, n) => s + n, 0), donated90 },
       supplyGap,
+      sources: Object.fromEntries(srcRows.map((x) => [x.signupSource || "direct", x._count._all])),
+      referred: refTotal,
       responses: Object.fromEntries(respStatus.map((r) => [r.status, r._count._all])),
       banks: { approved: banks, activeOffers: offers },
       camps: { upcoming: campsUpcoming, attended },

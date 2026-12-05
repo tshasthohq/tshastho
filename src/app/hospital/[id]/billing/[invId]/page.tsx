@@ -171,9 +171,7 @@ export default function InvoicePage() {
       )}
 
       <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-        <button onClick={() => window.print()} className="rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-          Print
-        </button>
+        <Link href={`/hospital/${id}/billing/${inv.id}/print`} className="rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Print / PDF</Link>
         {data.canVoid && inv.status !== "VOID" && (
           <button onClick={() => setShowVoid((v) => !v)} className="rounded-2xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-600">
             Void invoice

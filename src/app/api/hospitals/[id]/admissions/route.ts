@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { canAccessBranch, getClientIp, logHospitalAudit, requireHospitalAccess } from '@/lib/hospital-access';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
+import { findPatientUserId } from '@/lib/hospital-link';
 import { BED_ROLES } from '@/lib/hospital-beds';
 
 const schema = z.object({
@@ -22,7 +23,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { member, user } = access;
   try {
     const data = schema.parse(await req.json());
-    const adm = await prisma.$transaction(
+    const linkedUserId = await findPatientUserId(data.patientPhone);
+      const adm = await prisma.$transaction(
       async (tx) => {
         const bed = await tx.hospitalBed.findFirst({ where: { id: data.bedId, hospitalId: id, isActive: true }, select: { id: true, branchId: true } });
         if (!bed || !canAccessBranch(member, bed.branchId)) throw new Error('NOBED');
@@ -41,7 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             branchId: bed.branchId,
             bedId: bed.id,
             patientName: data.patientName,
-            patientPhone: data.patientPhone || null,
+            patientPhone: data.patientPhone || null, patientUserId: linkedUserId,
             age: data.age ?? null,
             gender: data.gender ?? null,
             doctorId: data.doctorId || null,

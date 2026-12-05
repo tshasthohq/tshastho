@@ -1,0 +1,96 @@
+=== 1. PUBLIC PAGES ===
+GET /                              200
+GET /doctors                       200
+GET /medicines                     200
+GET /hospitals                     200
+GET /login                         200
+GET /register                      200
+GET /about                         200
+GET /contact                       200
+GET /privacy                       200
+GET /terms                         200
+GET /telemedicine                  200
+GET /ambulance                     200
+GET /blood-bank                    200
+GET /diagnostics                   200
+GET /international                 307
+=== 2. PUBLIC API ===
+GET /api/health                    200
+GET /api/doctors                   200
+GET /api/pharmacies/list           200
+GET /api/medicines/search?q=pa     405
+GET /api/blood/banks               200
+GET /api/settings/public           200
+GET /api/branding                  200
+=== 3. REGISTER ===
+POST /api/auth/register            201
+{"success":true,"user":{"id":"cmwxcsf5m0002ctusbykwn1b4","name":"Smoke Test","email":"smoke1795685490@test.com","role":"CUSTOMER"}}
+=== 4. LOGIN WRONG PASSWORD (401/400 hobe) ===
+POST /api/auth/login (wrong)       400
+=== 5. LOGIN ===
+POST /api/auth/login               200
+{"success":true,"user":{"id":"cmwxcsf5m0002ctusbykwn1b4","name":"Smoke Test","email":"smoke1795685490@test.com","role":"CUSTOMER"}}
+=== 6. AUTH ME ===
+GET /api/auth/me                   200
+{"success":true,"user":{"id":"cmwxcsf5m0002ctusbykwn1b4","name":"Smoke Test","email":"smoke1795685490@test.com","phone":"01795685508","avatarUrl":null,"role":"CUSTOMER","status":"APPROVED","isVerified
+=== 7. PROTECTED (login chara 401 hobe) ===
+NOAUTH /api/auth/me                401
+NOAUTH /api/orders/my-orders       405
+NOAUTH /api/appointments/my-appointments 405
+NOAUTH /api/wallet/me              401
+NOAUTH /api/notifications          405
+NOAUTH /api/cart                   405
+=== 8. PATIENT API (login shoho) ===
+AUTH /api/orders/my-orders         405
+AUTH /api/appointments/my-appointments 405
+AUTH /api/wallet/me                200
+AUTH /api/notifications            405
+AUTH /api/notifications/summary    200
+AUTH /api/cart                     405
+AUTH /api/patients/me/medical-history 200
+AUTH /api/prescriptions            200
+AUTH /api/loyalty                  200
+AUTH /api/user/profile             200
+=== 9. DOCTOR + SLOTS ===
+first doctor id: doctor-dr01-001
+GET /api/doctors/doctor-dr01-001   200
+GET /api/doctors/doctor-dr01-001/slots 200
+{"success":true,"slots":[],"date":"2026-11-27"}
+=== 10. PROTECTED PAGES (login chara redirect 307/302 hobe) ===
+NOAUTH PAGE /dashboard             307
+NOAUTH PAGE /dashboard/appointments 307
+NOAUTH PAGE /doctor                307
+NOAUTH PAGE /pharmacy              307
+NOAUTH PAGE /diagnostic            307
+NOAUTH PAGE /admin                 307
+NOAUTH PAGE /cart                  200
+NOAUTH PAGE /checkout              200
+=== 11. PROTECTED PAGES (login shoho 200 hobe) ===
+AUTH PAGE /dashboard               200
+AUTH PAGE /dashboard/appointments  200
+AUTH PAGE /dashboard/orders        200
+AUTH PAGE /dashboard/profile       200
+AUTH PAGE /dashboard/notifications 200
+AUTH PAGE /cart                    200
+AUTH PAGE /checkout                200
+AUTH PAGE /wallet                  200
+=== 12. ROLE BYPASS (patient diye admin/doctor, 401/403/redirect hobe, 200 hole BUG) ===
+PATIENT->/admin                    200
+PATIENT->/doctor                   200
+PATIENT->/pharmacy                 200
+PATIENT->/diagnostic               200
+PATIENT->/api/admin/customers      403
+PATIENT->/api/admin/transactions   403
+PATIENT->/api/admin/backup         403
+PATIENT->/api/pharmacy/orders/list 405
+PATIENT->/api/doctor/earnings      403
+=== 13. TEST/MOCK ROUTES (404 hobe) ===
+/api/test                          404
+=== 14. SECURITY HEADERS ===
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+X-Frame-Options: SAMEORIGIN
+X-Content-Type-Options: nosniff
+Referrer-Policy: origin-when-cross-origin
+=== 15. LOGOUT ===
+POST /api/auth/logout              200
+GET /api/auth/me (logout por)      200
