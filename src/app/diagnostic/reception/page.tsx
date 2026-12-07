@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
@@ -181,6 +181,19 @@ export default function Reception() {
   const total = subtotal - disc;
   const paidN = Number(paid || 0);
   const due = total - paidN;
+
+  // Corporate % discount auto-apply (only the auto part is adjusted; manual/package discount stays)
+  const corpAuto = useRef(0);
+  useEffect(() => {
+    const c = corps.find((x: any) => x.id === corporateId);
+    const pct = c ? Number(c.discountPercent) || 0 : 0;
+    const next = Math.round((subtotal * pct) / 100);
+    const prev = corpAuto.current;
+    if (next === prev) return;
+    corpAuto.current = next;
+    setDiscount(String(Math.max(0, (Number(discount) || 0) - prev + next)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [corporateId, subtotal, corps]);
 
   const submit = async () => {
     setMsg("");

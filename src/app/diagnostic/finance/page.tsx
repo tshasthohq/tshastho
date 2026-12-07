@@ -89,7 +89,7 @@ export default function FinancePage() {
     if (!d) return;
     const k = d.cur, p = d.prev;
     const L: any[][] = [["Finance report", d.range.from + " to " + d.range.to], [], ["Metric", "Amount", "Previous period"]];
-    L.push(["Income", k.collection, p.collection], ["Refunds", k.refunds, p.refunds], ["Expense", k.expense, p.expense], ["Commission paid", k.commission, p.commission], ["Net profit", k.net, p.net], ["Billed", k.billed, p.billed], ["Due", k.due, p.due]);
+    L.push(["Income", k.collection, p.collection], ["Refunds", k.refunds, p.refunds], ["Expense", k.expense, p.expense], ["Commission paid", k.commission, p.commission], ["Doctor rent", (k as any).doctorRent || 0, (p as any).doctorRent || 0], ["Net profit", k.net, p.net], ["Billed", k.billed, p.billed], ["Due", k.due, p.due]);
     L.push([], ["Expense category", "Amount", "Previous period"]);
     for (const c of d.categories) L.push([c.category, c.amount, c.prev]);
     L.push([], ["Method", "In", "Refund"]);
@@ -138,10 +138,11 @@ export default function FinancePage() {
       {d && (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <Kpi hero label="Net profit (income − refund − expense − commission)" v={k.net} p={p.net} />
+            <Kpi hero label="Net profit (income + rent - refund - expense - commission)" v={k.net} p={p.net} />
             <Kpi label="Income (collection)" v={k.collection} p={p.collection} onClick={() => openDrill("income", "Income")} />
             <Kpi label="Refunds" v={k.refunds} p={p.refunds} bad onClick={() => openDrill("refund", "Refunds")} />
             <Kpi label="Expense" v={k.expense} p={p.expense} bad onClick={() => openDrill("expense", "Shob expense")} />
+            <Kpi label="Doctor rent income" v={(k as any).doctorRent || 0} p={(p as any).doctorRent || 0} />
             <Kpi label="Commission paid" v={k.commission} p={p.commission} bad onClick={() => openDrill("commission", "Commission payout")} />
             <Kpi label="Billed (orders)" v={k.billed} p={p.billed} />
             <Kpi label="Due baki" v={k.due} p={p.due} bad />

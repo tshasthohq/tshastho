@@ -4,6 +4,7 @@ import { requireRole } from '@/lib/auth/guards';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { z } from 'zod';
 import { getDoctorContext } from '@/lib/auth/doctor-context';
+import { doctorAccess } from '@/lib/doctor-access';
 
 async function getDoctor(user: any) {
   return await getDoctorContext(user);
@@ -79,6 +80,8 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const data = schema.parse(body);
+    const acc = await doctorAccess(doctor.id);
+    if (!acc.allowed) return NextResponse.json({ success: false, code: 'SUBSCRIPTION_REQUIRED', message: 'Prescription likhte subscription lagbe' }, { status: 402 });
 
     const patient = await prisma.localPatient.findUnique({
       where: { id: data.localPatientId },

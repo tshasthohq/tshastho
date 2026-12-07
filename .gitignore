@@ -49,3 +49,22 @@ backups/
 
 test-results/
 playwright-report/
+smoke*.sh
+smoke*.txt
+audit.txt
+fullcheck.txt
+*.tgz
+*.bak*
+/doctors-mobile.js
+/hospital-mobile.js
+/mobile.js
+/nav.js
+/pages.js
+/icons3d.js
+/location.js
+/extras.js
+/hospitals.js
+/hospital-images.js
+/mobile-design.js
+combined_doctors.csv
+diag-info.txt

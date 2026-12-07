@@ -87,19 +87,33 @@ export async function POST(req: Request) {
   try {
     if (b.action === "receive_rider_cash") {
       if (!b.riderId) return NextResponse.json({ message: "riderId is required" }, { status: 400 });
+      const riderId = String(b.riderId);
       const out = await prisma.$transaction(async (tx: any) => {
         const jobs = await tx.deliveryJob.findMany({
-          where: { riderId: String(b.riderId), mode: "TSHASTHO", status: "DELIVERED", codSettledAt: null },
+          where: { riderId, mode: "TSHASTHO", status: "DELIVERED", codSettledAt: null },
           select: { id: true, codCollected: true },
         });
         if (!jobs.length) throw new Error("This rider holds no cash");
+        const total = Math.round(jobs.reduce((a: number, j: any) => a + n(j.codCollected), 0) * 100) / 100;
+        const hasValue = b.received !== undefined && b.received !== null && b.received !== "";
+        const received = hasValue ? Math.round(Number(b.received) * 100) / 100 : total;
+        if (!Number.isFinite(received) || received < 0) throw new Error("Enter the amount you actually received");
+        if (received > total + 0.009) throw new Error(`The rider holds only ৳${total.toFixed(2)}`);
+        const shortfall = Math.round((total - received) * 100) / 100;
+
         const ids = jobs.map((j: any) => j.id);
         const upd = await tx.deliveryJob.updateMany({ where: { id: { in: ids }, codSettledAt: null }, data: { codSettledAt: new Date() } });
         if (upd.count !== ids.length) throw new Error("Cash was already received. Refresh and try again");
-        await tx.deliveryEvent.createMany({
-          data: ids.map((id: string) => ({ jobId: id, status: "DELIVERED", note: "Cash received from rider by Tshastho", actorId })),
-        });
-        return { count: ids.length, total: jobs.reduce((a: number, j: any) => a + n(j.codCollected), 0) };
+        const note = shortfall > 0
+          ? `Cash received ৳${received.toFixed(2)} of ৳${total.toFixed(2)} (short ৳${shortfall.toFixed(2)})`
+          : "Cash received from rider by Tshastho";
+        await tx.deliveryEvent.createMany({ data: ids.map((id: string) => ({ jobId: id, status: "DELIVERED", note, actorId })) });
+        if (shortfall > 0) {
+          await tx.riderLedger.create({
+            data: { riderId, type: "SHORTFALL", amount: shortfall, note: `Short on ${ids.length} delivery(s): received ${received.toFixed(2)} of ${total.toFixed(2)}`, actorId },
+          });
+        }
+        return { count: ids.length, total, received, shortfall };
       }, { timeout: 20000, maxWait: 10000 });
       return NextResponse.json({ success: true, ...out });
     }

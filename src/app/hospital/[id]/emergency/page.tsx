@@ -118,6 +118,7 @@ export default function EmergencyPage() {
                   <div className="flex items-center gap-2">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${t?.cls}`}>{c.triage}</span>
                     <span className="text-xs font-semibold text-slate-500">{c.caseNo}</span>
+                <Link href={`/hospital/${id}/emergency/${c.id}/print`} className="text-xs font-semibold text-blue-700 underline">Print slip</Link>
                   </div>
                   <p className="mt-1 text-base font-bold text-slate-900">
                     {c.patientName}{c.age != null ? `, ${c.age}` : ""}{c.gender ? ` · ${c.gender[0]}` : ""}

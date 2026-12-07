@@ -41,7 +41,7 @@ function MobileCard({ doc, saved, onSave }: { doc: any; saved: boolean; onSave: 
         className="absolute z-10 top-2.5 end-2.5 h-10 w-10 rounded-full flex items-center justify-center active:scale-90 transition"><Heart size={23} className={saved ? "text-red-500 fill-red-500" : "text-slate-400"} /></button>
       <div className="flex gap-3.5">
         <div className="relative w-[96px] h-[124px] shrink-0 rounded-2xl overflow-hidden bg-gradient-to-br from-sky-100 to-blue-50 ring-1 ring-blue-100 flex items-center justify-center">
-          {doc.user?.avatarUrl ? <img src={doc.user.avatarUrl} alt="" className="h-full w-full object-cover" /> : <User className="text-blue-400" size={44} />}
+          {(doc.photoUrl || doc.user?.avatarUrl) ? <img src={doc.photoUrl || doc.user.avatarUrl} alt="" className="h-full w-full object-cover" /> : <User className="text-blue-400" size={44} />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap gap-1.5 mb-1 pe-8">
@@ -53,13 +53,13 @@ function MobileCard({ doc, saved, onSave }: { doc: any; saved: boolean; onSave: 
           <p className="mt-0.5 text-[14px] font-bold text-blue-700 line-clamp-1">{doc.specialty}</p>
           <div className="mt-1.5 space-y-1 text-[13px] text-slate-600">
             {claimed && reviews > 0 && <div className="flex items-center gap-1.5"><Star size={14} className="text-amber-500 fill-amber-500 shrink-0" /><b className="text-slate-800">{rating.toFixed(1)}</b><span className="truncate">({reviews} {reviews === 1 ? t("dd.review", "review") : t("dd.reviews", "reviews")})</span></div>}
-            {claimed && Number(doc.experience) > 0 && <div className="flex items-center gap-1.5"><Briefcase size={14} className="text-slate-400 shrink-0" /><span className="truncate">{doc.experience} {t("dd.yrs", "Years Experience")}</span></div>}
+            {Number(doc.experience) > 0 && <div className="flex items-center gap-1.5"><Briefcase size={14} className="text-slate-400 shrink-0" /><span className="truncate">{doc.experience} {t("dd.yrs", "Years Experience")}</span></div>}
             {place && <div className="flex items-start gap-1.5"><Building2 size={14} className="text-slate-400 mt-0.5 shrink-0" /><span className="line-clamp-1">{place}</span></div>}
           </div>
         </div>
       </div>
       <div className="relative mt-3 flex items-stretch gap-2.5">
-        {claimed && fee > 0 && (
+        {fee > 0 && (
           <div className="shrink-0 min-w-[92px] rounded-2xl bg-emerald-50 border border-emerald-100 px-3 py-1.5 text-center leading-tight flex flex-col justify-center">
             <span className="text-[19px] font-black text-emerald-700">৳{fee.toFixed(0)}</span>
             <span className="text-[10px] font-semibold text-emerald-700/80">{t("dd.fee", "Consultation Fee")}</span>

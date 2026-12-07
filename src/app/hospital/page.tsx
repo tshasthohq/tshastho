@@ -194,6 +194,11 @@ export default async function HospitalDashboardPage() {
                   Emergency
                 </Link>
               )}
+              {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'PHARMACIST', 'ACCOUNTANT'].includes(m.role) && (
+                <Link href={`/hospital/${h.id}/stock`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+                  Stock
+                </Link>
+              )}
               {h.status === 'APPROVED' && ['OWNER', 'ADMIN', 'BRANCH_MANAGER', 'NURSE', 'RECEPTIONIST'].includes(m.role) && (
                 <Link href={`/hospital/${h.id}/ambulance`} className="mr-2 mt-4 inline-block rounded-2xl border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
                   Ambulance

@@ -14,7 +14,7 @@ export async function GET() {
         where: { userId: user.id },
         select: {
           id: true, bloodGroup: true, gender: true, district: true, upazila: true,
-          lastDonationDate: true, totalDonations: true, isAvailable: true,
+          lastDonationDate: true, totalDonations: true, verifiedDonations: true, giftClaimedAt: true, giftSentAt: true, showOnWall: true, isAvailable: true,
           showPhone: true, verified: true, suspended: true, deferUntil: true,
         },
       }),
@@ -31,7 +31,14 @@ export async function GET() {
     ]);
     const eligible = !!donor && !donor.suspended && !(donor.deferUntil && donor.deferUntil.getTime() > Date.now()) && donor.isAvailable && isEligible(donor.lastDonationDate, donor.gender);
     const referred = donor ? await prisma.bloodDonor.count({ where: { referredById: donor.id, suspended: false } }) : 0;
-    return NextResponse.json({ donor, eligible, requests, referred });
+    const done = ["ACCEPTED", "DONATED"] as const;
+    const [helped, lifeSaver] = donor
+      ? await Promise.all([
+          prisma.bloodRequestResponse.count({ where: { donorId: donor.id, status: { in: [...done] }, request: { status: "FULFILLED" } } }),
+          prisma.bloodRequestResponse.count({ where: { donorId: donor.id, status: { in: [...done] }, request: { status: "FULFILLED", urgency: "CRITICAL" } } }),
+        ])
+      : [0, 0];
+    return NextResponse.json({ donor, eligible, requests, referred, helped, lifeSaver });
   } catch (e) {
     console.error("[BLOOD_ME_GET]", e);
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });

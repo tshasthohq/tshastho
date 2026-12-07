@@ -43,6 +43,7 @@ const NAV = [
   { href: "/pharmacy/staff", icon: UserCog, label: "Staff" },
   { href: "/pharmacy/dues", icon: DollarSign, label: "Dues" },
   { href: "/pharmacy/finance", icon: Wallet, label: "Finance" },
+  { href: "/pharmacy/delivery-payouts", icon: Truck, label: "Delivery payouts" },
   { href: "/pharmacy/prescriptions", icon: FileText, label: "Rx Verify" },
   { href: "/pharmacy/returns", icon: RotateCcw, label: "Returns" },
   { href: "/pharmacy/branches", icon: Building2, label: "Branches" },

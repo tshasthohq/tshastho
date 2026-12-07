@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import AddDoctorButton from '@/components/admin/AddDoctorButton';
+import EditDoctorButton from '@/components/admin/EditDoctorButton';
 import OutreachPanel from '@/components/admin/OutreachPanel';
 
 type Doc = {
@@ -120,6 +121,7 @@ export default function AdminDoctorsPage() {
                 <p className="text-sm text-slate-600 mt-1">{[d.degrees, d.specialty, d.district].filter(Boolean).join(' · ')}</p>
               </div>
               <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${COLOR[d.claimStatus]}`}>{d.claimStatus}</span>
+            <EditDoctorButton doctorId={d.id} />
             </div>
             {d.claimStatus === 'UNCLAIMED' && d.claims?.some((c: any) => c.status === 'REJECTED') && (
               <div className="mt-3 p-3 rounded-lg bg-red-50 text-sm space-y-2">

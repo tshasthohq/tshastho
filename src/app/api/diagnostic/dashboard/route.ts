@@ -72,13 +72,17 @@ export async function GET() {
       }
     }
     let expense: number | null = null;
+  let rentIn = 0;
     if (isOwner) {
       const ex = await prisma.diagnosticExpense.findMany({ where: { diagnosticId: did, date: { gte: startOf(today), lte: endOf(today) }, voidedAt: null }, select: { amount: true } });
       expense = r2(ex.reduce((s, e) => s + n(e.amount), 0));
+    const rp = await prisma.diagnosticDoctorRentPayment.findMany({ where: { diagnosticId: did, paidAt: { gte: startOf(today), lte: endOf(today) }, voidedAt: null }, select: { amount: true } });
+    rentIn = r2(rp.reduce((s, e) => s + n(e.amount), 0));
     }
     moneyOut = {
       collectionToday: r2(collection), refundsToday: r2(refunds), expenseToday: expense,
-      netToday: expense == null ? null : r2(collection - refunds - expense),
+      netToday: expense == null ? null : r2(collection + rentIn - refunds - expense),
+      rentToday: rentIn,
       billedToday: r2(live.reduce((s, o) => s + n(o.total), 0)),
       dueTotal: r2(dueRows.filter((o) => !DEAD.has(String(o.status))).reduce((s, o) => s + n(o.due), 0)),
       trend: Array.from(day.entries()).map(([d, v]) => ({ d, v: r2(v) })),

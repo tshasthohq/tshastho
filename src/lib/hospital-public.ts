@@ -91,6 +91,7 @@ export async function getPublicHospital(slug: string) {
       phone: true,
       email: true,
       verifiedAt: true,
+      isListing: true,
       branches: {
         where: { isActive: true, deletedAt: null },
         orderBy: { isMain: 'desc' },

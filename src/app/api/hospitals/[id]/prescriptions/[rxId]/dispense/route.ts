@@ -5,6 +5,7 @@ import { canAccessBranch, getClientIp, logHospitalAudit, requireHospitalAccess }
 import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { fromCents, invoiceStatus, toCents } from '@/lib/hospital-billing';
 import { DISPENSE_ROLES } from '@/lib/hospital-rx';
+import { StockErr, applyStockMove, stockKey } from '@/lib/hospital-stock';
 
 const schema = z.object({
   createBill: z.boolean().default(true),
@@ -69,6 +70,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         },
         select: { id: true },
       });
+      // Deduct hospital stock for matching, active items (no match = dispense works as before)
+      for (const l of lines) {
+        const stockItem = await tx.hospitalStockItem.findUnique({
+          where: { hospitalId_nameKey: { hospitalId: id, nameKey: stockKey(l.medicineName) } },
+          select: { id: true, isActive: true },
+        });
+        if (stockItem && stockItem.isActive) {
+          await applyStockMove(tx, {
+            hospitalId: id, itemId: stockItem.id, branchId, type: 'DISPENSE', delta: -l.qty,
+            userId: user.id, reason: l.medicineName, refType: 'RX_DISPENSE', refId: d.id,
+          });
+        }
+      }
+
       let invoiceId: string | null = null;
       if (b.createBill && totalC > 0) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'inv|' + branchId}))`;
@@ -118,6 +133,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     });
     return NextResponse.json({ success: true, dispense: result }, { status: 201 });
   } catch (e: any) {
+    if (e instanceof StockErr) return errorResponse(ErrorCodes.CONFLICT, e.message + ' (check Stock page)', 409);
     if (e instanceof z.ZodError) return errorResponse(ErrorCodes.VALIDATION_ERROR, e.issues[0].message, 400);
     if (e?.code === 'P2002') return errorResponse(ErrorCodes.CONFLICT, 'This prescription is already dispensed', 409);
     console.error('[RX_DISPENSE]', e);

@@ -28,6 +28,31 @@ export default function ReceptionPage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [f, setF] = useState<any>(emptyF);
+  const [lookupRes, setLookupRes] = useState<any[]>([]);
+  const [picked, setPicked] = useState<any>(null);
+  const [asReport, setAsReport] = useState(false);
+
+  useEffect(() => {
+    if (!show || picked) { setLookupRes([]); return; }
+    const q = (f.name || "").trim();
+    if (q.length < 2) { setLookupRes([]); return; }
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch("/api/doctor/reception/lookup?q=" + encodeURIComponent(q), { credentials: "include" });
+        const d = await r.json();
+        setLookupRes(d.patients || []);
+      } catch {}
+    }, 300);
+    return () => clearTimeout(t);
+  }, [f.name, show, picked]);
+
+  const pickPatient = (pt: any) => {
+    setPicked(pt);
+    setF((x: any) => ({ ...x, name: pt.name, phone: pt.phone || x.phone }));
+    setAsReport(false);
+    setLookupRes([]);
+  };
+  const clearPicked = () => { setPicked(null); setAsReport(false); };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,7 +72,7 @@ export default function ReceptionPage() {
   const list = serials.filter((s) => !schedId || s.scheduleId === schedId);
   const active = list.filter((s) => !["CANCELLED", "NO_SHOW"].includes(s.status));
 
-  const openNew = () => { setF({ ...emptyF, fee: sched ? String(sched.consultationFee || "") : "" }); setMsg(""); setShow(true); };
+  const openNew = () => { setF({ ...emptyF, fee: sched ? String(sched.consultationFee || "") : "" }); setMsg(""); setPicked(null); setAsReport(false); setLookupRes([]); setShow(true); };
 
   const create = async () => {
     if (!sched) { setMsg(T("Age session select korun")); return; }
@@ -56,7 +81,7 @@ export default function ReceptionPage() {
     try {
       const r = await fetch("/api/doctor/reception/serial", {
         method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-        body: JSON.stringify({ scheduleId: sched.id, date, source: f.source, name: f.name, phone: f.phone || undefined, fee: f.fee === "" ? undefined : Number(f.fee), collectNow: !!f.collectNow }),
+        body: JSON.stringify({ scheduleId: sched.id, date, source: f.source, localPatientId: picked ? picked.id : undefined, reportVisit: asReport && !!picked, name: f.name, phone: f.phone || undefined, fee: f.fee === "" ? undefined : Number(f.fee), collectNow: !!f.collectNow }),
       });
       const d = await r.json();
       if (r.ok) { setShow(false); load(); alert(T("Serial") + " #" + d.serialNo + " (~" + d.time + ")"); }
@@ -152,7 +177,33 @@ export default function ReceptionPage() {
           <div className="bg-white rounded-2xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto space-y-3">
             <h2 className="font-bold text-slate-800">{T("New serial")}</h2>
             {msg && <div className="bg-red-50 text-red-700 text-sm rounded-xl px-3 py-2">{msg}</div>}
-            <div><label className={lbl}>{T("Rogi-r naam *")}</label><input className={inp} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
+            <div>
+              <label className={lbl}>{T("Rogi-r naam *")}</label>
+              <input className={inp} value={f.name} onChange={(e) => { if (picked) clearPicked(); setF({ ...f, name: e.target.value }); }} />
+              {!picked && lookupRes.length > 0 && (
+                <div className="mt-1 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase text-slate-400 bg-slate-50">{T("Existing patients")}</div>
+                  {lookupRes.map((pt) => (
+                    <button key={pt.id} type="button" onClick={() => pickPatient(pt)} className="w-full text-left px-4 py-2.5 border-t border-slate-100 active:bg-blue-50">
+                      <div className="text-sm font-semibold text-slate-800 flex items-center gap-2">{pt.name}{pt.reportVisit && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">{T("Report?")}</span>}</div>
+                      <div className="text-xs text-slate-500">{pt.phone || ""}{pt.lastRxDate ? " · Rx " + new Date(pt.lastRxDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) : ""}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {picked && (
+                <div className="mt-2 rounded-xl bg-blue-50 border border-blue-100 px-3 py-2 text-xs font-semibold text-blue-700 flex items-center justify-between">
+                  <span>{T("Existing patient selected")}</span>
+                  <button type="button" onClick={clearPicked} className="underline">{T("Change")}</button>
+                </div>
+              )}
+              {picked && picked.reportVisit && (
+                <label className="mt-2 flex items-start gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-sm font-semibold text-emerald-800">
+                  <input type="checkbox" className="mt-0.5" checked={asReport} onChange={(e) => setAsReport(e.target.checked)} />
+                  <span>{T("Report visit (no fee)")}<span className="block text-[11px] font-normal opacity-80">{T("Last Rx")}: {picked.lastRxNo} · {picked.freeDays} {T("days")}</span></span>
+                </label>
+              )}
+            </div>
             <div><label className={lbl}>{T("Phone")}</label><input className={inp} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
             <div>
               <label className={lbl}>{T("Kibhabe elo")}</label>

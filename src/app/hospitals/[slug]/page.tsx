@@ -31,6 +31,7 @@ export default async function HospitalDetailPage({ params }: Params) {
     phone: h.phone,
     email: h.email,
     verified: !!h.verifiedAt,
+    isListing: h.isListing,
     branches: h.branches.map((b) => ({
       id: b.id,
       name: b.name,

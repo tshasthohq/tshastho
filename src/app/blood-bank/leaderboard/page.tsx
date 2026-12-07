@@ -6,7 +6,7 @@ import Link from "next/link";
 type Row = { name: string; count: number };
 
 export default function LeaderboardPage() {
-  const [data, setData] = useState<{ teams: Row[]; districts: Row[]; minTeam: number } | null>(null);
+  const [data, setData] = useState<{ teams: Row[]; monthTeams?: Row[]; monthLabel?: string; districts: Row[]; minTeam: number } | null>(null);
   const [err, setErr] = useState("");
   const [team, setTeam] = useState("");
   const [copied, setCopied] = useState(false);
@@ -51,6 +51,15 @@ export default function LeaderboardPage() {
 
         {data && (
           <>
+            <section>
+              <h2 className="font-bold text-slate-900 mb-1">Team challenge: {data.monthLabel || "This month"}</h2>
+              <p className="text-xs text-slate-500 mb-2">New donors who joined through each team this month.</p>
+              {(data.monthTeams || []).length === 0 ? (
+                <p className="text-sm text-slate-500">No team has 2 new donors this month yet. Share your team link to lead the challenge!</p>
+              ) : (
+                <List rows={data.monthTeams || []} />
+              )}
+            </section>
             <section>
               <h2 className="font-bold text-slate-900 mb-2">Top teams</h2>
               {data.teams.length === 0 ? (

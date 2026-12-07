@@ -10,6 +10,8 @@ export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const R = rangeOf(sp.get("from"), sp.get("to"));
   const cf = await cashFlow(prisma, did, R.gte, R.lte);
+  const rentRows = await prisma.diagnosticDoctorRentPayment.findMany({ where: { diagnosticId: did, paidAt: { gte: R.gte, lte: R.lte }, voidedAt: null }, select: { amount: true } });
+  const rentIncome = r2(rentRows.reduce((s: number, x: any) => s + n(x.amount), 0));
 
   const method: Record<string, { in: number; refund: number }> = {};
   const dayMap = new Map<string, number>();
@@ -101,7 +103,8 @@ export async function GET(req: Request) {
     range: { from: R.from, to: R.to },
     kpi: {
       collection: r2(collection), refunds: r2(refunds), expenseTotal, commissionPaid,
-      net: r2(collection - refunds - expenseTotal - commissionPaid),
+      net: r2(collection + rentIncome - refunds - expenseTotal - commissionPaid),
+      doctorRent: rentIncome,
       billed, discount, rangeDue, orders: live.length, cancelled: orders.length - live.length, commissionEarned,
     },
     method, daily, expensesByCat: [...catMap.entries()].map(([category, amount]) => ({ category, amount: r2(amount) })).sort((a, b) => b.amount - a.amount),

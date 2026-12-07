@@ -8,6 +8,7 @@ import MobileTopBar from "@/components/doctors/MobileTopBar";
 import PatientBottomNav from "@/components/doctors/PatientBottomNav";
 import { useAuth } from "@/hooks/useAuth";
 import { Art } from "@/components/doctors/art";
+import ClaimHospital from "./ClaimHospital";
 import { Cover, HospitalNav, Stars, TrustStrip, deptIcon, svcIcon, typeLabel, useSavedHospitals } from "./shared";
 
 export type HBranch = {
@@ -24,7 +25,7 @@ export type HospitalDetailData = {
   id: string; slug: string; name: string; nameBn: string | null; logo: string | null; cover: string | null; about: string | null;
   type: string; website: string | null; phone: string | null; email: string | null; verified: boolean;
   branches: HBranch[]; doctors: HDoctor[]; gallery: string[];
-  rating: number; reviews: number; views: number; established: number | null; tourVideoUrl: string | null;
+  isListing?: boolean; rating: number; reviews: number; views: number; established: number | null; tourVideoUrl: string | null;
   faqs: { q: string; a: string }[]; dist: number[];
   latest: { id: string; rating: number; comment: string | null; createdAt: string; name: string; avatar: string | null }[];
 };
@@ -461,6 +462,9 @@ function Locations({ d, px }: { d: HospitalDetailData; px: string }) {
               {b.emergencyPhone && <a href={`tel:${b.emergencyPhone}`} className="inline-flex items-center gap-1.5 text-red-600 font-semibold"><Siren size={14} />{b.emergencyPhone}</a>}
             </div>
             <a href={mapHref(b)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-blue-200 text-[13.5px] font-bold text-blue-600"><Navigation size={14} />{t("hd.direction", "Get Direction")}</a>
+              {b.latitude != null && b.longitude != null && (
+                <iframe title="Map" loading="lazy" className="mt-3 h-44 w-full rounded-2xl border border-blue-100" src={`https://www.openstreetmap.org/export/embed.html?bbox=${b.longitude - 0.006}%2C${b.latitude - 0.004}%2C${b.longitude + 0.006}%2C${b.latitude + 0.004}&layer=mapnik&marker=${b.latitude}%2C${b.longitude}`} />
+              )}
           </div>))}
       </div>
     </section>
@@ -718,7 +722,11 @@ export default function HospitalDetail({ data: d }: { data: HospitalDetailData }
           </div>
           <aside className="space-y-5">
             <BookingCard d={d} m={m} px="d-" />
-            <ContactCard d={d} m={m} />
+            <>{d.isListing && (
+          <div className="mb-3 rounded-2xl border border-blue-100 bg-blue-50 p-3 text-[13px] text-blue-800">
+            {t("hd.listing", "Information listing: this hospital is listed by Tshastho. Online booking is not available, please call the hospital directly.")}
+          </div>
+        )}{d.isListing && <ClaimHospital hospitalId={d.id} hospitalName={d.name} />}<ContactCard d={d} m={m} /></>
             <Highlights d={d} m={m} />
           </aside>
         </div>
@@ -749,7 +757,11 @@ export default function HospitalDetail({ data: d }: { data: HospitalDetailData }
         <Reviews d={d} px="m-" />
         <Locations d={d} px="m-" />
         <Faqs d={d} m={m} px="m-" />
-        <ContactCard d={d} m={m} />
+        <>{d.isListing && (
+          <div className="mb-3 rounded-2xl border border-blue-100 bg-blue-50 p-3 text-[13px] text-blue-800">
+            {t("hd.listing", "Information listing: this hospital is listed by Tshastho. Online booking is not available, please call the hospital directly.")}
+          </div>
+        )}{d.isListing && <ClaimHospital hospitalId={d.id} hospitalName={d.name} />}<ContactCard d={d} m={m} /></>
         <TrustStrip hotline={hotline} />
       </div>
       <div className={hasNav ? "h-[148px]" : "h-[84px]"} aria-hidden />

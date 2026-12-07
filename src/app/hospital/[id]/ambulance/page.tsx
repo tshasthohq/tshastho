@@ -101,6 +101,7 @@ export default function AmbulancePage() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold text-slate-500">{t.tripNo} · {t.ambulance?.regNo} ({t.ambulance?.type})</p>
+          <Link href={`/hospital/${id}/ambulance/${t.id}/print`} className="text-xs font-semibold text-blue-700 underline">Print slip</Link>
                   <p className="text-base font-bold text-slate-900">{t.patientName}</p>
                   <p className="text-sm text-slate-700">{t.pickup} → {t.destination}</p>
                   <p className="text-xs text-slate-500">Driver: {t.ambulance?.driverName}{t.ambulance?.driverPhone ? ` · ${t.ambulance.driverPhone}` : ""}</p>

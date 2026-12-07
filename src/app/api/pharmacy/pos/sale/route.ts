@@ -354,7 +354,11 @@ export async function POST(req: Request) {
     if (error instanceof z.ZodError) {
       return errorResponse(ErrorCodes.VALIDATION_ERROR, error.issues[0].message, 400);
     }
-    console.error('[POS_SALE]', error instanceof Error ? error.message : error);
-    return errorResponse(ErrorCodes.INTERNAL_ERROR, error instanceof Error ? error.message : 'Sale failed', 500);
+    const msg = error instanceof Error ? error.message : 'Sale failed';
+    if (/^(Insufficient stock|Batch stock insufficient)/.test(msg)) {
+      return errorResponse(ErrorCodes.CONFLICT, msg, 409);
+    }
+    console.error('[POS_SALE]', msg);
+    return errorResponse(ErrorCodes.INTERNAL_ERROR, process.env.NODE_ENV === 'production' ? 'Sale failed' : msg, 500);
   }
 }

@@ -10,16 +10,18 @@ export default function CertificatePage() {
   const { user } = useAuth();
   const [total, setTotal] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [donorId, setDonorId] = useState("");
 
   useEffect(() => {
     fetch("/api/blood/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("load"))))
-      .then((d) => setTotal(d?.donor ? Number(d.donor.totalDonations) || 0 : 0))
+      .then((d) => { setDonorId(d?.donor?.id ? String(d.donor.id) : ""); setTotal(d?.donor ? Number(d.donor.totalDonations) || 0 : 0); })
       .catch(() => setFailed(true));
   }, []);
 
   const name = (((user as any)?.name as string | undefined) || "").trim() || "Blood Donor";
   const b = badgeFor(total ?? 0);
+  const serial = donorId ? `TSH-${donorId.slice(-6).toUpperCase()}-${String(total ?? 0).padStart(3, "0")}` : "";
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   async function share() {
@@ -57,7 +59,7 @@ export default function CertificatePage() {
       g.fillText(`\u{1F3C5} ${b.current.label}`, W / 2, 790);
     }
     g.font = "28px sans-serif"; g.fillStyle = "#94a3b8";
-    g.fillText(`Issued on ${date}`, W / 2, 900);
+    g.fillText(`Issued on ${date}${serial ? "  •  " + serial : ""}`, W / 2, 900);
     g.font = "24px sans-serif"; g.fillText("Not a medical document", W / 2, 950);
     const blob: Blob | null = await new Promise((r) => c.toBlob((x) => r(x), "image/png"));
     if (!blob) return;
@@ -125,7 +127,7 @@ export default function CertificatePage() {
             🏅 {b.current.label}
           </p>
         )}
-        <p className="text-xs text-slate-400 mt-6">Issued on {date}</p>
+        <p className="text-xs text-slate-400 mt-6">Issued on {date}{serial ? ` • ${serial}` : ""}</p>
         <p className="text-[10px] text-slate-400 mt-1">
           A recognition of appreciation based on donations recorded on Tshastho. It is not a medical document.
         </p>

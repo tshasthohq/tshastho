@@ -171,6 +171,7 @@ export default function BloodBankDashboard() {
     { t: "Requests", d: "Patients near you", icon: Droplet, tone: "red", href: "/blood-bank/requests" },
     { t: "Donation camps", d: "Organise and track camps", icon: CalendarDays, tone: "red", href: "/blood-bank/dashboard/camps" },
     { t: "Bank location", d: "Show distance to patients", icon: MapPin, tone: "red", href: "/blood-bank/dashboard/location" },
+    { t: "Donor poster", d: "Print a QR poster to get donors", icon: ShieldCheck, tone: "amber", href: "/blood-bank/poster" },
     { t: "Expired bags", d: "Review and discard", icon: Trash2, tone: "slate", onClick: () => goBags("EXPIRED") },
   ];
 

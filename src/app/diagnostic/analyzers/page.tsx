@@ -1,0 +1,225 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
+
+const inp = "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400";
+const CATS = ["HEMATOLOGY", "BIOCHEMISTRY", "IMMUNOASSAY", "URINE", "COAGULATION", "BLOOD_GAS", "ELECTROLYTE", "OTHER"];
+const CBC = [["WBC", "WBC"], ["RBC", "RBC"], ["HGB", "Hemoglobin"], ["HCT", "HCT"], ["MCV", "MCV"], ["MCH", "MCH"], ["MCHC", "MCHC"], ["PLT", "Platelet"], ["RDW-CV", "RDW-CV"]];
+const post = (url: string, method: string, body: any) => fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+function Modal({ title, children, onClose, wide }: any) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 md:items-center" onClick={onClose}>
+      <div className={`max-h-[90vh] w-full overflow-auto rounded-2xl bg-white p-4 ${wide ? "max-w-3xl" : "max-w-md"}`} onClick={(e) => e.stopPropagation()}>
+        <div className="mb-3 flex justify-between"><h3 className="font-semibold">{title}</h3><button onClick={onClose}>✕</button></div>
+        <div className="space-y-2">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export default function AnalyzersPage() {
+  const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER"]);
+  const [rows, setRows] = useState<any[]>([]);
+  const [catalog, setCatalog] = useState<any[]>([]);
+  const [msg, setMsg] = useState("");
+  const [add, setAdd] = useState<any>(null);
+  const [keyShown, setKeyShown] = useState<string | null>(null);
+  const [map, setMap] = useState<{ a: any; rows: any[] } | null>(null);
+  const [paste, setPaste] = useState<{ a: any; raw: string } | null>(null);
+  const [conn, setConn] = useState<any>(null);
+  const [setup, setSetup] = useState<{ ids: string[] } | null>(null);
+
+  const load = useCallback(async () => {
+    const j = await fetch("/api/diagnostic/analyzers").then((r) => r.json()).catch(() => ({}));
+    if (j.success) { setRows(j.rows); setCatalog(j.catalog); }
+  }, []);
+  useEffect(() => { if (user) load(); }, [user, load]);
+  const options = useMemo(() => catalog.flatMap((r: any) => r.models.map((m: string) => ({ company: r.company, model: m, category: r.category, protocol: r.protocol }))), [catalog]);
+  const companies = useMemo(() => [...new Set(options.map((o: any) => o.company))], [options]);
+  if (loading || !user) return null;
+  const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 3500); };
+
+  const pickModel = (model: string) => {
+    const o = options.find((x: any) => x.company === add.company && x.model === model);
+    setAdd({ ...add, model, ...(o ? { category: o.category, protocol: o.protocol } : {}) });
+  };
+  const create = async () => {
+    const company = add.company === "__other" ? add.companyText : add.company;
+    const model = add.model === "__other" || add.company === "__other" ? add.modelText : add.model;
+    const r = await post("/api/diagnostic/analyzers", "POST", { name: add.name || `${company} ${model}`, company, model, category: add.category, protocol: add.protocol, connection: add.connection, notes: add.notes || undefined });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { setAdd(null); setKeyShown(j.key); load(); } else flash(j.message || "Save hoyni");
+  };
+  const openMap = async (a: any) => {
+    const j = await fetch(`/api/diagnostic/analyzers/${a.id}/map`).then((r) => r.json()).catch(() => ({}));
+    setMap({ a, rows: j.rows || [] });
+  };
+  const saveMap = async () => {
+    if (!map) return;
+    const r = await post(`/api/diagnostic/analyzers/${map.a.id}/map`, "PUT", { rows: map.rows.filter((x) => x.instrumentCode && x.rowName).map((x) => ({ ...x, factor: Number(x.factor) || 1 })) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { setMap(null); load(); flash("Mapping save hoyeche"); } else flash(j.message || "Save hoyni");
+  };
+  const doPaste = async () => {
+    if (!paste) return;
+    const r = await post(`/api/diagnostic/analyzers/${paste.a.id}/import`, "POST", { raw: paste.raw });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { setPaste(null); load(); flash(`Inbox-e gelo: ${j.stored}ta (duplicate ${j.duplicate})`); } else flash(j.message || "Hoyni");
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-4 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow">
+        <div><h1 className="text-xl font-bold">Lab Analyzers</h1><p className="text-sm opacity-90">Je kono company/model, select kore jore dao</p></div>
+        <div className="flex gap-2">
+          <a href="/diagnostic/analyzers/inbox" className="rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold">Result Inbox</a>
+          <button onClick={() => setSetup({ ids: rows.filter((x) => x.bridgeConfig && x.isActive).map((x) => x.id) })} className="rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold">⬇ Lab PC Setup</button>
+          <button onClick={() => setAdd({ company: companies[1] || "", model: "", modelText: "", companyText: "", name: "", category: "OTHER", protocol: "ASTM", connection: "BRIDGE", notes: "" })} className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-blue-700">+ Machine</button>
+        </div>
+      </div>
+      {msg && <div className="rounded-xl bg-teal-50 p-3 text-sm text-teal-800">{msg}</div>}
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {rows.map((r) => (
+          <div key={r.id} className={`rounded-2xl border bg-white p-4 shadow-sm ${r.isActive ? "" : "opacity-60"}`}>
+            <div className="flex items-start justify-between">
+              <div><div className="font-semibold">{r.name}</div><div className="text-xs text-slate-500">{r.company} {r.model} · {r.category}</div></div>
+              <span className="rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-700">{r.protocol}</span>
+            </div>
+            <div className="mt-2 text-xs text-slate-500">Key: azk_…{r.keyHint} · Last seen: {r.lastSeenAt ? new Date(r.lastSeenAt).toLocaleString("en-GB") : "kokhono na"}</div>
+            <div className="mt-1 text-xs">Mapped codes: <b>{r.mapCount}</b> · Inbox pending: <b className={r.pending ? "text-amber-600" : ""}>{r.pending}</b></div>
+            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              <button onClick={() => openMap(r)} className="rounded-lg bg-slate-100 px-3 py-1.5 font-medium">Mapping</button>
+              <button onClick={() => setConn({ a: r, c: r.bridgeConfig || { type: "tcp-server", port: 5001, baudRate: 9600, parity: "none" } })} className="rounded-lg bg-slate-100 px-3 py-1.5 font-medium">Connection{r.bridgeConfig ? " ✓" : ""}</button>
+              <button onClick={() => setPaste({ a: r, raw: "" })} className="rounded-lg bg-slate-100 px-3 py-1.5 font-medium">Test paste</button>
+              <button onClick={async () => { if (!confirm("Notun key nile purano key kaj korbe na. Nishchit?")) return; const j = await (await post(`/api/diagnostic/analyzers?id=${r.id}`, "PATCH", { regenerateKey: true })).json(); if (j.key) setKeyShown(j.key); load(); }} className="rounded-lg bg-slate-100 px-3 py-1.5 font-medium">New key</button>
+              <button onClick={async () => { await post(`/api/diagnostic/analyzers?id=${r.id}`, "PATCH", { isActive: !r.isActive }); load(); }} className="rounded-lg bg-slate-100 px-3 py-1.5 font-medium">{r.isActive ? "Deactivate" : "Activate"}</button>
+            </div>
+          </div>
+        ))}
+        {rows.length === 0 && <div className="col-span-full rounded-2xl border border-dashed p-8 text-center text-sm text-slate-500">Ekhono kono machine jora hoyni</div>}
+      </div>
+
+      {add && (
+        <Modal title="Notun machine" onClose={() => setAdd(null)}>
+          <label className="text-xs">Company</label>
+          <select className={inp} value={add.company} onChange={(e) => setAdd({ ...add, company: e.target.value, model: "" })}>
+            {companies.map((c: any) => <option key={c}>{c}</option>)}<option value="__other">Other (nijer lekho)</option>
+          </select>
+          {add.company === "__other" ? (
+            <><input className={inp} placeholder="Company naam" value={add.companyText} onChange={(e) => setAdd({ ...add, companyText: e.target.value })} />
+              <input className={inp} placeholder="Model" value={add.modelText} onChange={(e) => setAdd({ ...add, modelText: e.target.value })} /></>
+          ) : (
+            <><label className="text-xs">Model</label>
+              <select className={inp} value={add.model} onChange={(e) => pickModel(e.target.value)}>
+                <option value="">Select</option>{options.filter((o: any) => o.company === add.company).map((o: any) => <option key={o.model}>{o.model}</option>)}<option value="__other">Other model (nijer lekho)</option>
+              </select>
+              {add.model === "__other" && <input className={inp} placeholder="Model naam" value={add.modelText} onChange={(e) => setAdd({ ...add, modelText: e.target.value })} />}</>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <div><label className="text-xs">Category</label><select className={inp} value={add.category} onChange={(e) => setAdd({ ...add, category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></div>
+            <div><label className="text-xs">Protocol</label><select className={inp} value={add.protocol} onChange={(e) => setAdd({ ...add, protocol: e.target.value })}><option>ASTM</option><option>HL7</option><option>CSV</option></select></div>
+          </div>
+          <input className={inp} placeholder="Display naam (optional, jemon Lab-1 CBC)" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
+          <div className="text-[11px] text-slate-500">Protocol ekta suggestion. Machine-er manual-e ASTM/HL7 ki ache dekhe thik kore nao.</div>
+          <button onClick={create} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Add machine</button>
+        </Modal>
+      )}
+
+      {keyShown && (
+        <Modal title="Machine key (ekbar-i dekhabe)" onClose={() => setKeyShown(null)}>
+          <div className="break-all rounded-xl bg-slate-100 p-3 font-mono text-xs">{keyShown}</div>
+          <button onClick={() => navigator.clipboard?.writeText(keyShown)} className="w-full rounded-xl bg-blue-600 py-2 text-sm font-semibold text-white">Copy</button>
+          <div className="text-[11px] text-slate-500">Ei key lab PC-r bridge-e dite hobe. Hariye gele "New key" nao.</div>
+          <pre className="overflow-auto rounded-xl bg-slate-900 p-3 text-[11px] text-teal-200">{`{ "server": "${typeof window !== "undefined" ? window.location.origin : ""}",\n  "channels": [ { "name": "machine", "type": "tcp-server", "port": 5001, "key": "${keyShown}" } ] }`}</pre>
+        </Modal>
+      )}
+
+      {map && (
+        <Modal title={`Mapping — ${map.a.name}`} onClose={() => setMap(null)} wide>
+          <div className="text-[11px] text-slate-500">Instrument code (machine-er parameter) → Lab report-er row naam. Factor: unit milate (default 1).</div>
+          {map.rows.map((x, i) => (
+            <div key={i} className="grid grid-cols-6 gap-2">
+              <input className={`${inp} col-span-2`} placeholder="Code (HGB)" value={x.instrumentCode} onChange={(e) => setMap({ ...map, rows: map.rows.map((y, j) => (j === i ? { ...y, instrumentCode: e.target.value } : y)) })} />
+              <input className={`${inp} col-span-3`} placeholder="Row naam (Hemoglobin)" value={x.rowName} onChange={(e) => setMap({ ...map, rows: map.rows.map((y, j) => (j === i ? { ...y, rowName: e.target.value } : y)) })} />
+              <input className={inp} placeholder="x1" value={x.factor ?? 1} onChange={(e) => setMap({ ...map, rows: map.rows.map((y, j) => (j === i ? { ...y, factor: e.target.value } : y)) })} />
+            </div>
+          ))}
+          <div className="flex gap-2">
+            <button onClick={() => setMap({ ...map, rows: [...map.rows, { instrumentCode: "", rowName: "", factor: 1 }] })} className="rounded-xl bg-slate-100 px-3 py-2 text-sm">+ Row</button>
+            <button onClick={() => setMap({ ...map, rows: [...map.rows, ...CBC.filter(([c]) => !map.rows.some((y) => y.instrumentCode.toUpperCase() === c)).map(([c, n]) => ({ instrumentCode: c, rowName: n, factor: 1 }))] })} className="rounded-xl bg-slate-100 px-3 py-2 text-sm">CBC starter</button>
+          </div>
+          <button onClick={saveMap} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Save mapping</button>
+        </Modal>
+      )}
+
+      {conn && (
+        <Modal title={`Connection — ${conn.a.name}`} onClose={() => setConn(null)}>
+          <select className={inp} value={conn.c.type} onChange={(e) => setConn({ ...conn, c: { ...conn.c, type: e.target.value } })}>
+            <option value="tcp-server">LAN: machine amader PC-te pathay (TCP server)</option>
+            <option value="tcp-client">LAN: amra machine-e connect kori (TCP client)</option>
+            <option value="serial">Serial / USB (COM port)</option>
+            <option value="folder">Folder (machine CSV/text file export kore)</option>
+          </select>
+          {conn.c.type === "tcp-client" && <input className={inp} placeholder="Machine IP (192.168.1.50)" value={conn.c.host || ""} onChange={(e) => setConn({ ...conn, c: { ...conn.c, host: e.target.value } })} />}
+          {(conn.c.type === "tcp-server" || conn.c.type === "tcp-client") && <input type="number" className={inp} placeholder="Port" value={conn.c.port || ""} onChange={(e) => setConn({ ...conn, c: { ...conn.c, port: e.target.value } })} />}
+          {conn.c.type === "serial" && (
+            <>
+              <input className={inp} placeholder="COM port (COM3)" value={conn.c.path || ""} onChange={(e) => setConn({ ...conn, c: { ...conn.c, path: e.target.value } })} />
+              <div className="grid grid-cols-2 gap-2">
+                <select className={inp} value={conn.c.baudRate || 9600} onChange={(e) => setConn({ ...conn, c: { ...conn.c, baudRate: e.target.value } })}>{[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200].map((b) => <option key={b}>{b}</option>)}</select>
+                <select className={inp} value={conn.c.parity || "none"} onChange={(e) => setConn({ ...conn, c: { ...conn.c, parity: e.target.value } })}><option>none</option><option>even</option><option>odd</option></select>
+              </div>
+            </>
+          )}
+          {conn.c.type === "folder" && <input className={inp} placeholder="Folder (C:\\LabExport\\cbc)" value={conn.c.path || ""} onChange={(e) => setConn({ ...conn, c: { ...conn.c, path: e.target.value } })} />}
+          <div className="text-[11px] text-slate-500">Serial-er baud/parity machine-er manual-e ache. Na jani hole 9600 / none diye dekho.</div>
+          <button onClick={async () => {
+            const c = conn.c;
+            const body: any = { type: c.type };
+            if (c.port) body.port = Number(c.port);
+            if (c.host) body.host = c.host;
+            if (c.path) body.path = c.path;
+            if (c.type === "serial") { body.baudRate = Number(c.baudRate) || 9600; body.parity = c.parity || "none"; }
+            const r = await post(`/api/diagnostic/analyzers?id=${conn.a.id}`, "PATCH", { bridgeConfig: body });
+            const j = await r.json().catch(() => ({}));
+            if (r.ok) { setConn(null); load(); flash("Connection save hoyeche"); } else flash(j.message || "Save hoyni");
+          }} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Save</button>
+        </Modal>
+      )}
+
+      {setup && (
+        <Modal title="Lab PC Setup (ek file, double-click)" onClose={() => setSetup(null)}>
+          <div className="text-[12px] text-slate-600">Je machine-gulo ei PC-te connect hobe segulo tick koro. Download kora .bat file lab PC-te double-click kore Yes dao, baki sob nije hobe.</div>
+          {rows.map((r) => (
+            <label key={r.id} className={`flex items-center gap-2 rounded-xl border p-2 text-sm ${r.bridgeConfig ? "" : "opacity-50"}`}>
+              <input type="checkbox" disabled={!r.bridgeConfig || !r.isActive} checked={setup.ids.includes(r.id)} onChange={(e) => setSetup({ ids: e.target.checked ? [...setup.ids, r.id] : setup.ids.filter((x) => x !== r.id) })} />
+              <span>{r.name} <span className="text-xs text-slate-500">{r.bridgeConfig ? r.bridgeConfig.type : "Connection set koro"}</span></span>
+            </label>
+          ))}
+          <div className="rounded-xl bg-amber-50 p-2 text-[11px] text-amber-800">Download korle tick kora machine-er key notun hobe. Age kono bridge cholle seta bondho hoye notun file-ta chalate hobe.</div>
+          <button disabled={!setup.ids.length} onClick={async () => {
+            const r = await post("/api/diagnostic/analyzers/bridge-setup", "POST", { ids: setup.ids, server: window.location.origin });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) return flash(j.message || "Hoyni");
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([j.content], { type: "application/octet-stream" }));
+            a.download = j.filename;
+            a.click();
+            setSetup(null); load();
+            flash("Download hoyeche. Lab PC-te file double-click korun (Windows warning dile More info, Run anyway)");
+          }} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white disabled:opacity-40">⬇ Setup file download</button>
+        </Modal>
+      )}
+
+      {paste && (
+        <Modal title={`Test paste — ${paste.a.name} (${paste.a.protocol})`} onClose={() => setPaste(null)} wide>
+          <div className="text-[11px] text-slate-500">Machine-er raw {paste.a.protocol} text ba CSV (sampleId,code,value,unit) paste koro. Inbox-e jabe.</div>
+          <textarea rows={10} className={`${inp} font-mono text-xs`} value={paste.raw} onChange={(e) => setPaste({ ...paste, raw: e.target.value })} />
+          <button onClick={doPaste} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Inbox-e pathao</button>
+        </Modal>
+      )}
+    </div>
+  );
+}

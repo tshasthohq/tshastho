@@ -9,7 +9,7 @@ const addDays = (s: string, k: number) => ymd(new Date(at(s) + k * DAY));
 const daysBetween = (a: string, b: string) => Math.round((at(b) - at(a)) / DAY) + 1;
 
 async function period(did: string, R: ReturnType<typeof rangeOf>) {
-  const [pays, exps, outs, orders, batches] = await Promise.all([
+  const [pays, exps, outs, orders, batches, rents] = await Promise.all([
     prisma.diagnosticOrderPayment.findMany({
       where: { createdAt: { gte: R.gte, lte: R.lte }, order: { diagnosticId: did } },
       select: { amount: true, method: true, isRefund: true, createdAt: true, order: { select: { branchId: true } } },
@@ -29,6 +29,10 @@ async function period(did: string, R: ReturnType<typeof rangeOf>) {
     prisma.diagnosticInventoryBatch.findMany({
       where: { diagnosticId: did, receivedDate: { gte: R.from, lte: R.to } },
       select: { qtyIn: true, costPerUnit: true },
+    }),
+    prisma.diagnosticDoctorRentPayment.findMany({
+      where: { diagnosticId: did, paidAt: { gte: R.gte, lte: R.lte }, voidedAt: null },
+      select: { amount: true, paidAt: true },
     }),
   ]);
   const methods: Record<string, { in: number; refund: number }> = {};
@@ -54,10 +58,12 @@ async function period(did: string, R: ReturnType<typeof rangeOf>) {
   if (commission > 0) cats["Commission payout"] = commission;
   const live = orders.filter((o) => !dead(o.status));
   const sum = (f: (o: any) => number) => r2(live.reduce((s, o) => s + f(o), 0));
+  const rentIncome = r2(rents.reduce((s, x) => s + n(x.amount), 0));
+  for (const x of rents) { const k = ymd(x.paidAt); dayIn[k] = (dayIn[k] || 0) + n(x.amount); }
   const inventory = r2(batches.reduce((s, b) => s + n(b.qtyIn) * n(b.costPerUnit), 0));
   return {
     collection: r2(collection), refunds: r2(refunds), expense: r2(expense), commission: r2(commission),
-    net: r2(collection - refunds - expense - commission),
+    doctorRent: rentIncome, net: r2(collection - refunds - expense - commission + rentIncome),
     billed: sum((o) => n(o.total)), discount: sum((o) => n(o.discount)), due: sum((o) => n(o.due)),
     orders: live.length, cancelled: orders.length - live.length, inventory,
     methods, branch, cats, dayIn, dayOut,

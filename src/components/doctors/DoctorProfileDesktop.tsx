@@ -82,7 +82,7 @@ export default function DoctorProfileDesktop(c: any) {
               <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 to-white/10 rtl:bg-gradient-to-l" />
               <div className="relative z-10 flex gap-7 p-6">
                 <div className="w-[180px] h-[200px] shrink-0 rounded-[26px] overflow-hidden bg-gradient-to-br from-sky-100 to-blue-50 ring-4 ring-white shadow-xl shadow-blue-900/15 flex items-center justify-center">
-                  {doctor.user?.avatarUrl ? <img src={doctor.user.avatarUrl} alt={name} className="w-full h-full object-cover" /> : <User className="text-blue-500" size={72} />}
+                  {(doctor.photoUrl || doctor.user?.avatarUrl) ? <img src={doctor.photoUrl || doctor.user.avatarUrl} alt={name} className="w-full h-full object-cover" /> : <User className="text-blue-500" size={72} />}
                 </div>
                 <div className="min-w-0 flex-1 pt-1">
                   {verified && <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-emerald-600 text-white text-sm font-bold"><CheckCircle size={15} />{t("dd.verifiedDoc", "Verified Doctor")}</span>}
@@ -94,12 +94,12 @@ export default function DoctorProfileDesktop(c: any) {
                 </div>
                 <div className="hidden xl:block self-center text-end font-serif italic font-bold text-[30px] leading-tight text-blue-700 -rotate-6 pe-2 pointer-events-none">{t("dd.tag1", "Your Health")}<br />{t("dd.tag2", "Our Priority")}</div>
               </div>
-              {claimed && (
+              {(
                 <div className="relative z-10 mx-6 mb-6 -mt-1 grid grid-cols-2 xl:grid-cols-4 gap-3">
                   {[
                     totalReviews > 0 && { i: <Star size={22} className="text-amber-500 fill-amber-500" />, a: avgRating, b: `${totalReviews} ${totalReviews === 1 ? t("dd.review", "review") : t("dd.reviews", "reviews")}` },
                     Number(doctor.experience) > 0 && { i: <Briefcase size={22} className="text-blue-600" />, a: `${doctor.experience}`, b: t("dd.yrsExp", "Years Experience") },
-                    { i: <span className="text-xl font-black text-emerald-600">৳</span>, a: feeText, b: t("dp.fees", "Consultation Fee") },
+                    (fees.length > 0 || Number(doctor.consultationFee) > 0) && { i: <span className="text-xl font-black text-emerald-600">৳</span>, a: feeText, b: t("dp.fees", "Consultation Fee") },
                     (doctor.hospitalAffiliation || mainChamber?.name) && { i: <Building2 size={22} className="text-blue-600" />, a: doctor.hospitalAffiliation || mainChamber?.name, b: t("dd.primary", "Primary chamber"), small: true },
                   ].filter(Boolean).map((x: any, k) => (
                     <div key={k} className="rounded-2xl bg-white/85 backdrop-blur border border-white shadow-sm px-4 py-3 flex items-center gap-3 min-w-0">

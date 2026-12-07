@@ -6,6 +6,8 @@ type Row = {
   id: string;
   name: string;
   nameBn: string | null;
+  slug?: string;
+  isListing?: boolean;
   type: string;
   licenseNo: string | null;
   licenseDocUrl: string | null;
@@ -25,6 +27,7 @@ export default function AdminHospitalsPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
+  const [kind, setKind] = useState<'ALL' | 'LISTING' | 'REGISTERED'>('ALL');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,9 +67,13 @@ export default function AdminHospitalsPage() {
     else load();
   }
 
+  const shown = rows.filter((r) =>
+    kind === 'ALL' ? true : kind === 'LISTING' ? !!r.isListing : !r.isListing,
+  );
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">Hospitals</h1>
+      <div className="flex items-center justify-between gap-3"><h1 className="text-2xl font-bold text-slate-900">Hospitals</h1><span className="flex gap-2"><a href="/admin/hospitals/claims" className="rounded-2xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">Claims</a><a href="/admin/hospitals/new" className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white">+ Add listing</a></span></div>
 
       <div className="mt-4 flex gap-2 overflow-x-auto">
         {TABS.map((t) => (
@@ -82,20 +89,39 @@ export default function AdminHospitalsPage() {
         ))}
       </div>
 
+      <div className="mt-2 flex gap-2 overflow-x-auto">
+        {([['ALL', 'All'], ['LISTING', 'Listings'], ['REGISTERED', 'Registered']] as const).map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => setKind(k)}
+            className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
+              kind === k ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {msg && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{msg}</p>}
       {loading && <p className="mt-6 text-sm text-slate-500">Loading...</p>}
-      {!loading && rows.length === 0 && !msg && (
+      {!loading && shown.length === 0 && !msg && (
         <p className="mt-6 text-sm text-slate-500">No hospitals in {tab}.</p>
       )}
 
       <div className="mt-4 space-y-3">
-        {rows.map((h) => {
+        {shown.map((h) => {
           const owner = h.members[0]?.user;
           return (
             <div key={h.id} className="rounded-3xl border border-white/70 bg-white/95 backdrop-blur-xl shadow-[0_8px_30px_rgba(30,64,175,0.08)] p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-semibold text-slate-900">{h.name}</h2>
+                  <h2 className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                    {h.name}
+                    {h.isListing && (
+                      <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Listing</span>
+                    )}
+                  </h2>
                   {h.nameBn && <p className="text-sm text-slate-500">{h.nameBn}</p>}
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">{h.type}</span>
@@ -117,6 +143,18 @@ export default function AdminHospitalsPage() {
               )}
 
               <div className="mt-3 flex flex-wrap gap-2">
+                {h.isListing && (
+                  <>
+                    <a href={`/admin/hospitals/${h.id}/edit`} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+                      Edit
+                    </a>
+                    {h.slug && (
+                      <a href={`/hospitals/${h.slug}`} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">
+                        View public
+                      </a>
+                    )}
+                  </>
+                )}
                 {(h.status === 'PENDING' || h.status === 'REJECTED' || h.status === 'SUSPENDED') && (
                   <button onClick={() => act(h.id, 'APPROVE')} className="rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white">
                     Approve

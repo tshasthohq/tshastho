@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyVerified } from "@/lib/blood-notify";
 import { prisma } from "@/lib/prisma";
 import { bankCtx } from "@/lib/blood-camp-auth";
 import { isEligible } from "@/lib/blood";
@@ -35,7 +36,8 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!donor) donorNote = "Donor profile not found";
     else if (!isEligible(donor.lastDonationDate, donor.gender)) donorNote = "Attendance saved, but the donor was not eligible yet so their record was not changed";
     else {
-      await prisma.bloodDonor.update({ where: { id: donor.id }, data: { lastDonationDate: new Date(), totalDonations: { increment: 1 } } });
+      await prisma.bloodDonor.update({ where: { id: donor.id }, data: { lastDonationDate: new Date(), totalDonations: { increment: 1 }, verifiedDonations: { increment: 1 } } });
+      await notifyVerified(donor.id).catch(() => {});
       donorUpdated = true;
     }
     return NextResponse.json({ success: true, donorUpdated, donorNote });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyVerified } from "@/lib/blood-notify";
 import { prisma } from "@/lib/prisma";
 import { parseGroup, clean, BD_PHONE, isEligible } from "@/lib/blood";
 import { getBankContext, logAction, expireOldBags, COMPONENTS, EXPIRY_DAYS, DAY } from "@/lib/blood-bank";
@@ -108,8 +109,9 @@ export async function POST(req: Request) {
       try {
         await prisma.bloodDonor.update({
           where: { id: donorMatch.id },
-          data: { lastDonationDate: collectedAt, totalDonations: { increment: 1 } },
+          data: { lastDonationDate: collectedAt, totalDonations: { increment: 1 }, verifiedDonations: { increment: 1 } },
         });
+      await notifyVerified(donorMatch.id).catch(() => {});
       } catch (e) {
         console.error("[BLOOD_BAG_DONOR_CREDIT]", e);
         donorNote = "Bag saved, but the donor profile could not be updated.";

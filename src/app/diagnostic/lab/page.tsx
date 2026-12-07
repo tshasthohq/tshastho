@@ -84,6 +84,21 @@ export default function LabPage() {
 
   const [open, setOpen] = useState<any>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  // Auto-fill from analyzer when an item is opened (only empty fields; user still saves)
+  useEffect(() => {
+    if (!open?.id) return;
+    const st = String(open.status || "");
+    if (st === "VERIFIED" || st === "APPROVED") return;
+    let dead = false;
+    fetch(`/api/diagnostic/analyzers/for-item?itemId=${open.id}`).then((r) => r.json()).then((j) => {
+      if (dead || !j?.success || !j.values?.length) return;
+      const find = (rn: string) => j.values.find((x: any) => String(x.rowName).trim().toLowerCase() === String(rn).trim().toLowerCase());
+      setRows((rs) => rs.map((r) => { const v = find(r.name); return v && !String(r.value ?? "").trim() ? { ...r, value: String(v.value) } : r; }));
+      setMsg("Machine result paoa gese, auto-boshano hoyeche. Dekhe Save koro");
+    }).catch(() => {});
+    return () => { dead = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open?.id]);
   const [interp, setInterp] = useState("");
   const [saveTpl, setSaveTpl] = useState(false);
   const [reason, setReason] = useState("");
@@ -354,7 +369,16 @@ export default function LabPage() {
                   </div>
                 );
               })}
-              <button type="button" onClick={() => setRows([...rows, { name: "", unit: "", value: "", low: "", high: "" }])}
+              <button type="button" onClick={async () => {
+                  const j = await fetch(`/api/diagnostic/analyzers/for-item?itemId=${open.id}`).then((r) => r.json()).catch(() => ({}));
+                  if (!j.success || !j.values?.length) { setMsg("Analyzer result paoa jayni (order no sample-e scan hoyeche? mapping ache?)"); return; }
+                  const find = (rn: string) => j.values.find((x: any) => String(x.rowName).trim().toLowerCase() === String(rn).trim().toLowerCase());
+                  const n = rows.filter((r) => find(r.name)).length;
+                  setRows((rs) => rs.map((r) => { const v = find(r.name); return v ? { ...r, value: String(v.value) } : r; }));
+                  fetch("/api/diagnostic/analyzers/for-item", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemId: open.id, messageIds: j.messageIds }) });
+                  setMsg(`Analyzer theke ${n}ta value boshano hoyeche. Dekhe Save koro`);
+                }} className={ui.btnGhost + " w-full"}>⚡ Analyzer result</button>
+                <button type="button" onClick={() => setRows([...rows, { name: "", unit: "", value: "", low: "", high: "" }])}
                 className="flex items-center gap-1.5 text-sm font-bold text-blue-600"><Plus size={15} /> Parameter jog korun</button>
             </div>
 

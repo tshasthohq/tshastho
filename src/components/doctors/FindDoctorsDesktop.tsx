@@ -29,7 +29,7 @@ function DoctorCard({ doc, list }: { doc: any; list: boolean }) {
       <Link href={`/doctors/${doc.id}`} className="absolute inset-0 rounded-3xl" aria-label={`Dr. ${doc.displayName}`} />
       <div className={`flex gap-4 min-w-0 ${list ? "flex-1" : ""}`}>
         <div className="w-[104px] h-[124px] shrink-0 rounded-2xl overflow-hidden bg-gradient-to-br from-sky-100 to-blue-50 flex items-center justify-center ring-1 ring-blue-100">
-          {doc.user?.avatarUrl ? <img src={doc.user.avatarUrl} alt="" className="w-full h-full object-cover" /> : <User className="text-blue-500" size={44} />}
+          {(doc.photoUrl || doc.user?.avatarUrl) ? <img src={doc.photoUrl || doc.user.avatarUrl} alt="" className="w-full h-full object-cover" /> : <User className="text-blue-500" size={44} />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
@@ -44,7 +44,7 @@ function DoctorCard({ doc, list }: { doc: any; list: boolean }) {
             {claimed && (doc.totalReviews || 0) > 0 && (
               <div className="flex items-center gap-1.5"><Star size={14} className="text-amber-500 fill-amber-500" /><b className="text-slate-800">{rating.toFixed(1)}</b><span>({doc.totalReviews} {doc.totalReviews === 1 ? t("dd.review", "review") : t("dd.reviews", "reviews")})</span></div>
             )}
-            {claimed && Number(doc.experience) > 0 && (
+            {Number(doc.experience) > 0 && (
               <div className="flex items-center gap-1.5"><Briefcase size={14} className="text-slate-400" />{doc.experience} {t("dd.yrs", "Years Experience")}</div>
             )}
             {place && <div className="flex items-start gap-1.5"><Building2 size={14} className="text-slate-400 mt-0.5 shrink-0" /><span className="line-clamp-1">{place}</span></div>}
@@ -52,7 +52,7 @@ function DoctorCard({ doc, list }: { doc: any; list: boolean }) {
         </div>
       </div>
       <div className={`relative flex items-center gap-2.5 ${list ? "shrink-0" : "mt-auto"}`}>
-        {claimed && (
+        {Number(doc.consultationFee || 0) > 0 && (
           <div className="shrink-0 rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-1.5 text-center leading-tight">
             <div className="text-lg font-extrabold text-emerald-700">৳{Number(doc.consultationFee || 0).toFixed(0)}</div>
             <div className="text-[10px] font-semibold text-emerald-700/80">{t("dd.fee", "Consultation Fee")}</div>

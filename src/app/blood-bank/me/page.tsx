@@ -207,7 +207,7 @@ export default function MyBloodPage() {
                       {b.next ? `${b.toNext} more donation${b.toNext > 1 ? "s" : ""} to reach ${b.next.label}` : "You reached the top badge. Thank you!"}
                     </p>
                     {b.current && (
-                      <Link href="/blood-bank/me/certificate" className="inline-block mt-2 text-xs font-bold text-amber-800 underline">View certificate</Link>
+                      <span className="flex flex-wrap gap-x-4"><Link href="/blood-bank/me/certificate" className="inline-block mt-2 text-xs font-bold text-amber-800 underline">View certificate</Link><Link href="/blood-bank/me/card" className="inline-block mt-2 text-xs font-bold text-red-700 underline">My donor card</Link><Link href="/blood-bank/frame" className="inline-block mt-2 text-xs font-bold text-slate-700 underline">Profile frame</Link></span>
                     )}
                     {nd && !data.eligible && nd.getTime() > Date.now() && (
                       <p className="text-xs text-amber-700 mt-1">You can donate again on {nd.toLocaleDateString()}</p>

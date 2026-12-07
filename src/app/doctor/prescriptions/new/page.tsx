@@ -305,6 +305,7 @@ function NewPrescriptionForm() {
       if (andPrint) router.push(`/doctor/prescriptions/${data.prescription.id}?print=true`);
       else router.push(`/doctor/prescriptions/${data.prescription.id}`);
     } else {
+      if (res.status === 402) { router.push("/doctor/subscribe"); return; }
       setMessage(data.message || tr("px.fcecc25c", "Failed to create"));
     }
   };

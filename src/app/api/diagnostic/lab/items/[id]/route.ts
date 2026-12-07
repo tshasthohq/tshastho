@@ -76,6 +76,7 @@ const ERR: Record<string, string> = {
   NEED_SIGNER: "Age Signatories page-e Pathologist add korun, tarpor verify korun",
   NOT_FOUND: "Test item paoa jayni",
   BAD_STATE: "Ei obosthay ei kaj kora jabe na",
+  HAS_BLANK: "Report-e [__] fill-in field baki ache. Age result edit kore puron korun, tarpor verify korun",
   NEED_REASON: "Verify howar por result bodlate karon likhun",
   EMPTY: "Kompokkhe ekta value din",
 };
@@ -162,6 +163,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           to = "RESULT_ENTERED";
         } else {
           if (item.status !== "RESULT_ENTERED") throw new Error("BAD_STATE");
+          const blankLeft = (Array.isArray(item.results) ? (item.results as any[]) : []).some((r: any) => /\[__\]/.test(String(r?.value ?? ""))) || /\[__\]/.test(String((item as any).interpretation ?? ""));
+          if (blankLeft) throw new Error("HAS_BLANK");
           const path = await pickSigner(tx, diagnosticId, "PATHOLOGIST", (d as any).pathologistId);
           if (!path) throw new Error("NEED_SIGNER");
         const critRows = (Array.isArray(item.results) ? (item.results as any[]) : []).filter((r: any) => isCritical(r));

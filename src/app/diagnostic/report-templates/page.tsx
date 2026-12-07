@@ -4,7 +4,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 const MODS = ["USG", "ECHO", "CT", "MRI", "XRAY", "MAMMO", "OTHER"];
 const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500";
-const blank = () => ({ id: "", modality: "USG", name: "", sections: [] as any[] });
+const blank = () => ({ id: "", modality: "USG", name: "", sections: [] as any[], testIds: [] as string[] });
 const newSec = () => ({ key: "s" + Math.random().toString(36).slice(2, 7), title: "", normal: "", options: [] as any[], sex: "" });
 
 export default function ReportTemplatesPage() {
@@ -12,6 +12,9 @@ export default function ReportTemplatesPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [t, setT] = useState<any>(null);
   const [msg, setMsg] = useState("");
+  const [tests, setTests] = useState<any[]>([]);
+  const [q, setQ] = useState("");
+  useEffect(() => { fetch("/api/diagnostic/tests", { credentials: "include" }).then((r) => r.json()).then((d) => setTests(d.tests || d.rows || d.data || [])).catch(() => {}); }, []);
 
   async function load() {
     const r = await fetch("/api/diagnostic/report-templates?all=1");
@@ -33,7 +36,7 @@ export default function ReportTemplatesPage() {
   async function save() {
     setMsg("");
     const body = {
-      modality: t.modality, name: t.name,
+      modality: t.modality, name: t.name, testIds: t.testIds || [],
       sections: t.sections.map((s: any) => ({ key: s.key, title: s.title, normal: s.normal, options: s.options, ...(s.sex ? { sex: s.sex } : {}) })),
     };
     const r = await fetch("/api/diagnostic/report-templates" + (t.id ? `?id=${t.id}` : ""), { method: t.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -71,7 +74,7 @@ export default function ReportTemplatesPage() {
               <span className="rounded bg-teal-50 px-1.5 py-0.5 text-xs font-bold text-teal-700">{x.modality}</span>
               <b className="flex-1">{x.name}</b>
               <span className="text-xs text-slate-400">{(x.sections || []).length} sections</span>
-              <button onClick={() => setT({ id: x.id, modality: x.modality, name: x.name, sections: (x.sections || []).map((s: any) => ({ ...s, sex: s.sex || "" })) })} className="text-xs text-blue-600">Edit</button>
+              <button onClick={() => setT({ id: x.id, modality: x.modality, name: x.name, testIds: x.testIds || [], sections: (x.sections || []).map((s: any) => ({ ...s, sex: s.sex || "" })) })} className="text-xs text-blue-600">Edit</button>
               <button onClick={() => toggle(x)} className={"text-xs " + (x.isActive ? "text-rose-600" : "text-emerald-600")}>{x.isActive ? "Off" : "On"}</button>
             </div>
           ))}
@@ -84,7 +87,23 @@ export default function ReportTemplatesPage() {
             <select className={inp} value={t.modality} onChange={(e) => setT({ ...t, modality: e.target.value })}>{MODS.map((m) => <option key={m}>{m}</option>)}</select>
             <input className={inp + " sm:col-span-2"} placeholder="Template name" value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} />
           </div>
-          {t.sections.map((s: any, i: number) => (
+          <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-2 space-y-2">
+          <div className="text-xs font-semibold text-teal-700">Kon test-gulor jonno (lab-e ei test khulle ei template age dekhabe)</div>
+          <div className="flex flex-wrap gap-1">
+            {(t.testIds || []).map((id: string) => { const x = tests.find((z: any) => z.id === id); return (
+              <button key={id} onClick={() => setT({ ...t, testIds: t.testIds.filter((k: string) => k !== id) })} className="rounded-full bg-white border border-teal-300 px-2 py-0.5 text-xs">{x ? x.name : id.slice(0, 6)} ✕</button>
+            ); })}
+          </div>
+          <input className={inp} placeholder="Test khujun..." value={q} onChange={(e) => setQ(e.target.value)} />
+          {q.trim() && (
+            <div className="max-h-40 overflow-auto rounded-xl border bg-white">
+              {tests.filter((x: any) => !(t.testIds || []).includes(x.id) && (String(x.name) + " " + String(x.code || "")).toLowerCase().includes(q.toLowerCase())).slice(0, 8).map((x: any) => (
+                <button key={x.id} onClick={() => { setT({ ...t, testIds: [...(t.testIds || []), x.id] }); setQ(""); }} className="block w-full px-3 py-1.5 text-left text-sm hover:bg-teal-50">{x.name} <span className="text-xs text-slate-400">{x.code}</span></button>
+              ))}
+            </div>
+          )}
+        </div>
+        {t.sections.map((s: any, i: number) => (
             <div key={s.key} className="space-y-2 rounded-xl border border-slate-200 p-2">
               <div className="flex gap-1">
                 <input className={inp} placeholder="Section (Liver)" value={s.title} onChange={(e) => upSec(i, { title: e.target.value })} />

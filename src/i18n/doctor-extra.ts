@@ -256,6 +256,13 @@ const D: Record<string, [string, string]> = {
   "Finance & Settings": ["Finance & Settings", "অর্থ ও সেটিংস"],
   "Staff Settings": ["Staff Settings", "স্টাফ সেটিংস"],
   "Doctor Menu": ["Doctor Menu", "ডাক্তার মেনু"],
+  // ---- Report visit ----
+  "Existing patients": ["Existing patients", "আগের রোগী"],
+  "Existing patient selected": ["Existing patient selected", "আগের রোগী নির্বাচিত"],
+  "Report?": ["Report?", "রিপোর্ট?"],
+  "Report visit (no fee)": ["Report visit (no fee)", "রিপোর্ট দেখানো (ফি নেই)"],
+  "Last Rx": ["Last Rx", "শেষ Rx"],
+  "days": ["days", "দিন"],
 };
 
 export function useT() {

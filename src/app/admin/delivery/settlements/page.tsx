@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bike, ChevronLeft, Store } from "lucide-react";
+import { AlertTriangle, Bike, ChevronLeft, Store } from "lucide-react";
 
 const money = (v: any) => `৳${(Number(v) || 0).toFixed(2)}`;
 const ago = (d: any) => {
@@ -27,16 +27,16 @@ async function api(url: string, method = "GET", body?: any) {
   return data;
 }
 
-type Ask = { title: string; hint: string; field?: string; confirmLabel: string; onSubmit: (text: string) => void } | null;
+type Ask = { title: string; hint: string; field?: string; initial?: string; numeric?: boolean; confirmLabel: string; onSubmit: (text: string) => void } | null;
 
 function AskModal({ a, onClose }: { a: NonNullable<Ask>; onClose: () => void }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(a.initial || "");
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 sm:items-center" onClick={onClose}>
       <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-lg font-black text-slate-900">{a.title}</h3>
         <p className="mt-1 text-sm text-slate-600">{a.hint}</p>
-        {a.field && <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={a.field} className={`${inputCls} mt-3`} />}
+        {a.field && <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={a.field} inputMode={a.numeric ? "decimal" : undefined} className={`${inputCls} mt-3`} />}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button onClick={onClose} className={`${btn} bg-slate-100 text-slate-800`}>Back</button>
           <button onClick={() => { a.onSubmit(text.trim()); onClose(); }} className={`${btn} bg-indigo-600 text-white`}>{a.confirmLabel}</button>
@@ -48,6 +48,7 @@ function AskModal({ a, onClose }: { a: NonNullable<Ask>; onClose: () => void }) 
 
 export default function SettlementsPage() {
   const [data, setData] = useState<any>(null);
+  const [ledger, setLedger] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -61,7 +62,12 @@ export default function SettlementsPage() {
 
   const load = useCallback(async () => {
     try {
-      setData(await api("/api/admin/delivery/settlements"));
+      const [d, l] = await Promise.all([
+        api("/api/admin/delivery/settlements"),
+        api("/api/admin/delivery/rider-ledger"),
+      ]);
+      setData(d);
+      setLedger(l);
       setError("");
     } catch (e: any) {
       setError(e.message);
@@ -72,10 +78,10 @@ export default function SettlementsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const run = async (key: string, body: any, okText: (r: any) => string) => {
+  const run = async (key: string, body: any, okText: (r: any) => string, url = "/api/admin/delivery/settlements") => {
     setBusy(key);
     try {
-      const r = await api("/api/admin/delivery/settlements", "POST", body);
+      const r = await api(url, "POST", body);
       await load();
       notify("ok", okText(r));
     } catch (e: any) {
@@ -91,6 +97,7 @@ export default function SettlementsPage() {
         { label: "Cash with riders", value: money(t.riderCash), cls: "bg-amber-50 border-amber-200 text-amber-900" },
         { label: "Ready to pay pharmacies", value: money(t.ready), cls: "bg-emerald-50 border-emerald-200 text-emerald-900" },
         { label: "Waiting for rider cash", value: money(t.waiting), cls: "bg-white border-slate-200 text-slate-900" },
+        { label: "Rider shortfalls", value: money(ledger?.total || 0), cls: ledger?.total > 0 ? "bg-red-50 border-red-200 text-red-900" : "bg-white border-slate-200 text-slate-900" },
       ]
     : [];
 
@@ -109,7 +116,7 @@ export default function SettlementsPage() {
         {loading && <div className="h-28 animate-pulse rounded-2xl bg-slate-200" />}
 
         {t && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {tiles.map((x) => (
               <div key={x.label} className={`rounded-2xl border p-4 ${x.cls}`}>
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-600">{x.label}</p>
@@ -145,9 +152,17 @@ export default function SettlementsPage() {
                   onClick={() =>
                     setAsk({
                       title: `Receive ${money(r.amount)} from ${r.name}?`,
-                      hint: "Press confirm only after you have counted this exact amount in your hand.",
+                      hint: "Count the cash in your hand and enter exactly what you received. If it is less, the difference is recorded as this rider's shortfall.",
+                      field: "Amount you actually received (৳)",
+                      initial: String(r.amount),
+                      numeric: true,
                       confirmLabel: "Cash received",
-                      onSubmit: () => run(r.riderId, { action: "receive_rider_cash", riderId: r.riderId }, (x) => `Received ${money(x.total)}`),
+                      onSubmit: (val) => {
+                        if (val === "") { notify("err", "Enter the amount you received"); return; }
+                        run(r.riderId, { action: "receive_rider_cash", riderId: r.riderId, received: val }, (x) =>
+                          x.shortfall > 0 ? `Received ${money(x.received)}. Shortfall ${money(x.shortfall)} recorded` : `Received ${money(x.total)}`
+                        );
+                      },
                     })
                   }
                   className={`${btn} bg-indigo-600 text-white`}
@@ -156,6 +171,59 @@ export default function SettlementsPage() {
                 </button>
               </div>
             ))}
+
+            {ledger && ledger.owing.length > 0 && (
+              <>
+                <h2 className="flex items-center gap-2 pt-2 text-base font-black text-slate-900"><AlertTriangle size={18} /> Riders who owe Tshastho</h2>
+                {ledger.owing.map((o: any) => (
+                  <div key={o.riderId} className="flex items-center gap-3 rounded-3xl border border-red-200 bg-white p-4 shadow-sm">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-lg font-black text-red-800">
+                      {(o.name || "?").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-base font-black text-slate-900">{o.name}</p>
+                      <p className="text-sm text-slate-600">Short on earlier cash handovers</p>
+                      <p className="text-xl font-black text-red-700">{money(o.balance)}</p>
+                    </div>
+                    <button
+                      disabled={busy === "owe" + o.riderId}
+                      onClick={() =>
+                        setAsk({
+                          title: `Repayment from ${o.name}`,
+                          hint: `This rider owes ${money(o.balance)}. Enter the amount you received now.`,
+                          field: "Amount received (৳)",
+                          initial: String(o.balance),
+                          numeric: true,
+                          confirmLabel: "Record repayment",
+                          onSubmit: (val) =>
+                            run("owe" + o.riderId, { action: "repay", riderId: o.riderId, amount: val }, (x) => `Repaid ${money(x.paid)}. Still owes ${money(x.remaining)}`, "/api/admin/delivery/rider-ledger"),
+                        })
+                      }
+                      className={`${btn} bg-slate-900 text-white`}
+                    >
+                      Repaid
+                    </button>
+                  </div>
+                ))}
+              </>
+            )}
+
+            {ledger && ledger.history.length > 0 && (
+              <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p className="mb-1 text-sm font-black text-slate-900">Recent rider shortfalls and repayments</p>
+                {ledger.history.slice(0, 8).map((h: any) => (
+                  <div key={h.id} className="flex items-start justify-between gap-3 border-t border-slate-100 py-2 text-sm first:border-t-0">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900">{h.riderName}</p>
+                      <p className="text-slate-600">{h.type === "SHORTFALL" ? "Short" : "Repaid"} · {ago(h.createdAt)}</p>
+                    </div>
+                    <b className={h.type === "SHORTFALL" ? "text-red-700" : "text-emerald-700"}>
+                      {h.type === "SHORTFALL" ? "+" : "−"}{money(h.amount)}
+                    </b>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <h2 className="flex items-center gap-2 pt-2 text-base font-black text-slate-900"><Store size={18} /> Owed to pharmacies</h2>
             {data.pharmacies.length === 0 && (

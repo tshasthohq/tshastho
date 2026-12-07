@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import ReferPanel from "./ReferPanel";
 
 const card =
   "rounded-3xl border border-white/70 bg-white/95 backdrop-blur-xl shadow-[0_8px_30px_rgba(30,64,175,0.08)]";
@@ -160,6 +161,7 @@ export default function LabOrderDetailPage() {
           {busy ? "Saving…" : "Save results"}
         </button>
       )}
+    <ReferPanel hospitalId={id} orderId={orderId} canRefer={String(o.status) !== "CANCELLED"} canReceive={canResult} />
     </main>
   );
 }

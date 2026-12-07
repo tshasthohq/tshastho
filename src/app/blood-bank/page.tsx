@@ -489,7 +489,7 @@ export default function BloodBankPage() {
                   <li key={x} className="flex items-start gap-1.5 text-xs font-semibold text-slate-600"><Check size={14} strokeWidth={3} className="text-emerald-600 shrink-0 mt-px" />{x}</li>
                 ))}
               </ul>
-              <Link href="/blood-bank/disclaimer" className="inline-flex items-center gap-0.5 mt-2 text-xs font-bold text-blue-600">{tr("bb.safeMore", "Safety notice")}<ChevronRight size={13} /></Link>
+              <span className="flex flex-wrap gap-x-4"><Link href="/blood-bank/disclaimer" className="inline-flex items-center gap-0.5 mt-2 text-xs font-bold text-blue-600">{tr("bb.safeMore", "Safety notice")}<ChevronRight size={13} /></Link><Link href="/blood-bank/leaderboard" className="inline-flex items-center gap-0.5 mt-2 text-xs font-bold text-blue-600">{tr("bb.leaderboard", "Leaderboard")}<ChevronRight size={13} /></Link><Link href="/blood-bank/heroes" className="inline-flex items-center gap-0.5 mt-2 text-xs font-bold text-blue-600">{tr("bb.heroes", "Hall of Heroes")}<ChevronRight size={13} /></Link></span>
             </div>
           </section>
 

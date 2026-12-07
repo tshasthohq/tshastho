@@ -169,7 +169,7 @@ export default function DoctorProfileMobile(c: any) {
           className="absolute z-20 top-2.5 end-3 h-10 w-10 rounded-full bg-white/90 shadow flex items-center justify-center active:scale-90 transition"><Heart size={22} className={saved.has(doctor.id) ? "text-red-500 fill-red-500" : "text-slate-500"} /></button>
         <div className="relative z-10 px-4 pt-5 pb-5 flex gap-3.5 items-start">
           <div className="w-[132px] h-[172px] max-[380px]:w-[112px] max-[380px]:h-[150px] shrink-0 rounded-[26px] overflow-hidden bg-gradient-to-br from-sky-100 to-blue-50 ring-4 ring-white shadow-xl shadow-blue-900/20 flex items-center justify-center">
-            {doctor.user?.avatarUrl ? <img src={doctor.user.avatarUrl} alt={name} className="w-full h-full object-cover" /> : <User className="text-blue-400" size={64} />}
+            {(doctor.photoUrl || doctor.user?.avatarUrl) ? <img src={doctor.photoUrl || doctor.user.avatarUrl} alt={name} className="w-full h-full object-cover" /> : <User className="text-blue-400" size={64} />}
           </div>
           <div className="min-w-0 flex-1 pt-0.5">
             {verified && <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-emerald-600 text-white text-[12px] font-extrabold shadow-sm"><CheckCircle size={14} />{t("dd.verifiedDoc", "Verified Doctor")}</span>}
@@ -179,7 +179,7 @@ export default function DoctorProfileMobile(c: any) {
             {claimed && totalReviews > 0 && (
               <div className="mt-2 flex items-center gap-1.5 flex-wrap"><Star size={18} className="text-amber-500 fill-amber-500" /><b className="text-[19px] text-slate-900 leading-none">{avgRating}</b><span className="text-[12px] text-slate-600">({totalReviews} {totalReviews === 1 ? t("dd.review", "review") : t("dd.reviews", "reviews")})</span></div>
             )}
-            {claimed && exp > 0 && <div className="mt-2 inline-flex items-center gap-1.5 h-9 px-3 whitespace-nowrap rounded-full bg-gradient-to-r from-blue-700 to-blue-500 text-white text-[13px] font-bold shadow-md shadow-blue-600/25"><Briefcase size={15} />{exp}{exp >= 5 ? "+" : ""} {t("dd.yrsExp", "Years Experience")}</div>}
+            {exp > 0 && <div className="mt-2 inline-flex items-center gap-1.5 h-9 px-3 whitespace-nowrap rounded-full bg-gradient-to-r from-blue-700 to-blue-500 text-white text-[13px] font-bold shadow-md shadow-blue-600/25"><Briefcase size={15} />{exp}{exp >= 5 ? "+" : ""} {t("dd.yrsExp", "Years Experience")}</div>}
           </div>
         </div>
       </section>
@@ -243,7 +243,7 @@ export default function DoctorProfileMobile(c: any) {
                 {long && <button type="button" onClick={() => setMore(!more)} className="mt-1.5 text-[14px] font-bold text-blue-600 inline-flex items-center gap-1">{more ? t("dd.less", "Show less") : t("dd.readMore", "Read More")}{more ? <ChevronDown size={15} className="rotate-180" /> : <ArrowRight size={15} className="rtl:rotate-180" />}</button>}
               </>) : <p className="text-sm text-slate-500">{t("dd.noBio", "The doctor has not added a description yet.")}</p>}
             </div>
-            {claimed && exp > 0 && <Laurel years={exp} label={t("dd.yrsShort", "Years Experience")} />}
+            {exp > 0 && <Laurel years={exp} label={t("dd.yrsShort", "Years Experience")} />}
           </div>
           {(doctor.languages || doctor.emergencyAvailable || doctor.videoIntroUrl) && (
             <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-[13px]">
