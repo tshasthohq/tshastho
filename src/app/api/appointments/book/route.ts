@@ -2,6 +2,7 @@ import { zonedToUtc } from '@/lib/doctor/tz';
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { lockedReferralAmount, lockMessage } from '@/lib/wallet/lock';
 import { sendPush } from '@/lib/push';
 import { requireAuth } from '@/lib/auth/guards';
 import { isSlotAvailable } from '@/lib/doctor/schedule';
@@ -80,6 +81,9 @@ export async function POST(req: Request) {
         if (!wallet || Number(wallet.balance) < fee) {
           throw new Error('Insufficient wallet balance. Please top up or choose Cash.');
         }
+
+        const lockedRef = await lockedReferralAmount(tx as any, wallet.id);
+        if (lockedRef > 0 && Number(wallet.balance) - fee < lockedRef) throw new Error(lockMessage(lockedRef, Number(wallet.balance) - lockedRef));
 
         // Deduct wallet
         const debit = await tx.walletAccount.updateMany({
@@ -208,6 +212,9 @@ export async function POST(req: Request) {
     }
     if (error instanceof z.ZodError) {
       return errorResponse(ErrorCodes.VALIDATION_ERROR, error.issues[0].message, 400);
+    }
+    if (String(error?.message).startsWith('Referral bonus')) {
+      return errorResponse(ErrorCodes.VALIDATION_ERROR, error.message, 400);
     }
     if (error.message === 'Insufficient wallet balance. Please top up or choose Cash.') {
       return errorResponse(ErrorCodes.VALIDATION_ERROR, error.message, 400);

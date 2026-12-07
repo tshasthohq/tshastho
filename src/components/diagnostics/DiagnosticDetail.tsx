@@ -233,7 +233,7 @@ export default function DiagnosticDetail({ d }: { d: DiagDetail }) {
                 {d.tourVideoUrl && <a href={d.tourVideoUrl} target="_blank" rel="noopener noreferrer" className="mt-3 h-11 rounded-2xl bg-blue-50 text-blue-700 font-bold text-[14px] flex items-center justify-center gap-2"><Play size={16} className="fill-blue-600" />{t("dd.tour", "Watch Center Tour")}</a>}
               </Section>
               <Section id="services" icon={<FlaskConical size={22} />} title={t("dd.services", "Our Diagnostic Services")} right={d.cats.length > 9 ? <button onClick={() => jump("tests")} className="text-[13.5px] font-bold text-blue-700 flex items-center gap-1">{t("dd.viewAllSvc", "View All Services")}<ChevronRight size={14} /></button> : undefined}>
-                {d.cats.length === 0 ? <p className="text-sm text-slate-500">{t("dd.noSvc", "Tests will be listed here soon.")}</p> : (
+                {d.cats.length === 0 ? <p className="text-sm text-slate-500">{t("dd.noSvc", "No tests listed yet.")}</p> : (
                   <div className="grid grid-cols-3 @min-[700px]:grid-cols-5 gap-2.5">
                     {d.cats.slice(0, d.cats.length > 10 ? 9 : 10).map((c, i) => { const I = catIcon(c.name); return (
                       <button key={c.name} type="button" onClick={() => { setCat(c.name); jump("tests"); }} className="rounded-xl border border-blue-100 bg-gradient-to-b from-white to-sky-50 min-h-[88px] px-1.5 py-2.5 flex flex-col items-center justify-center gap-1.5 hover:shadow-md hover:border-blue-300 transition">
@@ -451,7 +451,7 @@ export default function DiagnosticDetail({ d }: { d: DiagDetail }) {
           </section>
 
           <MS id="services" icon={<FlaskConical size={20} />} title={t("dd.services", "Our Diagnostic Services")}>
-            {d.cats.length === 0 ? <p className="text-sm text-slate-500">{t("dd.noSvc", "Tests will be listed here soon.")}</p> : (
+            {d.cats.length === 0 ? <p className="text-sm text-slate-500">{t("dd.noSvc", "No tests listed yet.")}</p> : (
               <div className="grid grid-cols-3 gap-2">
                 {d.cats.slice(0, d.cats.length > 6 ? 5 : 6).map((c, i) => { const I = catIcon(c.name); return (
                   <button key={c.name} type="button" onClick={() => { setCat(c.name); setQ(""); jump("tests"); }} className="rounded-xl border border-blue-100 bg-gradient-to-b from-white to-sky-50 min-h-[88px] px-1 py-2.5 flex flex-col items-center justify-center gap-1 active:scale-95">

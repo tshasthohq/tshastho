@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/user';
 import { errorResponse, ErrorCodes } from '@/lib/errors';
 import { getOrCreateWallet } from '@/lib/wallet';
+import { REFERRAL_UNLOCK_AT, lockedReferralForUser } from '@/lib/wallet/lock';
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -11,6 +12,7 @@ export async function GET() {
 
   try {
     const wallet = await getOrCreateWallet(user.id);
+    const locked = await lockedReferralForUser(user.id);
     return NextResponse.json({
       success: true,
       wallet: {
@@ -26,6 +28,9 @@ export async function GET() {
         isActive: wallet.isActive,
         isFrozen: wallet.isFrozen,
         kycVerified: wallet.kycVerified,
+        lockedBonus: locked,
+        spendable: Math.max(0, Number(wallet.balance) - locked),
+        lockedUntil: locked > 0 ? REFERRAL_UNLOCK_AT.toISOString() : null,
       },
     });
   } catch (error) {

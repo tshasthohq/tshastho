@@ -1,5 +1,6 @@
 // Wallet transaction engine — Item 36
 import { prisma } from '@/lib/prisma';
+import { lockedReferralAmount, lockMessage } from './lock';
 import { CREDIT_TYPES, type TxnType, type Direction, type Vertical } from './constants';
 
 export interface ApplyTxnParams {
@@ -64,6 +65,11 @@ export async function applyWalletTxn(params: ApplyTxnParams): Promise<ApplyTxnRe
 
       if (balanceAfter < 0) {
         throw new Error(`Insufficient balance. Available: ${balanceBefore.toFixed(2)}, required: ${amount.toFixed(2)}`);
+      }
+
+      if (direction === 'DEBIT') {
+        const lockedRef = await lockedReferralAmount(tx as any, wallet.id);
+        if (lockedRef > 0 && balanceAfter < lockedRef) throw new Error(lockMessage(lockedRef, balanceBefore - lockedRef));
       }
 
       const updated = await tx.walletAccount.updateMany({
