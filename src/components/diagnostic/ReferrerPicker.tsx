@@ -31,7 +31,7 @@ export default function ReferrerPicker({
     if (sel && sel.id === value) return;
     fetch(`/api/diagnostic/referrers?id=${encodeURIComponent(value)}`, { credentials: "include" })
       .then((r) => r.json()).then((d) => { if (d.success && d.referrers?.[0]) setSel(d.referrers[0]); });
-  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value]);
 
   useEffect(() => {
     if (!open) return;

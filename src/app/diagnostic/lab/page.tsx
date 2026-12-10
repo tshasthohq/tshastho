@@ -109,7 +109,6 @@ export default function LabPage() {
       setMsg("Machine result received and filled in. Review, then Save.");
     }).catch(() => {});
     return () => { dead = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open?.id]);
   const [interp, setInterp] = useState("");
   const [saveTpl, setSaveTpl] = useState(false);

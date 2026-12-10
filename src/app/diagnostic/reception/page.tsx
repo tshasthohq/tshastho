@@ -198,7 +198,6 @@ export default function Reception() {
     if (next === prev) return;
     corpAuto.current = next;
     setDiscount(String(Math.max(0, (Number(discount) || 0) - prev + next)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [corporateId, subtotal, corps]);
 
   const submit = async () => {
