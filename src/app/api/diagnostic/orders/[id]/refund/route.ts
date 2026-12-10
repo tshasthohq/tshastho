@@ -7,7 +7,7 @@ import { writeAudit } from "@/lib/diagnostic/audit";
 const schema = z.object({
   amount: z.coerce.number().positive(),
   method: z.enum(["CASH", "BKASH", "NAGAD", "CARD", "BANK", "OTHER"]).default("CASH"),
-  reason: z.string().trim().min(3, "Karon likhun").max(200),
+  reason: z.string().trim().min(3, "Enter a reason").max(200),
 });
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const { id } = await params;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   try {
     await prisma.$transaction(async (tx) => {
@@ -39,7 +39,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     });
     return NextResponse.json({ success: true });
   } catch (e: any) {
-    const map: Record<string, string> = { NOT_FOUND: "Order paoa jayni", TOO_MUCH: "Refund amount joma-ta-ka er beshi hote pare na" };
+    const map: Record<string, string> = { NOT_FOUND: "Order not found", TOO_MUCH: "Refund amount joma-ta-ka er beshi hote pare na" };
     if (map[e?.message]) return NextResponse.json({ message: map[e.message] }, { status: 400 });
     console.error("Refund error:", e);
     return NextResponse.json({ message: "Refund save hoyni" }, { status: 500 });

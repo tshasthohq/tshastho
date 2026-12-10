@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   if (c.error) return c.error;
   if (!c.staff) return err("Shudhu staff request korte pare");
   const p = Create.safeParse(await req.json().catch(() => null));
-  if (!p.success) return err("Data thik nai");
+  if (!p.success) return err("Invalid data");
   const d = p.data, did = c.diagnostic.id, me = c.staff;
   if (d.date < dhakaDate()) return err("Ager tarikh-e hobe na");
   if (d.targetId === me.id) return err("Nijer sathe swap hobe na");
@@ -66,10 +66,10 @@ export async function PATCH(req: Request) {
   const c = await diagCtx(false);
   if (c.error) return c.error;
   const p = Act.safeParse(await req.json().catch(() => null));
-  if (!p.success) return err("Data thik nai");
+  if (!p.success) return err("Invalid data");
   const did = c.diagnostic.id, a = p.data.action, note = p.data.note || null;
   const sw = await prisma.diagnosticShiftSwap.findFirst({ where: { id: p.data.id, diagnosticId: did } });
-  if (!sw) return err("Pawa jayni", 404);
+  if (!sw) return err("Not found", 404);
 
   if (a === "ACCEPT" || a === "DECLINE") {
     if (!c.staff || c.staff.id !== sw.targetId || sw.status !== "PENDING_TARGET") return err("Eta apni korte parben na", 403);

@@ -42,10 +42,10 @@ export async function POST(req: Request) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d = p.data;
-  if (d.installment > d.amount) return NextResponse.json({ message: "Installment amount-er beshi hote pare na" }, { status: 400 });
+  if (d.installment > d.amount) return NextResponse.json({ message: "Installment cannot exceed the amount" }, { status: 400 });
   const did = c.diagnostic.id;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: did } });
-  if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   if (ac.mgr && (staff.id === ac.mgr.id || !(await advScope(ac.mgr, did, staff.id))))
     return NextResponse.json({ message: "Shudhu nijer branch-er onno staff-ke advance dite paren" }, { status: 403 });
   if (ac.mgr) {

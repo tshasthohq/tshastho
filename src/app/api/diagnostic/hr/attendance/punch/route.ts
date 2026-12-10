@@ -62,32 +62,32 @@ export async function POST(req: Request) {
     const ct = new Date(b.clientTime);
     const t = ct.getTime();
     if (isNaN(t) || t > Date.now() + 120000)
-      return NextResponse.json({ message: "Phone-er shomoy thik nai (future). Shomoy thik korun." }, { status: 400 });
+      return NextResponse.json({ message: "Phone time is invalid (future). Please correct the time." }, { status: 400 });
     if (Date.now() - t > OFFLINE_MAX_H * 3600000)
-      return NextResponse.json({ message: "Offline punch 24 ghontar beshi purono, owner-ke jaan." }, { status: 400 });
+      return NextResponse.json({ message: "Offline punch is older than 24 hours. Inform the owner." }, { status: 400 });
     if (!b.deviceId)
-      return NextResponse.json({ message: "Offline punch-e device ID lagbe" }, { status: 400 });
+      return NextResponse.json({ message: "Device ID is required for offline punch" }, { status: 400 });
     at = ct;
   }
   const { s, date, policy, geo, roster, rec, profile, shift } = await load(c, at);
   const A = policy.attendance;
 
   if (profile && ["RESIGNED", "TERMINATED"].includes(profile.employmentStatus))
-    return NextResponse.json({ message: "Apnar employment shesh, attendance dewa jabe na" }, { status: 403 });
+    return NextResponse.json({ message: "Your employment has ended; attendance cannot be recorded" }, { status: 403 });
 
   const method = b.method || A.methods[0] || "SELFIE_GPS";
   if (!A.methods.includes(method))
-    return NextResponse.json({ message: "Ei method ekhon bondho. Owner jonno onno method set korechen." }, { status: 400 });
+    return NextResponse.json({ message: "This method is currently disabled. The owner has set a different method." }, { status: 400 });
 
   const flags: string[] = [];
   if (at) flags.push("OFFLINE_SYNC");
   let distance: number | null = null;
 
   if (method === "SELFIE_GPS") {
-    if (b.lat == null || b.lng == null) return NextResponse.json({ message: "GPS location dorkar. Location on korun." }, { status: 400 });
+    if (b.lat == null || b.lng == null) return NextResponse.json({ message: "GPS location is required. Turn on location." }, { status: 400 });
     if (A.requireSelfie && !b.selfieUrl) return NextResponse.json({ message: "Selfie dorkar" }, { status: 400 });
     if (b.mockLocation) {
-      return NextResponse.json({ message: "Fake location dhora poreche. Asol GPS on korun." }, { status: 403 });
+      return NextResponse.json({ message: "Fake location detected. Turn on real GPS." }, { status: 403 });
     }
     if (b.accuracy && b.accuracy > 150) flags.push("LOW_ACCURACY");
     if (geo) {
@@ -100,7 +100,7 @@ export async function POST(req: Request) {
     } else flags.push("NO_GEOFENCE");
   } else if (method === "QR") {
     if (!geo?.qrSecret || !b.qrToken || b.qrToken !== qrTokenFor(geo.qrSecret, date))
-      return NextResponse.json({ message: "QR thik noy ba purono. Branch-er ajker QR scan korun." }, { status: 403 });
+      return NextResponse.json({ message: "QR is invalid or expired. Scan today's branch QR." }, { status: 403 });
   } else {
     return NextResponse.json({ message: "Ei method-e staff nije punch korte pare na" }, { status: 400 });
   }
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
   const nowMin = dhakaMinutes(now);
 
   if (b.action === "IN") {
-    if (rec?.checkIn) return NextResponse.json({ message: "Ajke check-in already hoyeche" }, { status: 409 });
+    if (rec?.checkIn) return NextResponse.json({ message: "Already checked in today" }, { status: 409 });
     let lateMin = 0;
     let status = "PRESENT";
     if (shift) {
@@ -141,7 +141,7 @@ export async function POST(req: Request) {
     const yr = await prisma.diagnosticAttendance.findUnique({ where: { staffId_date: { staffId: s.id, date: y } } });
     if (yr && yr.checkIn && !yr.checkOut) open = yr;
   }
-  if (!open) return NextResponse.json({ message: "Open check-in pawa jayni" }, { status: 400 });
+  if (!open) return NextResponse.json({ message: "No open check-in found" }, { status: 400 });
 
   const sh = open.shiftId ? await prisma.diagnosticShift.findUnique({ where: { id: open.shiftId } }) : shift;
   const workedMin = Math.max(0, Math.round((now.getTime() - open.checkIn!.getTime()) / 60000));
@@ -162,5 +162,5 @@ export async function POST(req: Request) {
       workedMin, earlyMin, overtimeMin, flags: [...prevFlags, ...flags.map((f) => "OUT_" + f)],
     },
   });
-  return NextResponse.json({ ok: true, record: row, message: "Check-out hoyeche" });
+  return NextResponse.json({ ok: true, record: row, message: "Checked out" });
 }

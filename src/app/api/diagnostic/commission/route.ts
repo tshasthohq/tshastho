@@ -34,7 +34,7 @@ export async function GET(req: Request) {
 
   if (referrerId) {
     const ref = await prisma.diagnosticReferrer.findFirst({ where: { id: referrerId, diagnosticId: did } });
-    if (!ref) return NextResponse.json({ message: "Referrer paoa jayni" }, { status: 404 });
+    if (!ref) return NextResponse.json({ message: "Referrer not found" }, { status: 404 });
     const [coms, pays] = await Promise.all([
       prisma.diagnosticCommission.findMany({ where: { diagnosticId: did, referrerId }, include: { order: true } }),
       prisma.diagnosticCommissionPayout.findMany({ where: { diagnosticId: did, referrerId }, orderBy: { paidAt: "desc" } }),
@@ -126,14 +126,14 @@ export async function POST(req: Request) {
   const c = await diagCtx(true);
   if (c.error) return c.error;
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
-  if (!parsed.success) return NextResponse.json({ message: "Amount ar method thik kore din" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ message: "Provide a valid amount and method" }, { status: 400 });
   const d = parsed.data;
   const did = c.diagnostic.id;
   const when = d.paidAt && !isNaN(Date.parse(d.paidAt)) ? new Date(d.paidAt) : new Date();
 
   const out = await prisma.$transaction(async (tx) => {
     const ref = await tx.diagnosticReferrer.findFirst({ where: { id: d.referrerId, diagnosticId: did } });
-    if (!ref) return { err: "Referrer paoa jayni", code: 404 };
+    if (!ref) return { err: "Referrer not found", code: 404 };
     const b = await balanceOf(tx, did, ref.id);
     if (d.amount > b.balance && !d.allowOverpay) {
       return { err: `Balance ৳${b.balance} er beshi dewa jabe na`, code: 409 };

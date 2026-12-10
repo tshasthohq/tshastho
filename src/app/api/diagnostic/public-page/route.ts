@@ -37,12 +37,12 @@ export async function PATCH(req: Request) {
   if ("coverImage" in b) data.coverImage = url(b.coverImage) || null;
   if ("establishedYear" in b) {
     const y = b.establishedYear === "" || b.establishedYear == null ? null : Number(b.establishedYear);
-    if (y !== null && (!Number.isInteger(y) || y < 1900 || y > new Date().getFullYear())) return NextResponse.json({ message: "Established year thik na" }, { status: 400 });
+    if (y !== null && (!Number.isInteger(y) || y < 1900 || y > new Date().getFullYear())) return NextResponse.json({ message: "Invalid established year" }, { status: 400 });
     data.establishedYear = y;
   }
   for (const [k, lim] of [["mapLat", 90], ["mapLng", 180]] as const) if (k in b) {
     const v = b[k] === "" || b[k] == null ? null : Number(b[k]);
-    if (v !== null && (!Number.isFinite(v) || Math.abs(v) > lim)) return NextResponse.json({ message: "Map location thik na" }, { status: 400 });
+    if (v !== null && (!Number.isFinite(v) || Math.abs(v) > lim)) return NextResponse.json({ message: "Invalid map location" }, { status: 400 });
     data[k] = v;
   }
   if ("teamPhotos" in b && b.teamPhotos && typeof b.teamPhotos === "object") {

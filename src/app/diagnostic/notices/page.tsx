@@ -48,7 +48,7 @@ export default function NoticesPage() {
           )}
         </div>
       ))}
-      {d.notices.length === 0 && <div className={ui.card + " text-center text-slate-400"}>Kono notice nai</div>}
+      {d.notices.length === 0 && <div className={ui.card + " text-center text-slate-400"}>No notices</div>}
     </div>
   );
 }

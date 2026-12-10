@@ -18,15 +18,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { action, reason } = p.data;
   const did = c.diagnostic.id;
   const run = await prisma.diagnosticPayrollRun.findFirst({ where: { id, diagnosticId: did } });
-  if (!run) return NextResponse.json({ message: "Run pawa jayni" }, { status: 404 });
+  if (!run) return NextResponse.json({ message: "Run not found" }, { status: 404 });
   const lines = await prisma.diagnosticPayrollLine.findMany({ where: { runId: id } });
 
   if (action === "APPROVE") {
     if (run.status !== "DRAFT") return NextResponse.json({ message: "Shudhu DRAFT approve kora jay" }, { status: 409 });
-    if (!lines.length) return NextResponse.json({ message: "Kono line nai" }, { status: 400 });
+    if (!lines.length) return NextResponse.json({ message: "No lines" }, { status: 400 });
     await prisma.diagnosticPayrollRun.update({ where: { id }, data: { status: "APPROVED", approvedBy: c.user.id, approvedAt: new Date() } });
   } else if (action === "LOCK") {
-    if (run.status !== "APPROVED") return NextResponse.json({ message: "Age approve korun" }, { status: 409 });
+    if (run.status !== "APPROVED") return NextResponse.json({ message: "Approve first" }, { status: 409 });
     try {
       await prisma.$transaction(async (tx) => {
         for (const l of lines) {
@@ -42,14 +42,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         await tx.diagnosticPayrollRun.update({ where: { id }, data: { status: "LOCKED", lockedBy: c.user.id, lockedAt: new Date() } });
       });
     } catch (e: any) {
-      if (e.message === "ADV_CHANGED") return NextResponse.json({ message: "Kono advance/loan badle geche. Reopen kore abar generate korun." }, { status: 409 });
+      if (e.message === "ADV_CHANGED") return NextResponse.json({ message: "An advance/loan changed. Reopen and generate again." }, { status: 409 });
       throw e;
     }
   } else {
     if (run.status === "DRAFT") return NextResponse.json({ message: "Already DRAFT" }, { status: 409 });
-    if (!reason || reason.length < 3) return NextResponse.json({ message: "Reopen-er karon likhun" }, { status: 400 });
+    if (!reason || reason.length < 3) return NextResponse.json({ message: "Enter a reason for reopening" }, { status: 400 });
     if (run.status === "LOCKED") {
-      if (lines.some((l) => n(l.paidAmount) > 0)) return NextResponse.json({ message: "Payment hoye geche, age payment void korun" }, { status: 409 });
+      if (lines.some((l) => n(l.paidAmount) > 0)) return NextResponse.json({ message: "Payment already made; void the payment first" }, { status: 409 });
       await prisma.$transaction(async (tx) => {
         const recs = await tx.diagnosticAdvanceRecovery.findMany({ where: { diagnosticId: did, lineId: { in: lines.map((l) => l.id) } } });
         for (const r of recs) {

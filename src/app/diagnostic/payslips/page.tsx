@@ -17,7 +17,7 @@ export default function MyPayslips() {
     <div className="mx-auto max-w-md space-y-3 p-4">
       <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-teal-500 p-5 text-white shadow-lg">
         <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><Wallet size={16} /> Amar Payslip</div>
-        <div className="mt-1 text-sm opacity-90">Payroll lock hole payslip ekhane ashbe</div>
+        <div className="mt-1 text-sm opacity-90">Payslips will appear here once payroll is locked</div>
       </div>
       {rows?.map((r) => (
         <Link key={r.lineId} href={`/diagnostic/hr/payslip/${r.lineId}`} className={ui.card + " !p-4 flex items-center justify-between"}>
@@ -25,7 +25,7 @@ export default function MyPayslips() {
           <div className="flex items-center gap-2"><span className="font-black">{money(r.netPay)}</span><ChevronRight size={16} className="text-slate-400" /></div>
         </Link>
       ))}
-      {rows && rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Ekhono kono payslip nai</div>}
+      {rows && rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No payslips yet</div>}
     </div>
   );
 }

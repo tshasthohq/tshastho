@@ -56,7 +56,7 @@ export default function SecurityPage() {
       <Link href="/diagnostic/hr" className="inline-flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={14} /> HR</Link>
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white">
         <div className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={20} /> Security</div>
-        <div className="text-sm opacity-90">Login history, active sessions, force logout ar sensitive-action PIN</div>
+        <div className="text-sm opacity-90">Login history, active sessions, force logout and sensitive-action PIN</div>
       </div>
 
       <div className="flex gap-2 flex-wrap">
@@ -69,7 +69,7 @@ export default function SecurityPage() {
 
       {tab === "sessions" && (
         <div className="space-y-2">
-          {d.sessions.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono active session nai</div>}
+          {d.sessions.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No active sessions</div>}
           {d.sessions.map((s: any) => (
             <div key={s.id} className={ui.card + " flex items-center justify-between gap-3"}>
               <div className="min-w-0">
@@ -78,7 +78,7 @@ export default function SecurityPage() {
               </div>
               {s.userId !== d.me && (
                 <button disabled={busy} className={ui.btnGhost}
-                  onClick={() => confirm(nm(s.userId) + " ke force logout korben?") && post({ action: "force_logout", userId: s.userId }, "Force logout hoyeche")}>
+                  onClick={() => confirm(nm(s.userId) + " — force logout?") && post({ action: "force_logout", userId: s.userId }, "Force logout done")}>
                   <LogOut size={14} className="inline mr-1" />Logout
                 </button>
               )}
@@ -90,7 +90,7 @@ export default function SecurityPage() {
 
       {tab === "events" && (
         <div className="space-y-2">
-          {d.events.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Ekhono kono event nai</div>}
+          {d.events.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No events yet</div>}
           {d.events.map((e: any) => (
             <div key={e.id} className={ui.card + " flex items-center justify-between gap-3"}>
               <div className="min-w-0">
@@ -109,16 +109,16 @@ export default function SecurityPage() {
       {tab === "pin" && (
         <div className={ui.card + " space-y-3"}>
           <div className="text-sm text-slate-600">
-            {d.hasPin ? "PIN set ache. Sensitive action-e (payroll lock/pay, advance, salary change) ei PIN lagbe." : "PIN set nai. PIN set korle sensitive action-e PIN chaibe."}
+            {d.hasPin ? "PIN is set. This PIN is required for sensitive actions (payroll lock/pay, advance, salary change)." : "No PIN set. Once set, sensitive actions will ask for it."}
           </div>
           {d.hasPin && <input className={ui.field} type="password" inputMode="numeric" placeholder="Current PIN" value={cur} onChange={(e) => setCur(e.target.value)} />}
           <input className={ui.field} type="password" inputMode="numeric" placeholder="New PIN (4-8 digit)" value={pin} onChange={(e) => setPin(e.target.value)} />
           <div className="flex gap-2">
-            <button disabled={busy} className={ui.btn} onClick={() => post({ action: "set_pin", pin, currentPin: cur }, "PIN save hoyeche")}>
+            <button disabled={busy} className={ui.btn} onClick={() => post({ action: "set_pin", pin, currentPin: cur }, "PIN saved")}>
               {d.hasPin ? "Change PIN" : "Set PIN"}
             </button>
             {d.hasPin && (
-              <button disabled={busy} className={ui.btnGhost} onClick={() => post({ action: "remove_pin", currentPin: cur }, "PIN remove hoyeche")}>Remove PIN</button>
+              <button disabled={busy} className={ui.btnGhost} onClick={() => post({ action: "remove_pin", currentPin: cur }, "PIN removed")}>Remove PIN</button>
             )}
           </div>
         </div>

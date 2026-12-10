@@ -11,7 +11,7 @@ const Create = z.object({
   fileUrl: z.string().trim().min(1).max(500),
   expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
 });
-const Void = z.object({ docId: z.string().min(1), reason: z.string().trim().min(3, "Karon likhun").max(300) });
+const Void = z.object({ docId: z.string().min(1), reason: z.string().trim().min(3, "Enter a reason").max(300) });
 
 async function own(id: string, diagnosticId: string) {
   return prisma.diagnosticStaff.findFirst({ where: { id, diagnosticId } });
@@ -32,7 +32,7 @@ export async function POST(req: Request, { params }: P) {
   const c = await diagCtx(true);
   if (c.error) return c.error;
   const { id } = await params;
-  if (!(await own(id, c.diagnostic.id))) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!(await own(id, c.diagnostic.id))) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   const p = Create.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const row = await prisma.diagnosticStaffDocument.create({
@@ -54,7 +54,7 @@ export async function PATCH(req: Request, { params }: P) {
   const doc = await prisma.diagnosticStaffDocument.findFirst({
     where: { id: p.data.docId, staffId: id, diagnosticId: c.diagnostic.id, voidedAt: null },
   });
-  if (!doc) return NextResponse.json({ message: "Document pawa jayni" }, { status: 404 });
+  if (!doc) return NextResponse.json({ message: "Document not found" }, { status: 404 });
   await prisma.diagnosticStaffDocument.update({
     where: { id: doc.id }, data: { voidedAt: new Date(), voidedBy: c.user.id },
   });

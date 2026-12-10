@@ -25,7 +25,7 @@ export default function LettersPage() {
   const load = useCallback(async () => {
     const r = await fetch(`/api/diagnostic/hr/letters?staffId=${id}`, { credentials: "include" });
     const j = await r.json();
-    if (r.ok) setD(j); else setMsg(j.message || "Hoyni");
+    if (r.ok) setD(j); else setMsg(j.message || "Failed");
   }, [id]);
   useEffect(() => { if (user) load(); }, [user, load]);
 
@@ -38,21 +38,21 @@ export default function LettersPage() {
   useEffect(() => { fill(); }, [d, type, lang]);
 
   async function issue() {
-    if (body.includes("{{") && !window.confirm("Letter-e ekhono kichu {{...}} faka ache. Tobuo issue korben?")) return;
+    if (body.includes("{{") && !window.confirm("The letter still has empty {{...}} placeholders. Issue anyway?")) return;
     setBusy(true); setMsg("");
     try {
       const r = await fetch("/api/diagnostic/hr/letters", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ staffId: id, type, title, body, lang, issuedDate: date }) });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.message || "Hoyni");
-      setMsg("Letter issue hoyeche: " + j.refNo); await load();
+      if (!r.ok) throw new Error(j.message || "Failed");
+      setMsg("Letter issued: " + j.refNo); await load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
   async function voidIt(lid: string) {
-    const reason = window.prompt("Void-er karon (lagbe)");
+    const reason = window.prompt("Reason for voiding (required)");
     if (!reason) return;
     const r = await fetch("/api/diagnostic/hr/letters", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: lid, reason }) });
     const j = await r.json();
-    setMsg(r.ok ? "Void hoyeche" : j.message || "Hoyni"); await load();
+    setMsg(r.ok ? "Voided" : j.message || "Failed"); await load();
   }
   if (loading || !user || !d) return <div className="p-8 text-center text-slate-500">Loading...</div>;
 
@@ -62,11 +62,11 @@ export default function LettersPage() {
       <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-teal-500 p-5 text-white shadow-lg">
         <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><FileText size={16} /> Letters</div>
         <div className="text-xl font-black">{d.vars.name}</div>
-        <div className="text-xs opacity-80">{d.vars.designation || "Designation set kora nai"}</div>
+        <div className="text-xs opacity-80">{d.vars.designation || "Designation not set"}</div>
       </div>
       <div className={ui.card + " space-y-3"}>
         <div className="grid grid-cols-3 gap-2">
-          <div className="col-span-2"><label className={ui.label}>Letter-er dhoron</label>
+          <div className="col-span-2"><label className={ui.label}>Letter type</label>
             <select className={ui.field} value={type} onChange={(e) => setType(e.target.value)}>{LETTER_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select></div>
           <div><label className={ui.label}>Bhasha</label>
             <select className={ui.field} value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="EN">English</option><option value="BN">বাংলা</option></select></div>
@@ -76,9 +76,9 @@ export default function LettersPage() {
           <div className="flex items-end"><button onClick={fill} className={ui.btnGhost + " w-full"}>Template abar boshan</button></div>
         </div>
         <div><label className={ui.label}>Title</label><input className={ui.field} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-        <div><label className={ui.label}>Body (edit kora jabe)</label><textarea className={ui.area} rows={14} value={body} onChange={(e) => setBody(e.target.value)} /></div>
+        <div><label className={ui.label}>Body (editable)</label><textarea className={ui.area} rows={14} value={body} onChange={(e) => setBody(e.target.value)} /></div>
         {msg && <div className="text-sm font-semibold text-blue-700">{msg}</div>}
-        <button onClick={issue} disabled={busy || title.trim().length < 2 || body.trim().length < 10} className={ui.btn + " flex w-full items-center justify-center gap-2"}>{busy && <Loader2 className="animate-spin" size={16} />} Issue korun</button>
+        <button onClick={issue} disabled={busy || title.trim().length < 2 || body.trim().length < 10} className={ui.btn + " flex w-full items-center justify-center gap-2"}>{busy && <Loader2 className="animate-spin" size={16} />} Issue</button>
       </div>
       <div className="space-y-2">
         <div className="text-sm font-bold text-slate-500">Issue kora letter</div>

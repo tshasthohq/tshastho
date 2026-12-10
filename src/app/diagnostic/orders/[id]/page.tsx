@@ -1,5 +1,6 @@
 "use client";
 
+import { doctorLabel } from "@/lib/diagnostic/doctor-label";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -147,7 +148,7 @@ export default function OrderDetail() {
         </div>
         <div className={ui.card}>
           <p className="mb-2 text-xs font-black uppercase tracking-wide text-slate-400">Referral</p>
-          <p className="text-sm"><b>Doctor:</b> {o.referrer ? `${o.referrer.name}${o.referrer.degree ? ` (${o.referrer.degree})` : ""}` : "Self"}</p>
+          <p className="text-sm"><b>Doctor:</b> {o.referrer ? `${doctorLabel(o.referrer, { degree: false })}${o.referrer.degree ? ` (${o.referrer.degree})` : ""}` : "Self"}</p>
           <p className="mt-1 text-sm"><b>Agent:</b> {o.agent ? o.agent.name : "None"} <span className="ml-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">internal</span></p>
           {o.note && <p className="mt-2 text-sm text-slate-600">Note: {o.note}</p>}
         </div>
@@ -173,7 +174,7 @@ export default function OrderDetail() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className={ui.card}>
           <p className="mb-3 text-xs font-black uppercase tracking-wide text-slate-400">Payments</p>
-          {o.payments.length === 0 && <p className="text-sm text-slate-500">Kono payment nai.</p>}
+          {o.payments.length === 0 && <p className="text-sm text-slate-500">No payments yet.</p>}
           {o.payments.map((p: any) => (
             <p key={p.id} className="flex justify-between py-1 text-sm">
               <span>{new Date(p.createdAt).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" })} • {p.method}</span>
@@ -184,7 +185,7 @@ export default function OrderDetail() {
         {isOwner && (
           <div className={ui.card}>
             <p className="mb-3 text-xs font-black uppercase tracking-wide text-slate-400">Commission (internal)</p>
-            {(!o.commissions || o.commissions.length === 0) && <p className="text-sm text-slate-500">Kono commission nai.</p>}
+            {(!o.commissions || o.commissions.length === 0) && <p className="text-sm text-slate-500">No commission.</p>}
             {o.commissions?.map((c: any) => (
               <p key={c.id} className="flex items-center justify-between py-1 text-sm">
                 <span>{c.referrer.name} <span className="text-xs text-slate-400">({c.role})</span></span>
@@ -232,10 +233,10 @@ export default function OrderDetail() {
             <div><label className={ui.label}>Doctor</label>
               <select className={ui.field} value={f.referrerId} onChange={(e) => set("referrerId", e.target.value)}>
                 <option value="">Self / None</option>
-                {doctors.map((r) => <option key={r.id} value={r.id}>{r.name}{r.degree ? ` (${r.degree})` : ""}</option>)}
+                {doctors.map((r) => <option key={r.id} value={r.id}>{doctorLabel(r, { degree: false })}{r.degree ? ` (${r.degree})` : ""}</option>)}
               </select></div>
             {isOwner && (
-              <div><label className={ui.label}>Agent (memo-te print hobe na)</label>
+              <div><label className={ui.label}>Agent (not printed on memo)</label>
                 <select className={ui.field} value={f.agentId} onChange={(e) => set("agentId", e.target.value)}>
                   <option value="">No agent</option>
                   {agents.map((r) => <option key={r.id} value={r.id}>{r.name} • {r.type}</option>)}
@@ -244,14 +245,14 @@ export default function OrderDetail() {
 
             {isOwner && (
               <>
-                <p className="pt-2 text-xs font-black uppercase tracking-wide text-slate-400">Tests ar Discount</p>
+                <p className="pt-2 text-xs font-black uppercase tracking-wide text-slate-400">Tests and Discount</p>
                 {locked ? (
-                  <p className="rounded-xl bg-amber-50 p-2 text-xs font-semibold text-amber-700">Sample collection shuru hoyeche, test bodlano jabe na.</p>
+                  <p className="rounded-xl bg-amber-50 p-2 text-xs font-semibold text-amber-700">Sample collection has started; tests can no longer be changed.</p>
                 ) : (
                   <>
                     <div className="relative">
                       <Search size={16} className="absolute left-3.5 top-3.5 text-slate-400" />
-                      <input className={ui.field + " pl-10"} placeholder="Test add korun..." value={tq} onChange={(e) => setTq(e.target.value)} />
+                      <input className={ui.field + " pl-10"} placeholder="Add test..." value={tq} onChange={(e) => setTq(e.target.value)} />
                     </div>
                     {results.map((t) => (
                       <button type="button" key={t.id} onClick={() => { setCart([...cart, { id: t.id, code: t.code, name: t.name, price: Number(t.price) }]); setTq(""); }}
@@ -276,8 +277,8 @@ export default function OrderDetail() {
 
             <div><label className={ui.label}>Note</label><input className={ui.field} value={f.note} onChange={(e) => set("note", e.target.value)} /></div>
             <div className="rounded-2xl bg-amber-50 p-3">
-              <label className="mb-1.5 block text-xs font-black text-amber-800">Edit-er karon (bddhotamulok) *</label>
-              <input required minLength={3} className={ui.field} placeholder="jemon: patient-er naam bhul chhilo" value={f.reason} onChange={(e) => set("reason", e.target.value)} />
+              <label className="mb-1.5 block text-xs font-black text-amber-800">Reason for edit (required) *</label>
+              <input required minLength={3} className={ui.field} placeholder="e.g. patient name was wrong" value={f.reason} onChange={(e) => set("reason", e.target.value)} />
             </div>
             <button disabled={saving} className={ui.btn + " w-full"}>{saving ? "Saving..." : "Save changes"}</button>
           </form>

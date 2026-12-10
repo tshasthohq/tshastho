@@ -15,19 +15,19 @@ export async function GET() {
     const monthLabel = `${MONTHS[dhaka.getUTCMonth()]} ${dhaka.getUTCFullYear()}`;
     const [rows, byDistrict, monthRows] = await Promise.all([
       prisma.bloodDonor.findMany({
-        where: { team: { not: null }, suspended: false },
+        where: { team: { not: null }, suspended: false, verified: true },
         select: { team: true },
         take: 20000,
       }),
       prisma.bloodDonor.groupBy({
         by: ["district"],
-        where: { suspended: false },
+        where: { suspended: false, verified: true },
         _count: { _all: true },
         orderBy: { _count: { district: "desc" } },
         take: 10,
       }),
       prisma.bloodDonor.findMany({
-        where: { team: { not: null }, suspended: false, createdAt: { gte: monthStart } },
+        where: { team: { not: null }, suspended: false, verified: true, createdAt: { gte: monthStart } },
         select: { team: true },
         take: 20000,
       }),

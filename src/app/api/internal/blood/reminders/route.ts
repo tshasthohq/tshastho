@@ -26,6 +26,7 @@ export async function POST(req: Request) {
     });
     const donors = await prisma.bloodDonor.findMany({
       where: {
+        verified: true,
         isAvailable: true,
         OR: [
           { gender: "FEMALE", lastDonationDate: band(DONATION_GAP_DAYS.female) },

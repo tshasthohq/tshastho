@@ -22,7 +22,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (c.error) return c.error;
   const { id } = await params;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Karon likhun (min 3 okkhor), password hole min 8" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Enter a reason (min 3 characters), or a password of min 8" }, { status: 400 });
   const d = p.data;
   const hash = d.newPassword ? await hashPassword(d.newPassword) : null;
 

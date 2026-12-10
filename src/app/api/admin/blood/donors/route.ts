@@ -16,7 +16,7 @@ export async function GET(req: Request) {
       take: 100,
       select: {
         id: true, bloodGroup: true, gender: true, district: true, upazila: true,
-        verified: true, suspended: true, suspendedReason: true,
+        verified: true, suspended: true, suspendedReason: true, nidUploadedAt: true,
         user: { select: { name: true, phone: true } },
       },
     });
@@ -37,6 +37,12 @@ export async function PATCH(req: Request) {
   try {
     const r = await prisma.bloodDonor.updateMany({ where: { id: b.donorId }, data: { verified: b.verified } });
     if (r.count === 0) return NextResponse.json({ error: "Donor not found" }, { status: 404 });
+    if (b.verified) {
+      try {
+        const d = await prisma.bloodDonor.findUnique({ where: { id: b.donorId }, select: { userId: true } });
+        if (d) await prisma.notification.create({ data: { userId: d.userId, title: "You are verified!", message: "Your donor profile is approved. You now appear in the donor list and can receive blood requests.", type: "info", category: "BLOOD_MILESTONE", link: "/blood-bank/me" } });
+      } catch {}
+    }
     return NextResponse.json({ success: true });
   } catch (e) {
     console.error("[ADMIN_DONORS_PATCH]", e);

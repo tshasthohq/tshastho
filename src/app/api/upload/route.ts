@@ -84,9 +84,9 @@ export async function POST(req: Request) {
     const opts = { contentType: mime, upsert: false };
 
     let { error } = await supabase.storage.from(bucket).upload(filePath, buffer, opts);
-    if (error && isPrivate && /not found|does not exist/i.test(error.message)) {
+    if (error && /not found|does not exist/i.test(error.message)) {
       await supabase.storage.createBucket(bucket, {
-        public: false,
+        public: !isPrivate,
         fileSizeLimit: MAX_BYTES,
         allowedMimeTypes: Object.keys(EXT),
       });
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     }
     if (error) {
       console.error('[UPLOAD] supabase error:', error.message);
-      return NextResponse.json({ error: 'Upload failed. Please try again.' }, { status: 502 });
+      return NextResponse.json({ error: loggedIn ? 'Upload failed: ' + error.message : 'Upload failed. Please try again.' }, { status: 502 });
     }
 
     if (isPrivate) return NextResponse.json({ url: `private:${filePath}` });

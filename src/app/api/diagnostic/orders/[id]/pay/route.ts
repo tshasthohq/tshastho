@@ -14,7 +14,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const { id } = await params;
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
-  if (!parsed.success) return NextResponse.json({ message: "Amount thik din" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ message: "Enter a valid amount" }, { status: 400 });
   const d = parsed.data;
 
   try {
@@ -37,7 +37,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ success: true });
   } catch (e: any) {
     const map: Record<string, string> = {
-      NOT_FOUND: "Order paoa jayni",
+      NOT_FOUND: "Order not found",
       CANCELLED: "Cancelled order-e payment hobe na",
       TOO_MUCH: "Amount due er beshi hote pare na",
     };

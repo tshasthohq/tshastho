@@ -90,7 +90,7 @@ export default function HrPage() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div>
         <h1 className={ui.h1}>Staff HR</h1>
-        <p className={ui.sub}>Attendance, leave ar expiry alert</p>
+        <p className={ui.sub}>Attendance, leave and expiry alerts</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {isOwner && <Link href="/diagnostic/hr/dashboard" className={ui.btn}>Dashboard</Link>}
           <Link href="/diagnostic/hr/notices" className={ui.btnGhost}>Notices</Link>
@@ -164,7 +164,7 @@ export default function HrPage() {
                 <button onClick={() => openEdit(r)} className="text-slate-400 hover:text-blue-600"><Pencil size={16} /></button>
               </div>
             ))}
-            {data && data.rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Kono staff nai</div>}
+            {data && data.rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No staff</div>}
           </div>
         </>
       )}
@@ -177,10 +177,10 @@ export default function HrPage() {
                 <div className="font-bold">{l.staffName}</div>
                 <span className={ui.pill + " bg-sky-100 text-sky-700"}>{l.typeName}</span>
               </div>
-              <div className="text-sm text-slate-600">{l.fromDate} → {l.toDate} ({Number(l.days)} din){l.reason ? ` · ${l.reason}` : ""}</div>
+              <div className="text-sm text-slate-600">{l.fromDate} → {l.toDate} ({Number(l.days)} days){l.reason ? ` · ${l.reason}` : ""}</div>
               {rejectId === l.id ? (
                 <div className="space-y-2">
-                  <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reject-er karon" className={ui.field} />
+                  <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Rejection reason" className={ui.field} />
                   <div className="flex gap-2">
                     <button disabled={busy} onClick={() => decide(l.id, "REJECT")} className={ui.btn}>Reject confirm</button>
                     <button onClick={() => setRejectId("")} className={ui.btnGhost}>Bondho</button>
@@ -194,7 +194,7 @@ export default function HrPage() {
               )}
             </div>
           ))}
-          {leaves.length === 0 && <div className={ui.card + " flex items-center justify-center gap-2 text-slate-500"}><UserCheck size={16} /> Kono pending leave nai</div>}
+          {leaves.length === 0 && <div className={ui.card + " flex items-center justify-center gap-2 text-slate-500"}><UserCheck size={16} /> No pending leave</div>}
         </div>
       )}
 
@@ -207,11 +207,11 @@ export default function HrPage() {
                 <div className="truncate text-xs text-slate-500">{x.kind} · {x.label}</div>
               </div>
               <span className={ui.pill + " " + (x.daysLeft < 0 ? "bg-red-100 text-red-700" : x.daysLeft <= 14 ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-600")}>
-                {x.daysLeft < 0 ? `${-x.daysLeft} din age shesh` : `${x.daysLeft} din baki`}
+                {x.daysLeft < 0 ? `${-x.daysLeft} days ago expired` : `${x.daysLeft} days left`}
               </span>
             </div>
           ))}
-          {expiry.length === 0 && <div className={ui.card + " text-center text-slate-500"}>60 dine kono expiry nai ✓</div>}
+          {expiry.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No expiries in the next 60 days ✓</div>}
         </div>
       )}
 

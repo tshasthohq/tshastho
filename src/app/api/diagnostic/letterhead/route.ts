@@ -25,7 +25,7 @@ export async function PATCH(req: Request) {
     }
   }
   if (data.email && !/^\S+@\S+\.\S+$/.test(data.email)) {
-    return NextResponse.json({ success: false, message: "Email thik na" }, { status: 400 });
+    return NextResponse.json({ success: false, message: "Invalid email" }, { status: 400 });
   }
   await (prisma as any).diagnostic.update({ where: { id: c.diagnostic.id }, data });
   return NextResponse.json({ success: true });

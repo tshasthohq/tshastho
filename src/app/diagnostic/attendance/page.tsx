@@ -54,7 +54,7 @@ export default function AttendancePage() {
   const load = useCallback(async () => {
     let r: Response;
     try { r = await fetch("/api/diagnostic/hr/attendance/punch", { credentials: "include" }); }
-    catch { try { const c = JSON.parse(localStorage.getItem("diag_att_info") || "null"); if (c) { setInfo(c); setMsg("Offline mode: shesh jana info dekhano hocche"); } else setErr("Internet nai"); } catch {} return; }
+    catch { try { const c = JSON.parse(localStorage.getItem("diag_att_info") || "null"); if (c) { setInfo(c); setMsg("Offline mode: showing last known info"); } else setErr("No internet"); } catch {} return; }
     const d = await r.json();
     if (!r.ok) return setErr(d.message || "Load hoyni");
     setInfo(d); try { localStorage.setItem("diag_att_info", JSON.stringify(d)); } catch {}
@@ -64,10 +64,10 @@ export default function AttendancePage() {
 
   const getPos = useCallback(() => {
     setGpsErr("");
-    if (!navigator.geolocation) return setGpsErr("Ei phone-e GPS nai");
+    if (!navigator.geolocation) return setGpsErr("GPS is not available on this phone");
     navigator.geolocation.getCurrentPosition(
       (p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }),
-      () => setGpsErr("Location permission din ar GPS on korun"),
+      () => setGpsErr("Allow location permission and turn GPS on"),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   }, []);
@@ -90,13 +90,13 @@ export default function AttendancePage() {
     if (!body.selfieUrl && selfie) item.selfieData = await toDataUrl(await shrink(selfie));
     enqueue(item);
     setQueued(readQ().length);
-    setMsg("Offline: punch phone-e save hoyeche. Net ashle auto sync hobe.");
+    setMsg("Offline: punch saved on this phone. It will sync automatically when online.");
     setSelfie(null); setPreview("");
   }
   async function syncNow() {
     const r = await syncQueue();
     setQueued(r.left);
-    if (r.sent) { setMsg(r.sent + " ta offline punch sync hoyeche"); load(); }
+    if (r.sent) { setMsg(r.sent + " offline punch(es) synced"); load(); }
     if (r.failed.length) setErr(r.failed.join(" | "));
   }
   useEffect(() => {
@@ -114,7 +114,7 @@ async function punch() {
     try {
       body = { action, method, deviceId: deviceId() };
       if (method === "SELFIE_GPS") {
-        if (!pos) { getPos(); throw new Error("Location paoa jayni, abar chesta korun"); }
+        if (!pos) { getPos(); throw new Error("Could not get location, please try again"); }
         if (info.requireSelfie && !selfie) throw new Error("Age selfie tulun");
         body.lat = pos.lat; body.lng = pos.lng; body.accuracy = pos.acc;
         if (!navigator.onLine) { await queueIt(body); setBusy(false); return; }
@@ -145,7 +145,7 @@ async function punch() {
         <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><Clock size={16} /> Attendance</div>
         <div className="mt-1 text-2xl font-black">{info?.date || "..."}</div>
         <div className="mt-1 text-sm opacity-90">
-          {info?.isOff ? "Ajke apnar Off day" : info?.shift ? `${info.shift.name} · ${info.shift.startTime} - ${info.shift.endTime}` : "Shift set kora nai"}
+          {info?.isOff ? "Today is your day off" : info?.shift ? `${info.shift.name} · ${info.shift.startTime} - ${info.shift.endTime}` : "No shift set"}
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-2xl bg-white/15 p-2"><div className="text-[11px] opacity-80">In</div><div className="font-bold">{tm(rec?.checkIn ?? null)}</div></div>
@@ -155,7 +155,7 @@ async function punch() {
         {rec?.status && rec.status !== "PRESENT" && <div className="mt-3 text-sm font-semibold">Status: {rec.status}{rec.lateMin ? ` (${rec.lateMin} min late)` : ""}</div>}
       </div>
 
-      {queued > 0 && <div className={ui.card + " text-sm text-amber-700"}>{queued} ta punch offline save ache, net ashle auto sync hobe. <button onClick={syncNow} className="underline ml-1">Ekhoni sync</button></div>}
+      {queued > 0 && <div className={ui.card + " text-sm text-amber-700"}>{queued} punch(es) saved offline; will auto sync when online. <button onClick={syncNow} className="underline ml-1">Ekhoni sync</button></div>}
 
         {err && !info && <div className={ui.card + " text-sm text-red-600"}>{err}</div>}
 
@@ -169,9 +169,9 @@ async function punch() {
             : !pos ? <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="animate-spin" size={14} /> Location khujchi...</div>
             : info.geo ? (
               <div className={"rounded-xl p-3 text-sm font-semibold " + (inside ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700")}>
-                {inside ? `Branch-er bhitore (${d}m)` : `Branch theke ${d}m dure (shima ${info.geo.radiusM}m)`}
+                {inside ? `Inside the branch (${d}m)` : `${d}m from the branch (limit ${info.geo.radiusM}m)`}
               </div>
-            ) : <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">Branch location set kora nai, owner-ke bolun</div>}
+            ) : <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">Branch location is not set; ask the owner</div>}
           {action && info.requireSelfie && (
             <div>
               <input ref={fileRef} type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => pickSelfie(e.target.files?.[0])} />
@@ -201,7 +201,7 @@ async function punch() {
       {info && (action ? (
         <button onClick={punch} disabled={busy || info.isOff && false} className={ui.btn + " flex w-full items-center justify-center gap-2 !py-4 text-base"}>
           {busy ? <Loader2 className="animate-spin" size={18} /> : action === "IN" ? <LogIn size={18} /> : <LogOut size={18} />}
-          {action === "IN" ? "Check-in korun" : "Check-out korun"}
+          {action === "IN" ? "Check in" : "Check out"}
         </button>
       ) : (
         <div className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-50 p-4 font-bold text-emerald-700"><CheckCircle2 size={18} /> Ajker attendance shesh</div>

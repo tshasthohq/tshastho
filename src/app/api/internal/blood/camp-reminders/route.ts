@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   try {
     const now = new Date();
     const camps = await prisma.bloodCamp.findMany({
-      where: { status: "OPEN", startsAt: { gt: now, lte: new Date(now.getTime() + WINDOW_MS) } },
+      where: { bloodBankId: { in: (await prisma.bloodBank.findMany({ where: { user: { status: "APPROVED" } }, select: { id: true } })).map((b) => b.id) }, status: "OPEN", startsAt: { gt: now, lte: new Date(now.getTime() + WINDOW_MS) } },
       select: { id: true, title: true, venue: true, startsAt: true },
     });
     let sent = 0;

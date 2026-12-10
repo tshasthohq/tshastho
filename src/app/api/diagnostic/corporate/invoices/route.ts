@@ -5,7 +5,7 @@ import { diagCtx } from "@/lib/diagnostic/api";
 import { writeAudit } from "@/lib/diagnostic/audit";
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date thik nai");
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date");
 const createSchema = z.object({ corporateId: z.string(), from: day, to: day, vatPercent: z.coerce.number().min(0).max(100).default(0), sellerBin: z.string().trim().max(40).optional(), note: z.string().trim().max(200).optional() });
 
 export async function GET(req: Request) {
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const id = sp.get("id");
   if (id) {
     const inv = await prisma.diagnosticCorporateInvoice.findFirst({ where: { id, diagnosticId: did }, include: { corporate: true, payments: { orderBy: { createdAt: "asc" } } } });
-    if (!inv) return NextResponse.json({ message: "Invoice paoa jayni" }, { status: 404 });
+    if (!inv) return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
     const orders = await prisma.diagnosticOrder.findMany({
       where: { id: { in: inv.orderIds }, diagnosticId: did }, orderBy: { createdAt: "asc" },
       select: { id: true, orderNo: true, createdAt: true, total: true, paid: true, due: true, status: true, patient: { select: { name: true, patientNo: true } }, items: { select: { testName: true } } },
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   if (c.error) return c.error;
   const did = c.diagnostic.id as string;
   const p = createSchema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   const start = new Date(d.from + "T00:00:00+06:00"), end = new Date(d.to + "T23:59:59.999+06:00");
   try {
@@ -86,11 +86,11 @@ export async function PATCH(req: Request) {
   if (c.error) return c.error;
   const id = new URL(req.url).searchParams.get("id") || "";
   const reason = String((await req.json().catch(() => ({}))).reason || "").trim();
-  if (reason.length < 3) return NextResponse.json({ message: "Karon likhun" }, { status: 400 });
+  if (reason.length < 3) return NextResponse.json({ message: "Enter a reason" }, { status: 400 });
   const inv = await prisma.diagnosticCorporateInvoice.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!inv) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!inv) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (inv.status === "VOID") return NextResponse.json({ message: "Age-i void" }, { status: 400 });
-  if (Number(inv.paid) > 0) return NextResponse.json({ message: "Payment hoye geche, void kora jabe na" }, { status: 400 });
+  if (Number(inv.paid) > 0) return NextResponse.json({ message: "Payment already received, cannot void" }, { status: 400 });
   await prisma.diagnosticCorporateInvoice.update({ where: { id }, data: { status: "VOID", voidedAt: new Date(), voidReason: reason } });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "CORP_INVOICE", entityId: id, entityLabel: inv.invoiceNo, action: "DELETE", user: c.user, changes: [{ field: "reason", from: "", to: reason }] } as any);
   return NextResponse.json({ success: true });

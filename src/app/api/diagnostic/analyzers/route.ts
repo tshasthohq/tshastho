@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const p = z.object(base).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const key = newKey();
   const row = await prisma.diagnosticAnalyzer.create({ data: { diagnosticId: c.diagnostic.id, ...p.data, notes: p.data.notes || null, keyHash: sha(key), keyHint: key.slice(-4), createdBy: uid(c) } });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "ANALYZER", entityId: row.id, entityLabel: `${row.company} ${row.model}`, action: "CREATE", user: c.user, changes: [{ field: "analyzer", from: "", to: row.name }] } as any);
@@ -45,9 +45,9 @@ export async function PATCH(req: Request) {
   if (c.error) return c.error;
   const id = new URL(req.url).searchParams.get("id") || "";
   const old: any = await prisma.diagnosticAnalyzer.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!old) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!old) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const p = z.object({ ...Object.fromEntries(Object.entries(base).map(([k, v]) => [k, (v as any).optional()])), isActive: z.boolean().optional(), regenerateKey: z.boolean().optional(), bridgeConfig: BC.optional() }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const { regenerateKey, ...d }: any = p.data;
   const bc: any = d.bridgeConfig;
   if (bc && ((bc.type === "tcp-server" && !bc.port) || (bc.type === "tcp-client" && (!bc.host || !bc.port)) || ((bc.type === "serial" || bc.type === "folder") && !bc.path))) return NextResponse.json({ message: "Connection-er sob field den" }, { status: 400 });

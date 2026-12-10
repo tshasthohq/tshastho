@@ -79,7 +79,7 @@ export default function TrainingPage() {
       {f && (
         <div className={ui.card + " space-y-2"}>
           <select className={ui.field} value={f.staffId} onChange={(e) => setF({ ...f, staffId: e.target.value })}>
-            <option value="">Staff nirbachon korun</option>
+            <option value="">Select a staff member</option>
             {staff.map((s) => <option key={s.id} value={s.id}>{s.name || s.user?.name || s.id}</option>)}
           </select>
           <input className={ui.field} placeholder="Training / certificate-er nam" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
@@ -99,7 +99,7 @@ export default function TrainingPage() {
       {msg && <div className={ui.card + " text-sm text-rose-600"}>{msg}</div>}
 
       <div className="space-y-2">
-        {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono record nai</div>}
+        {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No records</div>}
         {rows.map((t) => {
           const exp = t.expiresOn as string | null;
           const state = !exp ? "" : exp < today() ? "EXPIRED" : exp <= inDays(30) ? "EXPIRING" : "VALID";

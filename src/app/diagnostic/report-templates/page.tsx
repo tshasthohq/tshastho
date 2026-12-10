@@ -42,12 +42,12 @@ export default function ReportTemplatesPage() {
     const r = await fetch("/api/diagnostic/report-templates" + (t.id ? `?id=${t.id}` : ""), { method: t.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return setMsg("❌ " + (j.message || "Error"));
-    setMsg("✅ Save hoyeche"); setT(null); load();
+    setMsg("✅ Saved"); setT(null); load();
   }
   async function seed() {
     const r = await fetch("/api/diagnostic/report-templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seed: true }) });
     const j = await r.json().catch(() => ({}));
-    setMsg(r.ok ? `✅ ${j.added} ta starter template add hoyeche` : "❌ " + (j.message || "Error")); load();
+    setMsg(r.ok ? `✅ ${j.added} starter template(s) added` : "❌ " + (j.message || "Error")); load();
   }
   async function toggle(x: any) {
     if (x.isActive) await fetch(`/api/diagnostic/report-templates?id=${x.id}`, { method: "DELETE" });
@@ -59,7 +59,7 @@ export default function ReportTemplatesPage() {
     <div className="mx-auto max-w-4xl space-y-4 p-4">
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow">
         <h1 className="text-xl font-bold">Report Templates</h1>
-        <p className="text-sm opacity-90">Organ-wise structured template. Lab-e 📋 Template theke Normal / option chip diye ek click-e report.</p>
+        <p className="text-sm opacity-90">Organ-wise structured template. In the Lab, use 📋 Template to build a report in one click using Normal / option chips.</p>
       </div>
 
       {!t && (
@@ -88,13 +88,13 @@ export default function ReportTemplatesPage() {
             <input className={inp + " sm:col-span-2"} placeholder="Template name" value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} />
           </div>
           <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-2 space-y-2">
-          <div className="text-xs font-semibold text-teal-700">Kon test-gulor jonno (lab-e ei test khulle ei template age dekhabe)</div>
+          <div className="text-xs font-semibold text-teal-700">For which tests (this template is shown first when these tests open in Lab)</div>
           <div className="flex flex-wrap gap-1">
             {(t.testIds || []).map((id: string) => { const x = tests.find((z: any) => z.id === id); return (
               <button key={id} onClick={() => setT({ ...t, testIds: t.testIds.filter((k: string) => k !== id) })} className="rounded-full bg-white border border-teal-300 px-2 py-0.5 text-xs">{x ? x.name : id.slice(0, 6)} ✕</button>
             ); })}
           </div>
-          <input className={inp} placeholder="Test khujun..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className={inp} placeholder="Search test..." value={q} onChange={(e) => setQ(e.target.value)} />
           {q.trim() && (
             <div className="max-h-40 overflow-auto rounded-xl border bg-white">
               {tests.filter((x: any) => !(t.testIds || []).includes(x.id) && (String(x.name) + " " + String(x.code || "")).toLowerCase().includes(q.toLowerCase())).slice(0, 8).map((x: any) => (

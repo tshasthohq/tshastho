@@ -16,7 +16,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (c.error) return c.error;
   const { id } = await params;
   const pkg = await prisma.diagnosticPackage.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!pkg) return NextResponse.json({ message: "Package paowa jayni" }, { status: 404 });
+  if (!pkg) return NextResponse.json({ message: "Package not found" }, { status: 404 });
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d = p.data;
@@ -29,7 +29,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (d.testIds) {
     ids = Array.from(new Set(d.testIds));
     const ok = await prisma.diagnosticTest.count({ where: { id: { in: ids }, diagnosticId: c.diagnostic.id } });
-    if (ok !== ids.length) return NextResponse.json({ message: "Kichu test paowa jayni" }, { status: 400 });
+    if (ok !== ids.length) return NextResponse.json({ message: "Some tests not found" }, { status: 400 });
   }
   await prisma.$transaction(async (tx) => {
     if (Object.keys(data).length) await tx.diagnosticPackage.update({ where: { id }, data });
@@ -46,6 +46,6 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (c.error) return c.error;
   const { id } = await params;
   const r = await prisma.diagnosticPackage.deleteMany({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!r.count) return NextResponse.json({ message: "Package paowa jayni" }, { status: 404 });
+  if (!r.count) return NextResponse.json({ message: "Package not found" }, { status: 404 });
   return NextResponse.json({ success: true });
 }

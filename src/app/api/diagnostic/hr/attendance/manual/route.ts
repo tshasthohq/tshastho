@@ -12,7 +12,7 @@ const Body = z.object({
   checkIn: T, checkOut: T,
   lateMin: z.coerce.number().int().min(0).max(1440).optional(),
   overtimeMin: z.coerce.number().int().min(0).max(1440).optional(),
-  reason: z.string().trim().min(3, "Karon likhun").max(300),
+  reason: z.string().trim().min(3, "Enter a reason").max(300),
 });
 
 const at = (date: string, hm: string) => new Date(`${date}T${hm}:00+06:00`);
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   const s = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: c.diagnostic.id } });
-  if (!s) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!s) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   if (!(await staffInScope(c, c.diagnostic.id, s.id))) return NextResponse.json({ message: "Ei staff apnar branch-er na" }, { status: 403 });
   if (c.scopeBranch) {
     const { resolvePolicy } = await import("@/lib/diagnostic/hr");

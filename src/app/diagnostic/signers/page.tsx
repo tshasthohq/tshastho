@@ -75,7 +75,7 @@ export default function Signers() {
       <div className="flex items-end justify-between">
         <div>
           <h1 className={ui.h1}>Report <span className="bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent">Signatories</span></h1>
-          <p className={ui.sub}>Pathologist ar Technologist-er naam, degree, reg no ar signature/seal. Report-e print hoy.</p>
+          <p className={ui.sub}>Name, degree, reg. no. and signature/seal of the Pathologist and Technologist. Printed on the report.</p>
         </div>
         <button onClick={openNew} className={ui.btn + " flex items-center gap-1.5"}><Plus size={16} /> Add</button>
       </div>
@@ -87,7 +87,7 @@ export default function Signers() {
         ))}
       </div>
 
-      {list.length === 0 && <div className={ui.card + " text-center text-sm text-slate-500"}>Kono entry nai. Add chapun.</div>}
+      {list.length === 0 && <div className={ui.card + " text-center text-sm text-slate-500"}>No entries. Click Add.</div>}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {list.map((s) => (
@@ -125,8 +125,8 @@ export default function Signers() {
             {msg && <p className="rounded-xl bg-red-50 p-2 text-sm font-semibold text-red-600">{msg}</p>}
             <div><label className={ui.label}>Role</label>
               <select className={ui.field} value={form.role} onChange={(e) => set("role", e.target.value)}>
-                <option value="PATHOLOGIST">Pathologist (verify kore)</option>
-                <option value="TECHNOLOGIST">Technologist (report toiri kore)</option>
+                <option value="PATHOLOGIST">Pathologist (verifies)</option>
+                <option value="TECHNOLOGIST">Technologist (prepares the report)</option>
               </select></div>
             <div><label className={ui.label}>Naam *</label><input required className={ui.field} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Dr. Md. Rahim" /></div>
             <div><label className={ui.label}>Degree</label><input className={ui.field} value={form.degree} onChange={(e) => set("degree", e.target.value)} placeholder="MBBS, MD (Pathology)" /></div>
@@ -137,7 +137,7 @@ export default function Signers() {
             <div>
               <label className={ui.label}>Signature / Seal (JPG, PNG, WebP)</label>
               <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-300 p-3">
-                {form.signatureUrl ? <img src={form.signatureUrl} alt="sig" className="h-14 max-w-[120px] object-contain" /> : <span className="text-xs text-slate-400">Kono chobi nai</span>}
+                {form.signatureUrl ? <img src={form.signatureUrl} alt="sig" className="h-14 max-w-[120px] object-contain" /> : <span className="text-xs text-slate-400">No images</span>}
                 <label className="ml-auto flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white">
                   <Upload size={14} /> {uploading ? "Uploading..." : "Upload"}
                   <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
@@ -145,11 +145,11 @@ export default function Signers() {
               </div>
               <p className="mt-1 text-[11px] text-slate-500">Shada background-e kalo/nil kalir signature, PNG hole bhalo.</p>
             </div>
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.isDefault} onChange={(e) => set("isDefault", e.target.checked)} /> Default (auto select hobe)</label>
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.isDefault} onChange={(e) => set("isDefault", e.target.checked)} /> Default (auto-selected)</label>
             {editId && (
               <>
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Active</label>
-                <div><label className={ui.label}>Edit-er karon</label><input className={ui.field} value={form.reason} onChange={(e) => set("reason", e.target.value)} /></div>
+                <div><label className={ui.label}>Reason for edit</label><input className={ui.field} value={form.reason} onChange={(e) => set("reason", e.target.value)} /></div>
               </>
             )}
             <button disabled={saving || uploading} className={ui.btn + " w-full"}>{saving ? "Saving..." : "Save"}</button>

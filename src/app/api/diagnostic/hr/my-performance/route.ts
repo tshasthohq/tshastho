@@ -7,7 +7,7 @@ import { resolvePolicy, dhakaDate } from "@/lib/diagnostic/hr";
 export async function GET(req: Request) {
   const c = await diagCtx(false);
   if (c.error) return c.error;
-  if (!c.staff) return NextResponse.json({ message: "Ei page shudhu staff-er jonno" }, { status: 400 });
+  if (!c.staff) return NextResponse.json({ message: "This page is for staff only" }, { status: 400 });
   const month = new URL(req.url).searchParams.get("month") || dhakaDate().slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(month)) return NextResponse.json({ message: "Invalid month" }, { status: 400 });
   const did = c.diagnostic.id;

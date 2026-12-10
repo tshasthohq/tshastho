@@ -49,6 +49,10 @@ const NAV = [
   { href: "/diagnostic/inventory", icon: Package, label: "Inventory" },
   { href: "/diagnostic/online-payments", icon: BadgeCheck, label: "Online Pay" },
   { href: "/diagnostic/payment-setup", icon: Banknote, label: "Payment setup" },
+  { href: "/diagnostic/patients", icon: Users, label: "Patients" },
+  { href: "/diagnostic/reports", icon: Receipt, label: "Reports" },
+  { href: "/diagnostic/account-settings", icon: Palette, label: "Settings" },
+  { href: "/diagnostic/help", icon: BadgeCheck, label: "Help & Support" },
 ];
 
 export default function DiagnosticNav() {
@@ -102,6 +106,8 @@ export default function DiagnosticNav() {
     "/diagnostic/letterhead": "owner",
     "/diagnostic/staff": "owner",
     "/diagnostic/hr": ["hr.manage"],
+    "/diagnostic/patients": ["orders.view"],
+    "/diagnostic/reports": "owner",
   };
   const visibleNav = NAV.filter((n) => {
     if (n.href === "/diagnostic/attendance" || n.href === "/diagnostic/leave" || n.href === "/diagnostic/payslips" || n.href === "/diagnostic/performance" || n.href === "/diagnostic/notices" || n.href === "/diagnostic/swaps" || n.href === "/diagnostic/my-hr") return user?.role === "DIAGNOSTIC_STAFF";

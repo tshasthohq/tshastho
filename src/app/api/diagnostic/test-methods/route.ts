@@ -17,7 +17,7 @@ export async function PATCH(req: Request) {
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const body: any = await req.json().catch(() => ({}));
-  if (!body.id) return NextResponse.json({ success: false, message: "id lagbe" }, { status: 400 });
+  if (!body.id) return NextResponse.json({ success: false, message: "id is required" }, { status: 400 });
   const method = String(body.method ?? "").trim().slice(0, 300) || null;
   const r = await (prisma as any).diagnosticTest.updateMany({ where: { id: body.id, diagnosticId: c.diagnostic.id }, data: { method } });
   return NextResponse.json({ success: r.count > 0 });

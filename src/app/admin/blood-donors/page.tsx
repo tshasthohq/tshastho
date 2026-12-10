@@ -28,6 +28,16 @@ export default function AdminBloodDonorsPage() {
     return () => ac.abort();
   }, [status]);
 
+  async function viewNid(id: string) {
+    const w = window.open("", "_blank");
+    try {
+      const r = await fetch("/api/admin/blood/donors/nid?donorId=" + id);
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.url) { if (w) w.location.href = j.url; else window.location.href = j.url; }
+      else { w?.close(); alert(j.error || "Could not open NID"); }
+    } catch { w?.close(); alert("Network error"); }
+  }
+
   async function toggle(id: string, verified: boolean) {
     setBusyId(id);
     try {
@@ -45,6 +55,18 @@ export default function AdminBloodDonorsPage() {
     } finally {
       setBusyId("");
     }
+  }
+
+  async function deleteDonor(id: string) {
+    if (!confirm("Delete this donor profile permanently? This cannot be undone.")) return;
+    const withAccount = confirm("Also delete their login account?\nOK = delete account too\nCancel = delete donor profile only");
+    setBusyId(id);
+    try {
+      const r = await fetch(`/api/admin/blood/donors/${id}?account=${withAccount ? 1 : 0}`, { method: "DELETE" });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) setDonors((list) => list.filter((d) => d.id !== id));
+      else alert(j.error || "Delete failed");
+    } finally { setBusyId(""); }
   }
 
   async function setSuspended(id: string, suspended: boolean) {
@@ -93,11 +115,13 @@ export default function AdminBloodDonorsPage() {
                   </div>
                 </div>
                 {d.suspended && <p className="mt-2 text-xs font-bold text-red-600">Suspended{d.suspendedReason ? `: ${d.suspendedReason}` : ""}</p>}
-                <button disabled={busyId === d.id} onClick={() => toggle(d.id, !d.verified)}
+                {(d as any).nidUploadedAt ? <button type="button" onClick={() => viewNid(d.id)} className="mt-3 w-full rounded-xl border border-blue-200 bg-blue-50 py-2 text-sm font-semibold text-blue-700">View NID</button> : <p className="mt-3 text-xs text-slate-400">No ID uploaded</p>}
+              <button disabled={busyId === d.id} onClick={() => toggle(d.id, !d.verified)}
                   className={`mt-3 w-full py-2.5 rounded-xl font-bold text-sm disabled:opacity-60 ${d.verified ? "bg-slate-100 text-slate-700" : "bg-blue-600 text-white"}`}>
                   {busyId === d.id ? "Saving..." : d.verified ? "Remove verification" : "Verify donor"}
                 </button>
-                <button disabled={busyId === d.id} onClick={() => setSuspended(d.id, !d.suspended)}
+                <button type="button" disabled={busyId === d.id} onClick={() => deleteDonor(d.id)} className="mt-2 w-full rounded-xl border border-red-200 bg-red-50 py-2.5 text-sm font-bold text-red-700 disabled:opacity-60">Delete donor</button>
+              <button disabled={busyId === d.id} onClick={() => setSuspended(d.id, !d.suspended)}
                   className={`mt-2 w-full py-2.5 rounded-xl font-bold text-sm disabled:opacity-60 ${d.suspended ? "bg-emerald-600 text-white" : "bg-red-50 text-red-600"}`}>
                   {d.suspended ? "Reinstate donor" : "Suspend donor"}
                 </button>

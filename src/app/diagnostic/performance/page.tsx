@@ -39,7 +39,7 @@ export default function MyPerformance() {
       {err && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{err}</div>}
       {!d && !err && <div className="p-8 text-center text-slate-500">Loading...</div>}
       {d?.hidden && <div className={ui.card + " text-center text-slate-500"}>Performance ekhon dekhano hocche na</div>}
-      {d && !d.hidden && !me && <div className={ui.card + " text-center text-slate-500"}>Ei mashe apnar kono data nai</div>}
+      {d && !d.hidden && !me && <div className={ui.card + " text-center text-slate-500"}>You have no data this month</div>}
       {me && (
         <>
           <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-teal-500 p-6 text-center text-white shadow-lg">
@@ -73,7 +73,7 @@ export default function MyPerformance() {
             {d.incentive.items.map((i: any, k: number) => (
               <div key={k} className="flex justify-between text-sm"><span>{i.ruleName}</span><b>{money(i.amount)}</b></div>
             ))}
-            {d.incentive.items.length === 0 && <div className="text-sm text-slate-400">Ei mashe kono incentive nai</div>}
+            {d.incentive.items.length === 0 && <div className="text-sm text-slate-400">No incentives this month</div>}
             {d.incentive.items.length > 0 && <div className="flex justify-between border-t pt-2 font-black"><span>Total</span><span>{money(d.incentive.total)}</span></div>}
             <div className="text-[11px] text-slate-400">Final amount payroll-e confirm hoy.</div>
           </div>

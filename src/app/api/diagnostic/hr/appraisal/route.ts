@@ -15,14 +15,14 @@ export async function GET(req: Request) {
 
   if (u.searchParams.get("mine") === "1") {
     if (!c.staff) return NextResponse.json({ appraisals: [] });
-    const rows = await prisma.diagnosticAppraisal.findMany({
+    const rows = await prisma.diagnosticAppraisal.findMany({ relationLoadStrategy: "join",
       where: { diagnosticId: did, staffId: c.staff.id, status: { in: ["SUBMITTED", "ACKNOWLEDGED"] } },
       include: { cycle: true }, orderBy: { createdAt: "desc" }, take: 20,
     });
     // salary/recommendation stay private to management
     return NextResponse.json({ appraisals: rows.map((r) => ({ ...r, recommendation: undefined, incrementPct: undefined })) });
   }
-  if (c.staff && !mgr) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+  if (c.staff && !mgr) return NextResponse.json({ message: "No permission" }, { status: 403 });
 
   if (u.searchParams.get("cycles") === "1") {
     const cycles = await prisma.diagnosticAppraisalCycle.findMany({ where: { diagnosticId: did }, orderBy: { createdAt: "desc" }, take: 50 });
@@ -33,8 +33,7 @@ export async function GET(req: Request) {
   const ids = await scopeIds(did, mgr);
   const where: any = { diagnosticId: did, cycleId };
   if (ids) where.staffId = { in: ids };
-  const rows = await prisma.diagnosticAppraisal.findMany({ where, take: 500 });
-  const st = await prisma.diagnosticStaff.findMany({ where: { diagnosticId: did, isActive: true, ...(ids ? { id: { in: ids } } : {}) }, select: { id: true } });
+  const [rows, st] = await Promise.all([prisma.diagnosticAppraisal.findMany({ where, take: 500 }), prisma.diagnosticStaff.findMany({ where: { diagnosticId: did, isActive: true, ...(ids ? { id: { in: ids } } : {}) }, select: { id: true } })]);
   const names = await staffNames(st.map((s) => s.id));
   return NextResponse.json({ appraisals: rows, staff: st.map((s) => ({ id: s.id, name: names.get(s.id) || "Staff" })) });
 }
@@ -62,26 +61,26 @@ export async function POST(req: Request) {
   if (a.err) return a.err;
   const c = a.c, mgr = a.mgr;
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
   const did = c.diagnostic.id as string;
   const log = (entity: string, id: string, label: string, action: string, reason?: string) =>
     writeAudit(prisma, { diagnosticId: did, entity, entityId: id, entityLabel: label, action, user: c.user, reason } as any);
 
   if (d.action === "ACK") {
-    if (!c.staff) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+    if (!c.staff) return NextResponse.json({ message: "No permission" }, { status: 403 });
     const ap = await prisma.diagnosticAppraisal.findFirst({ where: { id: d.id || "", diagnosticId: did, staffId: c.staff.id } });
-    if (!ap || ap.status !== "SUBMITTED") return NextResponse.json({ message: "Acknowledge kora jabe na" }, { status: 409 });
+    if (!ap || ap.status !== "SUBMITTED") return NextResponse.json({ message: "Cannot acknowledge" }, { status: 409 });
     await prisma.diagnosticAppraisal.update({ where: { id: ap.id }, data: { status: "ACKNOWLEDGED", acknowledgedAt: new Date(), staffComment: d.comment || null } });
     await log("APPRAISAL", ap.id, "acknowledged", "UPDATE", "staff acknowledged");
     return NextResponse.json({ success: true });
   }
 
-  if (c.staff && !mgr) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+  if (c.staff && !mgr) return NextResponse.json({ message: "No permission" }, { status: 403 });
 
   if (d.action === "CYCLE") {
     if (c.staff) return NextResponse.json({ message: "Cycle shudhu owner" }, { status: 403 });
-    if (!d.name || !d.startDate || !d.endDate || d.endDate < d.startDate) return NextResponse.json({ message: "Name ar tarikh thik din" }, { status: 400 });
+    if (!d.name || !d.startDate || !d.endDate || d.endDate < d.startDate) return NextResponse.json({ message: "Provide a valid name and dates" }, { status: 400 });
     const row = await prisma.diagnosticAppraisalCycle.create({ data: { diagnosticId: did, name: d.name, startDate: d.startDate, endDate: d.endDate, createdBy: c.user.id } });
     await log("APPRAISAL_CYCLE", row.id, d.name, "CREATE");
     return NextResponse.json({ success: true, id: row.id });
@@ -89,7 +88,7 @@ export async function POST(req: Request) {
   if (d.action === "CLOSE" || d.action === "REOPEN") {
     if (c.staff) return NextResponse.json({ message: "Cycle shudhu owner" }, { status: 403 });
     const cy = await prisma.diagnosticAppraisalCycle.findFirst({ where: { id: d.id || "", diagnosticId: did } });
-    if (!cy) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+    if (!cy) return NextResponse.json({ message: "Not found" }, { status: 404 });
     await prisma.diagnosticAppraisalCycle.update({ where: { id: cy.id }, data: { status: d.action === "CLOSE" ? "CLOSED" : "OPEN" } });
     await log("APPRAISAL_CYCLE", cy.id, cy.name, "UPDATE", d.action.toLowerCase());
     return NextResponse.json({ success: true });
@@ -98,11 +97,11 @@ export async function POST(req: Request) {
   // SAVE
   if (!d.cycleId || !d.staffId) return NextResponse.json({ message: "Cycle ar staff dorkar" }, { status: 400 });
   const cy = await prisma.diagnosticAppraisalCycle.findFirst({ where: { id: d.cycleId, diagnosticId: did } });
-  if (!cy) return NextResponse.json({ message: "Cycle paowa jayni" }, { status: 404 });
+  if (!cy) return NextResponse.json({ message: "Cycle not found" }, { status: 404 });
   if (cy.status !== "OPEN") return NextResponse.json({ message: "Cycle bondho" }, { status: 409 });
   const st = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: did }, select: { id: true } });
-  if (!st) return NextResponse.json({ message: "Staff paowa jayni" }, { status: 404 });
-  if (mgr && mgr.id === st.id) return NextResponse.json({ message: "Nijer appraisal nijে kora jabe na" }, { status: 403 });
+  if (!st) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
+  if (mgr && mgr.id === st.id) return NextResponse.json({ message: "You cannot approve your own appraisal" }, { status: 403 });
   if (!(await inScope(mgr, did, st.id))) return NextResponse.json({ message: "Onno branch-er staff" }, { status: 403 });
   const ex = await prisma.diagnosticAppraisal.findUnique({ where: { cycleId_staffId: { cycleId: cy.id, staffId: st.id } } });
   if (ex?.status === "ACKNOWLEDGED" && c.staff) return NextResponse.json({ message: "Acknowledged, shudhu owner edit korte pare" }, { status: 409 });

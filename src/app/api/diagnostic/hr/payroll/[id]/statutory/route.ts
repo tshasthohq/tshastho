@@ -27,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const { id } = await params;
   const run = await prisma.diagnosticPayrollRun.findFirst({ where: { id, diagnosticId: c.diagnostic.id }, select: { id: true } });
-  if (!run) return NextResponse.json({ message: "Run paowa jayni" }, { status: 404 });
+  if (!run) return NextResponse.json({ message: "Run not found" }, { status: 404 });
   return NextResponse.json({ success: true, ...(await totals(c.diagnostic.id, id)) });
 }
 
@@ -39,13 +39,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const b: any = await req.json().catch(() => ({}));
   const kind = b.kind === "TAX" ? "TAX" : b.kind === "PF" ? "PF" : null;
   const method = ["CASH", "BANK", "BKASH"].includes(b.method) ? b.method : "BANK";
-  if (!kind) return NextResponse.json({ message: "kind thik nai" }, { status: 400 });
+  if (!kind) return NextResponse.json({ message: "Invalid kind" }, { status: 400 });
   const run = await prisma.diagnosticPayrollRun.findFirst({ where: { id, diagnosticId: did } });
-  if (!run) return NextResponse.json({ message: "Run paowa jayni" }, { status: 404 });
-  if (run.status !== "LOCKED") return NextResponse.json({ message: "Age run lock korun" }, { status: 409 });
+  if (!run) return NextResponse.json({ message: "Run not found" }, { status: 404 });
+  if (run.status !== "LOCKED") return NextResponse.json({ message: "Lock the run first" }, { status: 409 });
 
   const t = await totals(did, id);
-  if ((kind === "PF" && t.pfDone) || (kind === "TAX" && t.taxDone)) return NextResponse.json({ message: "Ei run-er jonno age-i jama dewa hoyeche" }, { status: 409 });
+  if ((kind === "PF" && t.pfDone) || (kind === "TAX" && t.taxDone)) return NextResponse.json({ message: "Already deposited for this run" }, { status: 409 });
   const amount = kind === "PF" ? r2(t.pf + t.pfEmployer) : t.tax;
   if (amount <= 0) return NextResponse.json({ message: "Kono " + (kind === "PF" ? "PF" : "tax") + " nai" }, { status: 400 });
 

@@ -82,7 +82,7 @@ export default function DoctorRentPage() {
             ))}
           </div>
         ))}
-        {data && data.rows.length === 0 && <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-slate-500">Ei month-e kono rent nai</div>}
+        {data && data.rows.length === 0 && <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-slate-500">No rent this month</div>}
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ export default function ClearanceExtras({ staffId }: { staffId: string }) {
   let gNote = "";
   if (g) {
     if (!g.enabled) { gText = "Bondho"; gNote = "Policy-te gratuity off"; }
-    else if (!row?.joinDate) { gText = "-"; gNote = "Profile-e join date nai"; }
+    else if (!row?.joinDate) { gText = "-"; gNote = "No join date in profile"; }
     else if (row.eligible) { gText = money(row.amount); gNote = row.fullYears + " full bochor"; }
     else { gText = "Eligible na"; gNote = "Service " + Number(row.years).toFixed(1) + " bochor"; }
   }

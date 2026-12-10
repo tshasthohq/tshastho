@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d: any = p.data;
   const row = await prisma.diagnosticCorporate.create({ data: { diagnosticId: c.diagnostic.id, ...d, createdBy: uid(c) } });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "CORPORATE", entityId: row.id, entityLabel: d.name, action: "CREATE", user: c.user } as any);
@@ -58,9 +58,9 @@ export async function PATCH(req: Request) {
   if (c.error) return c.error;
   const id = new URL(req.url).searchParams.get("id") || "";
   const old: any = await prisma.diagnosticCorporate.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!old) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!old) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const p = schema.partial().safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d: any = p.data, changes: any[] = [];
   for (const k of Object.keys(d)) if (String(d[k] ?? "") !== String(old[k] ?? "")) changes.push({ field: k, from: String(old[k] ?? ""), to: String(d[k] ?? "") });
   if (!changes.length) return NextResponse.json({ success: true });

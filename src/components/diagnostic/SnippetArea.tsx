@@ -147,7 +147,7 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
       .filter((s): s is Snip => !!s)
       .filter((s) => !(MALE.has(s.code) && !male) && !(FEMALE.has(s.code) && !female))
       .map((s) => s.body);
-    if (!lines.length) { setNote("Starter library load kora nai (owner: Snippets page)"); return; }
+    if (!lines.length) { setNote("Starter library is not loaded (owner: Snippets page)"); return; }
     insertText(lines.join("\n"));
   }
 
@@ -194,7 +194,7 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
   heardRef.current = heard;
   function toggleVoice() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { setNote("Ei browser-e voice nai (Chrome use koro)"); setPanel(true); return; }
+    if (!SR) { setNote("Voice input is not available in this browser (use Chrome)"); setPanel(true); return; }
     if (rec) { recRef.current?.stop(); return; }
     const r = new SR();
     r.lang = vlang; r.continuous = true; r.interimResults = false;
@@ -207,14 +207,14 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
   async function saveMine() {
     const el = ref.current;
     const sel = el && el.selectionEnd > el.selectionStart ? value.slice(el.selectionStart, el.selectionEnd) : value;
-    if (!mine.code || !mine.title || !sel.trim()) return setNote("Code, title ar text lagbe (text select koro ba puro text save hobe)");
+    if (!mine.code || !mine.title || !sel.trim()) return setNote("Code, title and text are required (select text, or the whole text is saved)");
     const r = await fetch("/api/diagnostic/snippets", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: mine.code, title: mine.title, body: sel, modality: tab === "ALL" ? "ANY" : tab, scope: "PERSONAL" }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return setNote("❌ " + (j.message || "Error"));
-    setNote("✅ Shortcut save hoyeche"); setMine({ code: "", title: "" });
+    setNote("✅ Shortcut saved"); setMine({ code: "", title: "" });
     setRaw(await loadSnips(true));
   }
   async function loadPrior() {
@@ -225,7 +225,7 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
     setPrior(j.rows || []);
   }
   async function delMine(id: string) {
-    if (!confirm("Ei shortcut muche felbo?")) return;
+    if (!confirm("Delete this shortcut?")) return;
     await fetch(`/api/diagnostic/snippets?id=${id}`, { method: "DELETE" });
     setRaw(await loadSnips(true));
   }
@@ -234,24 +234,24 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
     const w: string[] = [];
     const t = value.toLowerCase();
     if (!t.trim()) return w;
-    if (male && /\b(uterus|uterine|ovar(y|ies)|endometri|fibroid|gestation|fetus|fetal|pregnan)/.test(t)) w.push("Male patient-e female organ/pregnancy-r kotha ache");
-    if (female && /\b(prostate|prostatic|seminal|testis|testes|scrot)/.test(t)) w.push("Female patient-e male organ-er kotha ache");
+    if (male && /\b(uterus|uterine|ovar(y|ies)|endometri|fibroid|gestation|fetus|fetal|pregnan)/.test(t)) w.push("Female organ/pregnancy mentioned for a male patient");
+    if (female && /\b(prostate|prostatic|seminal|testis|testes|scrot)/.test(t)) w.push("Male organ mentioned for a female patient");
     for (const org of ["kidney", "ovary", "lobe", "breast", "ureter"]) {
       const re = (side: string) => new RegExp(`${side} ${org === "ovary" ? "ovar(?:y|ies)" : org}`, "g");
       const r = (t.match(re("right")) || []).length, l = (t.match(re("left")) || []).length;
       const both = new RegExp(`both ${org === "ovary" ? "ovar(?:y|ies)" : org}`).test(t);
-      if (!both && ((r > 0 && l === 0) || (l > 0 && r === 0))) w.push(`${r ? "Right" : "Left"} ${org} ache, kintu ${r ? "Left" : "Right"} ${org} nai`);
-      if (r > 1 || l > 1) w.push(`${r > 1 ? "Right" : "Left"} ${org} ekadhikbar likha (Right/Left mishe jayni to?)`);
+      if (!both && ((r > 0 && l === 0) || (l > 0 && r === 0))) w.push(`${r ? "Right" : "Left"} ${org} is mentioned, but ${r ? "Left" : "Right"} ${org} is not mentioned`);
+      if (r > 1 || l > 1) w.push(`${r > 1 ? "Right" : "Left"} ${org} mentioned more than once (Right/Left mixed up?)`);
     }
     const yrs = (() => { const s = String(ageLabel || ""); const m = s.match(/(\d+)/); if (!m) return null; if (/\b(mo|month|months|day|days|d|m)\b/i.test(s) && !/y/i.test(s)) return 0; return +m[1]; })();
     if (yrs === null || yrs >= 16) {
       for (const m of value.matchAll(/(right|left) kidney measures\s*(\d+(?:\.\d+)?)\s*[x×]/gi)) { const L = +m[2]; if (L < 90 || L > 120) w.push(`${cap(m[1].toLowerCase())} kidney length ${L} mm, adult normal range 90-120 mm-er baire`); }
-      for (const m of value.matchAll(/common bile duct[^.]*?\((\d+(?:\.\d+)?)\s*mm\)/gi)) if (+m[1] > 6) w.push(`CBD ${m[1]} mm (6 mm-er beshi), dilated hote pare`);
-      for (const m of value.matchAll(/prostate[^.]*?volume\s*(\d+(?:\.\d+)?)\s*cc[^.]*\./gi)) if (+m[1] > 25 && /normal in size/i.test(m[0])) w.push(`Prostate ${m[1]} cc (25 cc-er beshi) kintu "normal in size" likha`);
+      for (const m of value.matchAll(/common bile duct[^.]*?\((\d+(?:\.\d+)?)\s*mm\)/gi)) if (+m[1] > 6) w.push(`CBD ${m[1]} mm (over 6 mm), may be dilated`);
+      for (const m of value.matchAll(/prostate[^.]*?volume\s*(\d+(?:\.\d+)?)\s*cc[^.]*\./gi)) if (+m[1] > 25 && /normal in size/i.test(m[0])) w.push(`Prostate ${m[1]} cc (over 25 cc) but "normal in size" written`);
     }
     const ph = (value.match(/\[__\]/g) || []).length;
     if (ph) w.push(`${ph} ta fill-in [__] ekhono baki (print-e [__] chhapbe)`);
-    if (t.length > 180 && !/impression|conclusion|opinion/.test(t)) w.push("Impression likha nai");
+    if (t.length > 180 && !/impression|conclusion|opinion/.test(t)) w.push("Impression is missing");
     return w;
   }, [value, male, female, ageLabel]);
 
@@ -295,14 +295,14 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
       {showPrior && (
         <div className="mt-1 space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-2 text-xs">
           {prior === null && <div>Loading...</div>}
-          {prior && prior.length === 0 && <div>Ei patient-er ei test-er ager report nai.</div>}
+          {prior && prior.length === 0 && <div>No previous report of this test for this patient.</div>}
           {prior && prior.map((p: any, i: number) => (
             <div key={i} className="rounded-xl bg-white p-2">
               <div className="mb-1 flex items-center justify-between">
                 <b>{new Date(p.date).toLocaleDateString("en-GB")} · #{p.orderNo}</b>
                 <button type="button" onClick={() => insertText(`Comparison: Previous study dated ${new Date(p.date).toLocaleDateString("en-GB")} was reviewed.`)} className="rounded-full border border-blue-500 px-2 text-blue-700">+ Comparison line</button>
               </div>
-              <div className="whitespace-pre-wrap text-slate-600">{p.text || "(findings nai)"}</div>
+              <div className="whitespace-pre-wrap text-slate-600">{p.text || "(no findings)"}</div>
               {p.interpretation && <div className="mt-1 whitespace-pre-wrap text-slate-800"><b>Impression:</b> {p.interpretation}</div>}
             </div>
           ))}
@@ -320,7 +320,7 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
           </div>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code / title..." className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-teal-500" />
           <div className="max-h-56 space-y-1 overflow-auto">
-            {list.length === 0 && <div className="p-2 text-xs text-slate-500">Kono snippet nai. Owner: Snippets page theke Starter library load koro.</div>}
+            {list.length === 0 && <div className="p-2 text-xs text-slate-500">No snippets. Owner: load the Starter library from the Snippets page.</div>}
             {list.map((s) => (
               <div key={s.id} className="flex items-start gap-2 rounded-xl border border-slate-100 p-2 text-xs hover:border-teal-400">
                 <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => insertText(s.body)} className="flex min-w-0 flex-1 items-start gap-2 text-left">
@@ -332,7 +332,7 @@ export default function SnippetArea({ value, onChange, className, placeholder, r
             ))}
           </div>
           <div className="rounded-xl bg-slate-50 p-2">
-            <div className="mb-1 text-[11px] text-slate-500">★ Amar shortcut: text select koro (na korle puro text), code + title dao</div>
+            <div className="mb-1 text-[11px] text-slate-500">★ My shortcut: select text (or the whole text is used), then enter code + title</div>
             <div className="flex gap-1">
               <input value={mine.code} onChange={(e) => setMine({ ...mine, code: e.target.value })} placeholder="code" className="w-20 rounded-lg border px-2 py-1 text-xs" />
               <input value={mine.title} onChange={(e) => setMine({ ...mine, title: e.target.value })} placeholder="title" className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-xs" />

@@ -70,6 +70,7 @@ export default function DonatePage() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl p-8 shadow-xl max-w-sm w-full text-center">
           <h1 className="text-xl font-extrabold">Thank you, donor!</h1>
+            <p className="mt-1 text-sm text-slate-600">Your profile is pending verification by our team. You will appear in the donor list and receive blood requests once approved.</p>
           <p className="text-sm text-slate-600 mt-2">You are now on the donor list. Invite friends so more patients can find a donor.</p>
           <div className="mt-5 space-y-2">
             <a href={"https://wa.me/?text=" + encodeURIComponent(shareText + " " + shareUrl)} target="_blank" rel="noopener noreferrer" className={btn + "bg-green-600"}>Share on WhatsApp</a>

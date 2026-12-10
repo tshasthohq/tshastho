@@ -12,6 +12,8 @@ export default function Branding() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [hk, setHk] = useState(0);
+  const [pol, setPol] = useState("");
+  useEffect(() => { if (c) setPol(c.memoPolicy || ""); }, [c]);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/diagnostic/branding", { credentials: "include" });
@@ -25,7 +27,7 @@ export default function Branding() {
       method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ logo }),
     });
     const d = await r.json();
-    if (r.ok) { setMsg(logo ? "Logo save hoyeche" : "Logo muche fela hoyeche"); load(); setHk((k) => k + 1); } else setMsg(d.message || "Failed");
+    if (r.ok) { setMsg(logo ? "Logo saved" : "Logo removed"); load(); setHk((k) => k + 1); } else setMsg(d.message || "Failed");
   };
 
   const upload = async (file: File) => {
@@ -40,13 +42,27 @@ export default function Branding() {
     setBusy(false);
   };
 
+  const savePolicy = async (val: string) => {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch("/api/diagnostic/branding", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include",
+        body: JSON.stringify({ memoPolicy: val.trim() ? val : null }),
+      });
+      const d = await r.json();
+      if (r.ok) { setMsg(val.trim() ? "Memo policy saved" : "Reverted to default policy"); load(); setHk((k) => k + 1); }
+      else setMsg(d.message || "Failed");
+    } catch { setMsg("Failed"); }
+    setBusy(false);
+  };
+
   if (loading || !user || !c) return <p className="p-6 text-slate-500">Loading...</p>;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <h1 className={ui.h1}>Center <span className="bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent">Branding</span></h1>
-        <p className={ui.sub}>Apnar center-er logo report ar letterhead-e uporе print hobe.</p>
+        <p className={ui.sub}>Your center logo is printed at the top of reports and letterheads.</p>
       </div>
 
       {msg && <p className="rounded-xl bg-slate-900 p-2.5 text-center text-xs font-bold text-white">{msg}</p>}
@@ -82,7 +98,26 @@ export default function Branding() {
 
       <div className={ui.card}>
         <p className="mb-4 text-xs font-black uppercase tracking-wide text-slate-400">Change History</p>
-        <HistoryPanel entity="CENTER" entityId={c.id} refreshKey={hk} />
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <div>
+          <h2 className="text-base font-bold text-slate-800">Memo policy / terms</h2>
+          <p className="text-xs text-slate-500">Each line is printed as one point in the memo's Terms box. Leave empty to use the default policy (hard copy within 7 days; no liability for delays due to accidents or power outages).</p>
+        </div>
+        <textarea
+          value={pol}
+          onChange={(e) => setPol(e.target.value)}
+          rows={6}
+          maxLength={1200}
+          placeholder={"Collect the hard copy of the report within 7 days.\nThe center is not liable for report delays caused by accidents or power outages."}
+          className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-teal-500"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <button disabled={busy} onClick={() => savePolicy(pol)} className="rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Save policy</button>
+          <button disabled={busy} onClick={() => { setPol(""); savePolicy(""); }} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 disabled:opacity-60">Reset to default</button>
+          <span className="text-xs text-slate-400">{pol.length}/1200</span>
+        </div>
+      </div>
+      <HistoryPanel entity="CENTER" entityId={c.id} refreshKey={hk} />
       </div>
     </div>
   );

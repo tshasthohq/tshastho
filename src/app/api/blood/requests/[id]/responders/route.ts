@@ -40,7 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       phone: r.donor.showPhone ? r.donor.user?.phone || null : null,
     }));
     const offers = await prisma.bloodBankOffer.findMany({
-      where: { requestId: id, status: "ACTIVE", holdUntil: { gt: new Date() } },
+      where: { bloodBank: { user: { status: "APPROVED" } }, requestId: id, status: "ACTIVE", holdUntil: { gt: new Date() } },
       select: { units: true, bloodBank: { select: { name: true, phone: true } } },
       orderBy: { createdAt: "asc" },
     });

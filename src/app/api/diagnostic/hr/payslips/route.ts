@@ -5,7 +5,7 @@ import { diagCtx } from "@/lib/diagnostic/api";
 export async function GET() {
   const c = await diagCtx(false);
   if (c.error) return c.error;
-  if (!c.staff) return NextResponse.json({ message: "Shudhu staff-er jonno" }, { status: 403 });
+  if (!c.staff) return NextResponse.json({ message: "Staff only" }, { status: 403 });
   const lines = await prisma.diagnosticPayrollLine.findMany({ where: { diagnosticId: c.diagnostic.id, staffId: c.staff.id } });
   const runs = await prisma.diagnosticPayrollRun.findMany({ where: { id: { in: lines.map((l) => l.runId) }, status: "LOCKED" } });
   const rm = new Map(runs.map((r) => [r.id, r.month]));

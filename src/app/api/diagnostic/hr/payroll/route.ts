@@ -16,8 +16,7 @@ export async function GET(req: Request) {
   const run = await prisma.diagnosticPayrollRun.findUnique({ where: { diagnosticId_month: { diagnosticId: did, month } } });
   if (!run) return NextResponse.json({ run: null, lines: [] });
   const lines = await prisma.diagnosticPayrollLine.findMany({ where: { runId: run.id } });
-  const pays = await prisma.diagnosticPayrollPayment.findMany({ where: { diagnosticId: did, lineId: { in: lines.map((l) => l.id) }, voidedAt: null }, orderBy: { paidAt: "asc" } });
-  const staff = await prisma.diagnosticStaff.findMany({ where: { id: { in: lines.map((l) => l.staffId) } } });
+  const [pays, staff] = await Promise.all([prisma.diagnosticPayrollPayment.findMany({ where: { diagnosticId: did, lineId: { in: lines.map((l) => l.id) }, voidedAt: null }, orderBy: { paidAt: "asc" } }), prisma.diagnosticStaff.findMany({ where: { id: { in: lines.map((l) => l.staffId) } } })]);
   const users = await prisma.user.findMany({ where: { id: { in: staff.map((s) => s.userId) } }, select: { id: true, name: true } });
   const un = new Map(users.map((u) => [u.id, u.name]));
   const sn = new Map(staff.map((s) => [s.id, { name: un.get(s.userId) || "Staff", role: s.role }]));

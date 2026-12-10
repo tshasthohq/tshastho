@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     const items = await prisma.diagnosticOnboardingItem.findMany({ where: { diagnosticId: did, staffId: c.staff.id }, orderBy: [{ done: "asc" }, { dueDate: "asc" }], take: 200 });
     return NextResponse.json({ items });
   }
-  if (c.staff && !mgr) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+  if (c.staff && !mgr) return NextResponse.json({ message: "No permission" }, { status: 403 });
   if (u.searchParams.get("templates") === "1") {
     const templates = await prisma.diagnosticChecklistTemplate.findMany({ where: { diagnosticId: did }, orderBy: [{ sort: "asc" }, { createdAt: "asc" }] });
     return NextResponse.json({ templates });
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   const sid = u.searchParams.get("staffId");
   if (!sid) return NextResponse.json({ items: [] });
   const ids = await scopeIds(did, mgr);
-  if (ids && !ids.includes(sid)) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+  if (ids && !ids.includes(sid)) return NextResponse.json({ message: "No permission" }, { status: 403 });
   const items = await prisma.diagnosticOnboardingItem.findMany({ where: { diagnosticId: did, staffId: sid }, orderBy: [{ done: "asc" }, { dueDate: "asc" }], take: 200 });
   return NextResponse.json({ items });
 }
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   if (a.err) return a.err;
   const c = a.c, mgr = a.mgr;
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
   const did = c.diagnostic.id as string;
   const log = (entity: string, id: string, label: string, action: string, reason?: string) =>
@@ -70,15 +70,15 @@ export async function POST(req: Request) {
   if (d.action === "DEL_TEMPLATE") {
     if (mgr) return NextResponse.json({ message: "Template shudhu owner" }, { status: 403 });
     const t = await prisma.diagnosticChecklistTemplate.findFirst({ where: { id: d.id || "", diagnosticId: did } });
-    if (!t) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+    if (!t) return NextResponse.json({ message: "Not found" }, { status: 404 });
     await prisma.diagnosticChecklistTemplate.delete({ where: { id: t.id } });
     await log("CHECKLIST_TEMPLATE", t.id, t.title, "DELETE");
     return NextResponse.json({ success: true });
   }
 
-  if (!d.staffId) return NextResponse.json({ message: "Staff nirbachon korun" }, { status: 400 });
+  if (!d.staffId) return NextResponse.json({ message: "Select a staff member" }, { status: 400 });
   const st = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: did }, select: { id: true } });
-  if (!st) return NextResponse.json({ message: "Staff paowa jayni" }, { status: 404 });
+  if (!st) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   if (!(await inScope(mgr, did, st.id))) return NextResponse.json({ message: "Onno branch-er staff" }, { status: 403 });
 
   if (d.action === "APPLY") {

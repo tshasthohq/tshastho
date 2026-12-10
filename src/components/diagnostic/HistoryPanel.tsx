@@ -23,7 +23,7 @@ export default function HistoryPanel({ entity, entityId, refreshKey = 0 }: { ent
   }, [entity, entityId, refreshKey]);
 
   if (!logs) return <p className="text-sm text-slate-500">Loading...</p>;
-  if (logs.length === 0) return <p className="text-sm text-slate-500">Kono history nai.</p>;
+  if (logs.length === 0) return <p className="text-sm text-slate-500">No history.</p>;
 
   return (
     <div className="relative space-y-4 border-l-2 border-blue-100 pl-5">

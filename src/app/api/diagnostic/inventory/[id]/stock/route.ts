@@ -28,10 +28,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const did = c.diagnostic.id as string;
   const { id } = await params;
   const item = await prisma.diagnosticInventoryItem.findFirst({ where: { id, diagnosticId: did } });
-  if (!item) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+  if (!item) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (mgr && item.branchId && item.branchId !== mgr.branchId) return NextResponse.json({ message: "Onno branch" }, { status: 403 });
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
   const base = { diagnosticId: did, itemId: id, note: d.note || null, userId: c.user.id as string };
   const log = (reason: string) =>
@@ -64,7 +64,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // DISCARD_BATCH
   if (!d.batchId) return NextResponse.json({ message: "Batch dorkar" }, { status: 400 });
   const res = await prisma.$transaction((tx) => discardBatch(tx, { diagnosticId: did, batchId: d.batchId!, type: d.kind || "EXPIRED", note: d.note || null, userId: c.user.id }));
-  if (!res) return NextResponse.json({ message: "Batch-e kichu nai" }, { status: 409 });
+  if (!res) return NextResponse.json({ message: "Nothing in this batch" }, { status: 409 });
   await log("discard batch " + res.qty);
   return NextResponse.json({ success: true });
 }

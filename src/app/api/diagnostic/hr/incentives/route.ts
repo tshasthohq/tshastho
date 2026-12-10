@@ -46,7 +46,7 @@ export async function PATCH(req: Request) {
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const { id, ...data } = p.data;
   const old = await prisma.diagnosticIncentiveRule.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!old) return NextResponse.json({ message: "Pawa jayni" }, { status: 404 });
+  if (!old) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const row = await prisma.diagnosticIncentiveRule.update({ where: { id }, data: { ...(data as any), slabs: data.slabs ?? undefined } });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "INCENTIVE_RULE", entityId: id, entityLabel: row.name, action: "UPDATE", user: c.user } as any);
   return NextResponse.json(row);

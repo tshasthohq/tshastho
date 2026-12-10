@@ -1,10 +1,11 @@
 "use client";
 
+import { doctorLabel } from "@/lib/diagnostic/doctor-label";
 import { useCallback, useEffect, useState } from "react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
 import HistoryPanel from "@/components/diagnostic/HistoryPanel";
-import { Plus, X, Pencil, History, Stethoscope, Briefcase } from "lucide-react";
+import { Plus, X, Pencil, History, Stethoscope, Briefcase, Search } from "lucide-react";
 
 type R = {
   id: string; name: string; type: string; phone: string | null; degree: string | null; specialty: string | null;
@@ -20,7 +21,7 @@ const ruleText = (r: R) =>
   r.commissionMode === undefined ? ""
   : r.commissionMode === "PERCENT" ? `${Number(r.commissionValue)}% of bill`
   : r.commissionMode === "FIXED" ? `৳${Number(r.commissionValue)} per order`
-  : "Test-er commission";
+  : "Test default commission";
 
 export default function Referrers() {
   const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF", "SUPER_ADMIN"]);
@@ -33,19 +34,30 @@ export default function Referrers() {
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
   const [hist, setHist] = useState<R | null>(null);
+  const PAGE = 24;
+  const [q, setQ] = useState("");
+  const [dq, setDq] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [fetching, setFetching] = useState(true);
+  useEffect(() => { const t = setTimeout(() => { setDq(q.trim()); setPage(1); }, 250); return () => clearTimeout(t); }, [q]);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/diagnostic/referrers?all=1", { credentials: "include" });
-    const d = await r.json();
-    if (d.success) setRows(d.referrers);
-  }, []);
+    setFetching(true);
+    try {
+      const r = await fetch(`/api/diagnostic/referrers?all=1&type=${tab}&limit=${PAGE}&page=${page}&q=${encodeURIComponent(dq)}`, { credentials: "include" });
+      const d = await r.json();
+      if (d.success) { setRows(d.referrers); setTotal(d.total || 0); }
+    } catch {}
+    setFetching(false);
+  }, [tab, dq, page]);
   useEffect(() => { if (user) load(); }, [user, load]);
 
   const openNew = () => { setEditId(null); setForm({ ...EMPTY, type: tab }); setMsg(""); setOpen(true); };
   const openEdit = (r: R) => {
     setEditId(r.id);
     setForm({
-      type: r.type, name: r.name, phone: r.phone || "", degree: r.degree || "", specialty: r.specialty || "",
+      type: r.type, name: r.name, phone: r.phone || "", degree: r.degree || "", designation: (r as any).designation || "", specialty: r.specialty || "",
       notes: r.notes || "", commissionMode: r.commissionMode || "TEST_DEFAULT",
       commissionValue: String(Number(r.commissionValue || 0)), isActive: r.isActive, reason: "",
     });
@@ -74,21 +86,32 @@ export default function Referrers() {
       <div className="flex items-end justify-between">
         <div>
           <h1 className={ui.h1}>Doctors <span className="bg-gradient-to-r from-blue-600 to-teal-500 bg-clip-text text-transparent">& Agents</span></h1>
-          <p className={ui.sub}>Commission rule ekhan theke thik hoy. Edit korle history save hoy.</p>
+          <p className={ui.sub}>Commission rules are set here. Every edit is saved in history.</p>
         </div>
         <button onClick={openNew} className={ui.btn + " flex items-center gap-1.5"}><Plus size={16} /> Add</button>
       </div>
 
       <div className="flex gap-2">
         {[["DOCTOR", "Doctors"], ["AGENT", "Agents"], ["PC", "PC / Collection"]].map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)}
+          <button key={k} onClick={() => { setTab(k); setPage(1); }}
             className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === k ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md shadow-blue-500/25" : "border border-slate-200 bg-white text-slate-600"}`}>
             {l}
           </button>
         ))}
       </div>
 
-      {list.length === 0 && <div className={ui.card + " text-center text-sm text-slate-500"}>Kono entry nai.</div>}
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 focus-within:border-teal-500">
+        <Search size={16} className="text-slate-400" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, phone, degree or specialty..." className="w-full bg-transparent text-sm outline-none" />
+        {q && <button type="button" onClick={() => setQ("")} className="text-slate-400"><X size={14} /></button>}
+      </div>
+      <p className="text-xs text-slate-500">{fetching ? "Loading..." : `${total} jon`}</p>
+      {fetching && rows.length === 0 && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />)}
+        </div>
+      )}
+      {list.length === 0 && !fetching && <div className={ui.card + " text-center text-sm text-slate-500"}>No entries.</div>}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {list.map((r) => (
@@ -98,8 +121,8 @@ export default function Referrers() {
                 {r.type === "DOCTOR" ? <Stethoscope size={18} /> : <Briefcase size={18} />}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-black">{r.name}</p>
-                <p className="truncate text-xs text-slate-500">{[r.degree, r.specialty].filter(Boolean).join(" • ") || r.type}{r.phone ? ` • ${r.phone}` : ""}</p>
+                <p className="truncate text-sm font-black">{doctorLabel(r)}</p>
+                <p className="truncate text-xs text-slate-500">{[r.specialty].filter(Boolean).join(" • ") || r.type}{r.phone ? ` • ${r.phone}` : ""}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {ruleText(r) && <span className={ui.pill + " bg-blue-50 text-blue-700"}>{ruleText(r)}</span>}
                   <span className={ui.pill + (r.isActive ? " bg-emerald-50 text-emerald-700" : " bg-slate-100 text-slate-500")}>{r.isActive ? "ACTIVE" : "INACTIVE"}</span>
@@ -113,6 +136,14 @@ export default function Referrers() {
           </div>
         ))}
       </div>
+
+      {total > PAGE && (
+        <div className="flex items-center justify-between gap-2">
+          <button disabled={page <= 1 || fetching} onClick={() => setPage((p) => p - 1)} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 disabled:opacity-40">Prev</button>
+          <span className="text-xs font-semibold text-slate-500">Page {page} / {Math.max(1, Math.ceil(total / PAGE))}</span>
+          <button disabled={page >= Math.ceil(total / PAGE) || fetching} onClick={() => setPage((p) => p + 1)} className="rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Next</button>
+        </div>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center" onClick={() => setOpen(false)}>
@@ -133,7 +164,8 @@ export default function Referrers() {
             <div><label className={ui.label}>Naam *</label><input required className={ui.field} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
             {form.type === "DOCTOR" && (
               <div className="grid grid-cols-2 gap-3">
-                <div><label className={ui.label}>Degree</label><input className={ui.field} value={form.degree} onChange={(e) => set("degree", e.target.value)} placeholder="MBBS, FCPS" /></div>
+                <div><label className={ui.label}>Designation</label><input className={ui.field} list="desig-list" value={(form as any).designation || ""} onChange={(e) => (set as any)("designation", e.target.value)} placeholder="e.g. Asst. Prof." /><datalist id="desig-list">{["Prof.", "Assoc. Prof.", "Asst. Prof.", "Consultant", "Registrar", "Medical Officer"].map((x) => <option key={x} value={x} />)}</datalist></div>
+            <div><label className={ui.label}>Degree</label><input className={ui.field} value={form.degree} onChange={(e) => set("degree", e.target.value)} placeholder="MBBS, FCPS" /></div>
                 <div><label className={ui.label}>Specialty</label><input className={ui.field} value={form.specialty} onChange={(e) => set("specialty", e.target.value)} /></div>
               </div>
             )}
@@ -142,7 +174,7 @@ export default function Referrers() {
               <div className="grid grid-cols-2 gap-3">
                 <div><label className={ui.label}>Dhoron</label>
                   <select className={ui.field} value={form.commissionMode} onChange={(e) => set("commissionMode", e.target.value)}>
-                    <option value="TEST_DEFAULT">Test-er commission</option>
+                    <option value="TEST_DEFAULT">Test default commission</option>
                     <option value="PERCENT">% of bill</option>
                     <option value="FIXED">Fixed per order</option>
                   </select></div>
@@ -154,7 +186,7 @@ export default function Referrers() {
             {editId && (
               <>
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} /> Active</label>
-                <div><label className={ui.label}>Edit-er karon</label><input className={ui.field} value={form.reason} onChange={(e) => set("reason", e.target.value)} /></div>
+                <div><label className={ui.label}>Reason for edit</label><input className={ui.field} value={form.reason} onChange={(e) => set("reason", e.target.value)} /></div>
               </>
             )}
             <button disabled={saving} className={ui.btn + " w-full"}>{saving ? "Saving..." : "Save"}</button>

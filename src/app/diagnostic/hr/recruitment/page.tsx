@@ -146,7 +146,7 @@ export default function RecruitmentPage() {
         <div className="flex items-center gap-2 text-lg font-semibold"><Briefcase size={20} /> Recruitment</div>
         <div className="text-sm opacity-90">Opening → candidate → interview → offer → hire</div>
         {careersUrl && (
-          <button className="mt-3 inline-flex items-center gap-1 rounded-2xl bg-white/20 px-3 py-1.5 text-xs font-semibold" onClick={() => { navigator.clipboard?.writeText(careersUrl); setMsg("Public careers link copy hoyeche"); }}>
+          <button className="mt-3 inline-flex items-center gap-1 rounded-2xl bg-white/20 px-3 py-1.5 text-xs font-semibold" onClick={() => { navigator.clipboard?.writeText(careersUrl); setMsg("Public careers link copied"); }}>
             <Link2 size={12} /> Public careers link copy
           </button>
         )}
@@ -166,12 +166,12 @@ export default function RecruitmentPage() {
               <input className={ui.field} placeholder="Position (e.g. Lab Technician)" value={nOpen.title} onChange={(e) => setNOpen({ ...nOpen, title: e.target.value })} />
               <div className="grid grid-cols-2 gap-2">
                 <input className={ui.field} placeholder="Department (optional)" value={nOpen.department} onChange={(e) => setNOpen({ ...nOpen, department: e.target.value })} />
-                <input className={ui.field} type="number" min={1} placeholder="Koyjon lagbe" value={nOpen.vacancies} onChange={(e) => setNOpen({ ...nOpen, vacancies: e.target.value })} />
+                <input className={ui.field} type="number" min={1} placeholder="Vacancies" value={nOpen.vacancies} onChange={(e) => setNOpen({ ...nOpen, vacancies: e.target.value })} />
                 <input className={ui.field} type="number" placeholder="Salary min" value={nOpen.salaryMin} onChange={(e) => setNOpen({ ...nOpen, salaryMin: e.target.value })} />
                 <input className={ui.field} type="number" placeholder="Salary max" value={nOpen.salaryMax} onChange={(e) => setNOpen({ ...nOpen, salaryMax: e.target.value })} />
               </div>
-              <div><div className="text-xs text-slate-500 mb-1">Apply-er shesh tarikh (optional)</div><input className={ui.field} type="date" value={nOpen.closeDate} onChange={(e) => setNOpen({ ...nOpen, closeDate: e.target.value })} /></div>
-              <textarea className={ui.field} rows={3} placeholder="Kaj-er bibaron" value={nOpen.description} onChange={(e) => setNOpen({ ...nOpen, description: e.target.value })} />
+              <div><div className="text-xs text-slate-500 mb-1">Application deadline (optional)</div><input className={ui.field} type="date" value={nOpen.closeDate} onChange={(e) => setNOpen({ ...nOpen, closeDate: e.target.value })} /></div>
+              <textarea className={ui.field} rows={3} placeholder="Job description" value={nOpen.description} onChange={(e) => setNOpen({ ...nOpen, description: e.target.value })} />
               <textarea className={ui.field} rows={3} placeholder="Joggota / requirements" value={nOpen.requirements} onChange={(e) => setNOpen({ ...nOpen, requirements: e.target.value })} />
               <div className="flex gap-2">
                 <button disabled={busy || nOpen.title.trim().length < 2} className={ui.btn} onClick={createOpening}>Save</button>
@@ -179,13 +179,13 @@ export default function RecruitmentPage() {
               </div>
             </div>
           )}
-          {openings.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono opening nai</div>}
+          {openings.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No openings</div>}
           {openings.map((o) => (
             <div key={o.id} className={ui.card + " space-y-2"}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-semibold">{o.title}</div>
-                  <div className="text-xs text-slate-500">{o.department ? o.department + " · " : ""}{o.vacancies} jon lagbe · {money(o.salaryMin)} – {money(o.salaryMax)}{o.closeDate ? " · shesh " + o.closeDate : ""}</div>
+                  <div className="text-xs text-slate-500">{o.department ? o.department + " · " : ""}{o.vacancies} needed · {money(o.salaryMin)} – {money(o.salaryMax)}{o.closeDate ? " · shesh " + o.closeDate : ""}</div>
                 </div>
                 <span className={"shrink-0 text-[11px] px-2 py-0.5 rounded-full " + (OS[o.status] || "")}>{o.status}</span>
               </div>
@@ -198,7 +198,7 @@ export default function RecruitmentPage() {
                 {o.status !== "OPEN" && <button className={ui.btnGhost} onClick={() => patch("OPENING", o.id, "STATUS", { status: "OPEN" })}>Open</button>}
                 {o.status === "OPEN" && <button className={ui.btnGhost} onClick={() => patch("OPENING", o.id, "STATUS", { status: "ON_HOLD" })}>Hold</button>}
                 {o.status !== "CLOSED" && <button className={ui.btnGhost} onClick={() => patch("OPENING", o.id, "STATUS", { status: "CLOSED" })}>Close</button>}
-                {isOwner && <button className="text-xs text-rose-600 underline" onClick={() => del("opening", o.id, o.title + " ar tar shob candidate")}>Delete</button>}
+                {isOwner && <button className="text-xs text-rose-600 underline" onClick={() => del("opening", o.id, o.title + " and all its candidates")}>Delete</button>}
               </div>
             </div>
           ))}
@@ -214,7 +214,7 @@ export default function RecruitmentPage() {
             </select>
             <button className={ui.btn + " whitespace-nowrap"} onClick={() => setNCand({ openingId: oid || openings[0]?.id || "", name: "", phone: "", email: "", experience: "", expectedSalary: "", source: "WALKIN", note: "" })}>+ Candidate</button>
           </div>
-          <input className={ui.field} placeholder="Nam / phone khujun" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className={ui.field} placeholder="Search name / phone" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="flex gap-2 overflow-x-auto pb-1">
             {["ALL", ...STAGES].map((s) => (
               <button key={s} onClick={() => setStage(s)} className={(stage === s ? ui.btn : ui.btnGhost) + " whitespace-nowrap"}>
@@ -226,7 +226,7 @@ export default function RecruitmentPage() {
           {nCand && (
             <div className={ui.card + " space-y-2"}>
               <select className={ui.field} value={nCand.openingId} onChange={(e) => setNCand({ ...nCand, openingId: e.target.value })}>
-                <option value="">Opening nirbachon korun</option>
+                <option value="">Select opening</option>
                 {openings.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
               </select>
               <input className={ui.field} placeholder="Nam" value={nCand.name} onChange={(e) => setNCand({ ...nCand, name: e.target.value })} />
@@ -248,7 +248,7 @@ export default function RecruitmentPage() {
             </div>
           )}
 
-          {shown.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono candidate nai</div>}
+          {shown.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No candidates</div>}
           {shown.map((x) => (
             <button key={x.id} onClick={() => setSel(x.id)} className={ui.card + " w-full text-left flex items-start justify-between gap-3"}>
               <div className="min-w-0">
@@ -285,7 +285,7 @@ export default function RecruitmentPage() {
               {det.experience && <div>Obhiggota: {det.experience}</div>}
               <div>Expected salary: {money(det.expectedSalary)}</div>
               {det.note && <div>Note: {det.note}</div>}
-              {det.rejectReason && <div className="text-rose-600">Reject-er karon: {det.rejectReason}</div>}
+              {det.rejectReason && <div className="text-rose-600">Rejection reason: {det.rejectReason}</div>}
               {det.offerSalary != null && <div>Offer: {money(det.offerSalary)}{det.offerDate ? " (" + det.offerDate + ")" : ""}{det.joinDate ? " · join " + det.joinDate : ""}</div>}
             </div>
 
@@ -300,13 +300,13 @@ export default function RecruitmentPage() {
                 {["APPLIED", "SHORTLISTED", "INTERVIEW", "OFFER"].map((s) => (
                   <button key={s} disabled={busy || det.stage === s} className={det.stage === s ? ui.btn : ui.btnGhost} onClick={() => patch("CANDIDATE", det.id, "STAGE", { stage: s })}>{s[0] + s.slice(1).toLowerCase()}</button>
                 ))}
-                {det.stage !== "REJECTED" && <button disabled={busy} className="rounded-2xl border border-rose-200 px-3 text-sm text-rose-600" onClick={() => { const r = window.prompt("Reject-er karon (optional):"); if (r !== null) patch("CANDIDATE", det.id, "REJECT", { reason: r }); }}>Reject</button>}
+                {det.stage !== "REJECTED" && <button disabled={busy} className="rounded-2xl border border-rose-200 px-3 text-sm text-rose-600" onClick={() => { const r = window.prompt("Rejection reason (optional):"); if (r !== null) patch("CANDIDATE", det.id, "REJECT", { reason: r }); }}>Reject</button>}
               </div>
             )}
 
             <div className="space-y-2">
               <div className="text-sm font-semibold">Interview</div>
-              {det.interviews.length === 0 && <div className="text-xs text-slate-400">Ekhono kono interview nai</div>}
+              {det.interviews.length === 0 && <div className="text-xs text-slate-400">No interviews yet</div>}
               {det.interviews.map((iv: any) => {
                 const f = ivf[iv.id] || { score: iv.score ?? "", result: iv.result || "", feedback: iv.feedback || "" };
                 const setF = (v: any) => setIvf({ ...ivf, [iv.id]: { ...f, ...v } });
@@ -344,7 +344,7 @@ export default function RecruitmentPage() {
                     <select className={ui.field} value={sch.mode} onChange={(e) => setSch({ ...sch, mode: e.target.value })}><option>ONSITE</option><option>PHONE</option><option>VIDEO</option></select>
                     <input className={ui.field} placeholder="Interviewer" value={sch.interviewer} onChange={(e) => setSch({ ...sch, interviewer: e.target.value })} />
                   </div>
-                  <button disabled={busy || !sch.scheduledDate} className={ui.btn} onClick={async () => { const j = await post({ action: "SCHEDULE", candidateId: det.id, ...sch, scheduledTime: sch.scheduledTime || null, interviewer: sch.interviewer || null }, "Interview schedule hoyeche"); if (j) refresh(); }}>Interview schedule</button>
+                  <button disabled={busy || !sch.scheduledDate} className={ui.btn} onClick={async () => { const j = await post({ action: "SCHEDULE", candidateId: det.id, ...sch, scheduledTime: sch.scheduledTime || null, interviewer: sch.interviewer || null }, "Interview scheduled"); if (j) refresh(); }}>Interview schedule</button>
                 </div>
               )}
             </div>
@@ -358,7 +358,7 @@ export default function RecruitmentPage() {
                   <input className={ui.field} type="date" value={offer.joinDate} onChange={(e) => setOffer({ ...offer, joinDate: e.target.value })} />
                 </div>
                 <div className="text-[11px] text-slate-500">Offer tarikh · Join tarikh (3rd box)</div>
-                <button disabled={busy || !offer.offerSalary} className={ui.btn} onClick={() => patch("CANDIDATE", det.id, "OFFER", { offerSalary: Number(offer.offerSalary), offerDate: offer.offerDate, joinDate: offer.joinDate || null }, "Offer save hoyeche")}>Offer dilam</button>
+                <button disabled={busy || !offer.offerSalary} className={ui.btn} onClick={() => patch("CANDIDATE", det.id, "OFFER", { offerSalary: Number(offer.offerSalary), offerDate: offer.offerDate, joinDate: offer.joinDate || null }, "Offer saved")}>Offer made</button>
               </div>
             )}
 
@@ -366,14 +366,14 @@ export default function RecruitmentPage() {
               <div className="rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-800">Hired · join {det.joinDate || "-"} · staff linked{det.hiredStaffId ? "" : " na"}</div>
             ) : det.stage !== "REJECTED" && (
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
-                <div className="text-sm font-semibold">Hire (staff-er sathe link)</div>
-                <div className="text-[11px] text-slate-500">Age <Link className="underline text-blue-700" href="/diagnostic/staff">Staff</Link> page-e ei manusher account banan, tarpor ekhane select kore link korun. Onboarding checklist auto toiri hobe.</div>
+                <div className="text-sm font-semibold">Hire (link to staff)</div>
+                <div className="text-[11px] text-slate-500">Age <Link className="underline text-blue-700" href="/diagnostic/staff">Staff</Link> page, create an account for this person, then select and link it here. The onboarding checklist is created automatically.</div>
                 <select className={ui.field} value={hire.staffId} onChange={(e) => setHire({ ...hire, staffId: e.target.value })}>
-                  <option value="">Staff nirbachon korun</option>
+                  <option value="">Select staff</option>
                   {staff.map((s) => <option key={s.id} value={s.id}>{s.name || s.user?.name || s.id}</option>)}
                 </select>
                 <input className={ui.field} type="date" value={hire.joinDate} onChange={(e) => setHire({ ...hire, joinDate: e.target.value })} />
-                <button disabled={busy || !hire.staffId} className={ui.btn} onClick={async () => { const j = await patch("CANDIDATE", det.id, "LINK_STAFF", hire); if (j) setMsg("Hired. Onboarding item " + (j.onboarding ?? 0) + " ta toiri hoyeche"); }}>Hired mark + link</button>
+                <button disabled={busy || !hire.staffId} className={ui.btn} onClick={async () => { const j = await patch("CANDIDATE", det.id, "LINK_STAFF", hire); if (j) setMsg("Hired. Onboarding item " + (j.onboarding ?? 0) + " item(s) created"); }}>Hired mark + link</button>
               </div>
             )}
 

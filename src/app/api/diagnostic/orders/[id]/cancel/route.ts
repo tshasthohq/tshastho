@@ -5,7 +5,7 @@ import { diagCtx } from "@/lib/diagnostic/api";
 import { writeAudit } from "@/lib/diagnostic/audit";
 
 const schema = z.object({
-  reason: z.string().trim().min(3, "Karon likhun").max(200),
+  reason: z.string().trim().min(3, "Enter a reason").max(200),
   method: z.enum(["CASH", "BKASH", "NAGAD", "CARD", "BANK", "OTHER"]).default("CASH"),
 });
 
@@ -14,7 +14,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const { id } = await params;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   try {
     await prisma.$transaction(async (tx) => {
@@ -44,7 +44,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ success: true });
   } catch (e: any) {
     const map: Record<string, string> = {
-      NOT_FOUND: "Order paoa jayni",
+      NOT_FOUND: "Order not found",
       ALREADY: "Order age-i cancelled",
       REPORTED: "Report verify hoye geche, cancel kora jabe na",
       COMM_PAID: "Ei order-er commission ager-i dewa hoyeche, age commission adjust korun",

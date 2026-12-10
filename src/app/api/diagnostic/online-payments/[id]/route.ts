@@ -18,13 +18,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const did = c.diagnostic.id as string;
   const { id } = await params;
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const op = await prisma.diagnosticOnlinePayment.findFirst({ where: { id, diagnosticId: did } });
-  if (!op) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+  if (!op) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (op.status !== "PENDING") return NextResponse.json({ message: ERR.DONE }, { status: 409 });
 
   if (p.data.action === "REJECT") {
-    if (!p.data.reason || p.data.reason.length < 3) return NextResponse.json({ message: "Karon likhun" }, { status: 400 });
+    if (!p.data.reason || p.data.reason.length < 3) return NextResponse.json({ message: "Enter a reason" }, { status: 400 });
     const r = await prisma.diagnosticOnlinePayment.updateMany({
       where: { id, status: "PENDING" },
       data: { status: "REJECTED", rejectReason: p.data.reason, verifiedAt: new Date(), verifiedBy: c.user.id },

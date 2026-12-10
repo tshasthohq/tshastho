@@ -38,7 +38,7 @@ export async function PATCH(req: Request) {
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const { id, ...data } = p.data;
   const old = await prisma.diagnosticShift.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!old) return NextResponse.json({ message: "Shift pawa jayni" }, { status: 404 });
+  if (!old) return NextResponse.json({ message: "Shift not found" }, { status: 404 });
   const row = await prisma.diagnosticShift.update({ where: { id }, data });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "SHIFT", entityId: id, entityLabel: `${row.name} ${row.startTime}-${row.endTime}`, action: "UPDATE", user: c.user } as any);
   return NextResponse.json(row);

@@ -16,11 +16,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const memo = pt ? true : sp0.get("memo") === "1";
   const isOwner = !pt && c.user.role === "DIAGNOSTIC_OWNER";
 
-  const order: any = await prisma.diagnosticOrder.findFirst({
+  const order: any = await prisma.diagnosticOrder.findFirst({ relationLoadStrategy: "join",
     where: { id, diagnosticId: c.diagnostic.id },
     include: {
       patient: true,
-      referrer: { select: { id: true, name: true, type: true, degree: true } },
+      referrer: { select: { id: true, name: true, type: true, degree: true, designation: true } },
       branch: { select: { name: true, address: true, phone: true } },
       items: { orderBy: { testName: "asc" }, include: { test: { select: { sampleType: true } } } },
       payments: { orderBy: { createdAt: "asc" } },
@@ -30,6 +30,29 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   });
   if (!order) return NextResponse.json({ message: "Order not found" }, { status: 404 });
   if (memo) delete order.agentId;
+  // start independent queries early (Prisma is lazy -> Promise.resolve / map starts them)
+  const previous: Record<string, any> = {};
+  const methodRowsP = Promise.resolve((prisma as any).diagnosticTest.findMany({
+    where: { id: { in: order.items.map((i: any) => i.testId) } },
+    select: { id: true, method: true },
+  }));
+  const previousP = Promise.all(
+    order.items
+      .filter((i: any) => i.status === "VERIFIED" || i.status === "APPROVED")
+      .map(async (i: any) => {
+        const p = await prisma.diagnosticOrderItem.findFirst({
+          where: {
+            testId: i.testId,
+            status: { in: ["VERIFIED", "APPROVED"] },
+            verifiedAt: { lt: i.verifiedAt ?? new Date() },
+            order: { patientId: order.patientId, diagnosticId: c.diagnostic.id, status: { not: "CANCELLED" }, NOT: { id: order.id } },
+          },
+          orderBy: { verifiedAt: "desc" },
+          select: { results: true, verifiedAt: true },
+        });
+        if (p) previous[i.id] = { date: p.verifiedAt, results: p.results };
+      })
+  );
   try {
     const its: any[] = Array.isArray((order as any).items) ? (order as any).items : [];
     const url0 = process.env.NEXT_PUBLIC_SUPABASE_URL, key0 = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -54,31 +77,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     for (const i of order.items) if (i.status === "VERIFIED" || i.status === "APPROVED") verifyTokens[i.id] = signItem(i.id, Math.max(1, i.reportVersion || 0));
   } catch {}
 
-  const methodRows = await (prisma as any).diagnosticTest.findMany({
-    where: { id: { in: order.items.map((i: any) => i.testId) } },
-    select: { id: true, method: true },
-  });
+  const methodRows = await methodRowsP;
   const methods: Record<string, string> = {};
   for (const m of methodRows) if (m.method) methods[m.id] = m.method;
 
-  const previous: Record<string, any> = {};
-  await Promise.all(
-    order.items
-      .filter((i: any) => i.status === "VERIFIED" || i.status === "APPROVED")
-      .map(async (i: any) => {
-        const p = await prisma.diagnosticOrderItem.findFirst({
-          where: {
-            testId: i.testId,
-            status: { in: ["VERIFIED", "APPROVED"] },
-            verifiedAt: { lt: i.verifiedAt ?? new Date() },
-            order: { patientId: order.patientId, diagnosticId: c.diagnostic.id, status: { not: "CANCELLED" }, NOT: { id: order.id } },
-          },
-          orderBy: { verifiedAt: "desc" },
-          select: { results: true, verifiedAt: true },
-        });
-        if (p) previous[i.id] = { date: p.verifiedAt, results: p.results };
-      })
-  );
+    await previousP;
 
   const d = c.diagnostic;
   return NextResponse.json({
@@ -86,7 +89,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     order,
     previous, methods, verifyTokens,
     center: {
-      name: d.centerName, address: d.address, city: d.city, phone: d.phone, logo: d.logo,
+      name: d.centerName, address: d.address, city: d.city, phone: d.phone, logo: d.logo, memoPolicy: ((d as any).metadata as any)?.memoPolicy ?? null,
       tagline: (d as any).tagline ?? null, email: (d as any).email ?? null, website: (d as any).website ?? null,
       dghsRegNo: (d as any).dghsRegNo ?? null, helpline: (d as any).helpline ?? null, footerAddress: (d as any).footerAddress ?? null,
     },
@@ -113,13 +116,13 @@ const schema = z.object({
 });
 
 const ERR: Record<string, string> = {
-  NOT_FOUND: "Order paoa jayni",
+  NOT_FOUND: "Order not found",
   CANCELLED: "Cancelled order edit kora jabe na",
   COMM_PAID: "Commission already paid hoye geche, doctor/agent/test/discount bodlano jabe na",
   BAD_REF: "Doctor/Agent paoa jayni",
   BAD_TEST: "Kono test inactive ba paoa jayni",
   ITEMS_LOCKED: "Sample collection shuru hoye geche, test bodlano jabe na",
-  DISC: "Discount total er beshi hote pare na",
+  DISC: "Discount cannot exceed the total",
   BELOW_PAID: "Notun total paid er cheye kom. Age refund korun",
   NO_CHANGE: "Kono poriborton nai",
 };
@@ -143,7 +146,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   try {
     await prisma.$transaction(
       async (tx) => {
-        const o = await tx.diagnosticOrder.findFirst({
+        const o = await tx.diagnosticOrder.findFirst({ relationLoadStrategy: "join",
           where: { id, diagnosticId },
           include: { patient: true, referrer: true, agent: true, items: true, commissions: true },
         });

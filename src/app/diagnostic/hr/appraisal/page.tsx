@@ -95,7 +95,7 @@ export default function AppraisalPage() {
         </div>
       )}
 
-      {cycles.length === 0 ? <div className={ui.card + " text-sm text-slate-500"}>Kono cycle nai{isOwner ? ". New cycle banan." : "."}</div> : (
+      {cycles.length === 0 ? <div className={ui.card + " text-sm text-slate-500"}>No cycles{isOwner ? ". New cycle banan." : "."}</div> : (
         <div className="flex gap-2 items-center">
           <select className={ui.field} value={cid} onChange={(e) => { setCid(e.target.value); setF(null); }}>
             {cycles.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.status})</option>)}
@@ -134,7 +134,7 @@ export default function AppraisalPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {cid && data.staff.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Staff nai</div>}
+          {cid && data.staff.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No staff</div>}
           {data.staff.map((s) => {
             const ap = data.appraisals.find((x) => x.staffId === s.id);
             return (

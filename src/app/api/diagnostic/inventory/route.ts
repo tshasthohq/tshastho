@@ -71,12 +71,12 @@ export async function POST(req: Request) {
   const c = a.c, mgr = a.mgr;
   const did = c.diagnostic.id as string;
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
   let branchId: string | null = mgr ? mgr.branchId || null : d.branchId || null;
   if (branchId) {
     const b = await prisma.diagnosticBranch.findFirst({ where: { id: branchId, diagnosticId: did }, select: { id: true } });
-    if (!b) return NextResponse.json({ message: "Branch paowa jayni" }, { status: 400 });
+    if (!b) return NextResponse.json({ message: "Branch not found" }, { status: 400 });
   }
   const id = await prisma.$transaction(async (tx) => {
     const it = await tx.diagnosticInventoryItem.create({

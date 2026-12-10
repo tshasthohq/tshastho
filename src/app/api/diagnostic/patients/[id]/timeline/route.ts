@@ -11,7 +11,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     where: { id, diagnosticId: did },
     select: { id: true, patientNo: true, name: true, phone: true, age: true, ageUnit: true, gender: true, address: true, createdAt: true },
   });
-  if (!patient) return NextResponse.json({ message: "Patient paoa jayni" }, { status: 404 });
+  if (!patient) return NextResponse.json({ message: "Patient not found" }, { status: 404 });
   const orders: any[] = await prisma.diagnosticOrder.findMany({
     where: { patientId: id, diagnosticId: did },
     orderBy: { createdAt: "desc" },

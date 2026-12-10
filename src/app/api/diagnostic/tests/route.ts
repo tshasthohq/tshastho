@@ -35,11 +35,11 @@ export async function POST(req: Request) {
 
   const parsed = testSchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
-    return NextResponse.json({ message: "Code, name ar price thik moto din" }, { status: 400 });
+    return NextResponse.json({ message: "Provide a valid code, name and price" }, { status: 400 });
   }
   const d = parsed.data;
   if ((d.commissionType ?? "PERCENT") === "PERCENT" && (d.commissionValue ?? 0) > 100) {
-    return NextResponse.json({ message: "Commission % 100 er beshi hote pare na" }, { status: 400 });
+    return NextResponse.json({ message: "Commission % cannot exceed 100" }, { status: 400 });
   }
   if (d.departmentId) {
     const dep = await prisma.diagnosticDepartment.findFirst({
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, test }, { status: 201 });
   } catch (e: any) {
     if (e?.code === "P2002") {
-      return NextResponse.json({ message: "Ei code ta already ache" }, { status: 409 });
+      return NextResponse.json({ message: "This code already exists" }, { status: 409 });
     }
     console.error("Create test error:", e);
     return NextResponse.json({ message: "Failed to create test" }, { status: 500 });

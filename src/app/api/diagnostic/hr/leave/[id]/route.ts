@@ -15,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const l = await prisma.diagnosticLeave.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!l) return NextResponse.json({ message: "Pawa jayni" }, { status: 404 });
+  if (!l) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const { action, note } = p.data;
 
   const mgr = c.staff && staffCan(String(c.staff.role), c.staff.permissions, "hr.manage") ? c.staff : null;
@@ -34,7 +34,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } else if (action === "CANCEL" ? !["PENDING", "APPROVED"].includes(l.status) : l.status !== "PENDING") {
     return NextResponse.json({ message: `Status ${l.status}, ei action chole na` }, { status: 409 });
   }
-  if ((!c.staff || mgr) && action === "REJECT" && !note) return NextResponse.json({ message: "Reject-er karon likhun" }, { status: 400 });
+  if ((!c.staff || mgr) && action === "REJECT" && !note) return NextResponse.json({ message: "Enter a rejection reason" }, { status: 400 });
 
   const status = action === "APPROVE" ? "APPROVED" : action === "REJECT" ? "REJECTED" : "CANCELLED";
   const row = await prisma.diagnosticLeave.update({

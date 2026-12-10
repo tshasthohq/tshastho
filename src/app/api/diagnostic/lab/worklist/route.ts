@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   }
 
   const [items, grouped] = await Promise.all([
-    prisma.diagnosticOrderItem.findMany({
+    prisma.diagnosticOrderItem.findMany({ relationLoadStrategy: "join",
       where: { status: status as any, order: orderWhere },
       orderBy: { promisedAt: "asc" },
       take: 200,

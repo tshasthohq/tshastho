@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   try {
     const district = clean(new URL(req.url).searchParams.get("district"));
     const camps = await prisma.bloodCamp.findMany({
-      where: { status: "OPEN", startsAt: { gt: new Date() }, ...(district ? { district } : {}) },
+      where: { bloodBankId: { in: (await prisma.bloodBank.findMany({ where: { user: { status: "APPROVED" } }, select: { id: true } })).map((b) => b.id) }, status: "OPEN", startsAt: { gt: new Date() }, ...(district ? { district } : {}) },
       orderBy: { startsAt: "asc" },
       take: 30,
       select: {

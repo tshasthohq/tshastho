@@ -21,10 +21,18 @@ export async function GET(req: Request) {
   if (c.error) return c.error;
   const did = c.diagnostic.id as string;
   const month = new URL(req.url).searchParams.get("month") || bdToday().slice(0, 7);
-  if (!MONTH.test(month)) return NextResponse.json({ message: "Month thik nai" }, { status: 400 });
+  if (!MONTH.test(month)) return NextResponse.json({ message: "Invalid month" }, { status: 400 });
   const today = bdToday();
-  const links = await prisma.diagnosticDoctor.findMany({ where: { diagnosticId: did, isActive: true, rentType: { not: "FREE" } } });
+  const allLinks: any[] = await prisma.diagnosticDoctor.findMany({ where: { diagnosticId: did } });
+  const links = allLinks.filter((l: any) => l.isActive && l.rentType !== "FREE");
+  const docsP = Promise.resolve(prisma.doctor.findMany({ where: { id: { in: allLinks.map((l: any) => l.doctorId) } }, select: { id: true, fullName: true, user: { select: { name: true } } } }));
   const mStart = `${month}-01`, mEnd = `${month}-31`;
+  const chamberIds = [...new Set(links.filter((l: any) => Number(l.rentAmount) > 0 && l.rentType !== "MONTHLY" && l.chamberId).map((l: any) => l.chamberId as string))];
+  const allSch: any[] = chamberIds.length ? await prisma.doctorSchedule.findMany({ where: { chamberId: { in: chamberIds } }, select: { id: true, chamberId: true } }) : [];
+  const docIds = [...new Set(links.map((l: any) => l.doctorId as string))];
+  const allApps: any[] = allSch.length
+    ? await prisma.appointment.findMany({ where: { doctorId: { in: docIds }, scheduleId: { in: allSch.map((x: any) => x.id) }, date: { gte: mStart, lte: mEnd }, status: { not: "CANCELLED" } }, select: { date: true, doctorId: true, scheduleId: true } })
+    : [];
   const toCreate: any[] = [];
   for (const l of links) {
     const amt = Number(l.rentAmount);
@@ -33,8 +41,8 @@ export async function GET(req: Request) {
       const from = l.rentFrom ? new Date(l.rentFrom.getTime() + 6 * 3600 * 1000).toISOString().slice(0, 7) : "";
       if (month <= today.slice(0, 7) && (!from || from <= month)) toCreate.push({ diagnosticId: did, linkId: l.id, periodKey: month, kind: "MONTHLY", amount: amt, createdBy: uid(c) });
     } else if (l.chamberId) {
-      const sch = await prisma.doctorSchedule.findMany({ where: { chamberId: l.chamberId }, select: { id: true } });
-      const apps = await prisma.appointment.findMany({ where: { doctorId: l.doctorId, scheduleId: { in: sch.map((s) => s.id) }, date: { gte: mStart, lte: mEnd }, status: { not: "CANCELLED" } }, select: { date: true } });
+      const schIds = new Set(allSch.filter((x: any) => x.chamberId === l.chamberId).map((x: any) => x.id));
+      const apps = allApps.filter((a: any) => a.doctorId === l.doctorId && schIds.has(a.scheduleId));
       const from = l.rentFrom ? new Date(l.rentFrom.getTime() + 6 * 3600 * 1000).toISOString().slice(0, 10) : "";
       for (const d of new Set(apps.map((a: any) => a.date as string))) {
         if (d <= today && (!from || d >= from)) toCreate.push({ diagnosticId: did, linkId: l.id, periodKey: d, kind: "SESSION", amount: amt, createdBy: uid(c) });
@@ -43,8 +51,7 @@ export async function GET(req: Request) {
   }
   if (toCreate.length) await prisma.diagnosticDoctorRent.createMany({ data: toCreate, skipDuplicates: true });
 
-  const allLinks = await prisma.diagnosticDoctor.findMany({ where: { diagnosticId: did } });
-  const docs = await prisma.doctor.findMany({ where: { id: { in: allLinks.map((l) => l.doctorId) } }, select: { id: true, fullName: true, user: { select: { name: true } } } });
+    const docs: any[] = await docsP;
   const rents = await prisma.diagnosticDoctorRent.findMany({
     where: { diagnosticId: did, OR: [{ periodKey: month }, { periodKey: { gte: mStart, lte: mEnd } }] },
     include: { payments: { orderBy: { paidAt: "asc" } } }, orderBy: [{ periodKey: "asc" }],
@@ -78,7 +85,7 @@ export async function POST(req: Request) {
   if (c.error) return c.error;
   const did = c.diagnostic.id as string;
   const p = body.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d: any = p.data;
   const audit = (tx: any, id: string, label: string, action: string, field: string, from: string, to: string) =>
     writeAudit(tx, { diagnosticId: did, entity: "DOCTOR_RENT", entityId: id, entityLabel: label, action, user: c.user, changes: [{ field, from, to }] } as any);
@@ -123,7 +130,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ success: true });
   } catch (e: any) {
-    const m: Record<string, string> = { NF: "Paoa jayni", WAIVED: "Waived rent-e payment hobe na", OVER: "Due-er beshi neya jabe na", BELOW: "Amount paid-er cheye kom hobe na" };
+    const m: Record<string, string> = { NF: "Not found", WAIVED: "Waived rent-e payment hobe na", OVER: "Due-er beshi neya jabe na", BELOW: "Amount paid-er cheye kom hobe na" };
     if (m[e?.message]) return NextResponse.json({ message: m[e.message] }, { status: 400 });
     console.error("Doctor rent error:", e);
     return NextResponse.json({ message: "Save hoyni" }, { status: 500 });

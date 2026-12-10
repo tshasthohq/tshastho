@@ -12,7 +12,7 @@ const Body = z.object({
   salaryType: z.enum(["MONTHLY", "DAILY", "HOURLY", "PER_SHIFT", "COMMISSION", "HYBRID"]),
   basic: N, houseRent: N, medical: N, conveyance: N, otherAllow: N,
   dailyRate: N, hourlyRate: N, shiftRate: N,
-  reason: z.string().trim().min(3, "Karon likhun").max(300),
+  reason: z.string().trim().min(3, "Enter a reason").max(300),
 });
 
 export async function POST(req: Request, { params }: P) {
@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: P) {
   { const pg = await pinGate(c, req); if (pg) return pg; }
   const { id } = await params;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const row = await prisma.diagnosticSalaryStructure.create({

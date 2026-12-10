@@ -64,6 +64,7 @@ export default function AdminDashboard() {
     { href: "/admin/payouts", title: "Payouts", icon: Wallet, color: "from-blue-500 to-indigo-600", desc: "Doctor withdrawals" },
     { href: "/admin/transactions", title: "Transactions", icon: Activity, color: "from-teal-400 to-cyan-600", desc: "Wallet activity" },
     { href: "/admin/analytics", title: "Analytics", icon: TrendingUp, color: "from-emerald-500 to-green-700", desc: "Revenue & stats" },
+    { href: "/admin/blood-banks", title: "Blood Banks", icon: Droplet, color: "from-red-500 to-rose-700", desc: "Suspend or remove" },
     { href: "/admin/blood-donors", title: "Blood Donors", icon: Droplet, color: "from-red-500 to-rose-700", desc: "Verify donors" },
     { href: "/admin/blood-requests", title: "Blood Requests", icon: Droplet, color: "from-rose-500 to-red-700", desc: "Moderate requests" },
     { href: "/admin/blood-reports", title: "Blood Reports", icon: Droplet, color: "from-amber-500 to-orange-700", desc: "Review user reports" },

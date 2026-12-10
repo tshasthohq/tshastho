@@ -20,13 +20,14 @@ export async function GET(req: Request) {
   const c: any = await diagCtx(false, PERM);
   if (c.error) return c.error;
   const date = new URL(req.url).searchParams.get("date") || today();
-  if (!DATE.safeParse(date).success) return NextResponse.json({ message: "Date thik nai" }, { status: 400 });
+  if (!DATE.safeParse(date).success) return NextResponse.json({ message: "Invalid date" }, { status: 400 });
   const links = await prisma.diagnosticDoctor.findMany({ where: { diagnosticId: c.diagnostic.id, isActive: true, chamberId: { not: null } } });
   const chIds = links.map((l) => l.chamberId as string);
-  const sch = chIds.length ? await prisma.doctorSchedule.findMany({ where: { chamberId: { in: chIds }, isActive: true, dayOfWeek: dow(date) as any }, orderBy: { startTime: "asc" } }) : [];
+  const schP: Promise<any[]> = chIds.length ? (Promise.resolve(prisma.doctorSchedule.findMany({ where: { chamberId: { in: chIds }, isActive: true, dayOfWeek: dow(date) as any }, orderBy: { startTime: "asc" } })) as Promise<any[]>) : Promise.resolve([] as any[]);
   const docIds = links.map((l) => l.doctorId);
-  const docs = await prisma.doctor.findMany({ where: { id: { in: docIds } }, select: { id: true, fullName: true, degrees: true, specialty: true, user: { select: { name: true } } } });
-  const leaves: any[] = docIds.length ? await prisma.doctorLeave.findMany({ where: { doctorId: { in: docIds } } }) : [];
+  const docsP: Promise<any[]> = Promise.resolve(prisma.doctor.findMany({ where: { id: { in: docIds } }, select: { id: true, fullName: true, degrees: true, specialty: true, user: { select: { name: true } } } })) as Promise<any[]>;
+  const leavesP: Promise<any[]> = docIds.length ? (Promise.resolve(prisma.doctorLeave.findMany({ where: { doctorId: { in: docIds } } })) as Promise<any[]>) : Promise.resolve([] as any[]);
+  const [sch, docs, leaves] = await Promise.all([schP, docsP, leavesP]);
   const apps: any[] = sch.length ? await prisma.appointment.findMany({ where: { date, scheduleId: { in: sch.map((s) => s.id) } }, orderBy: { serialNo: "asc" } }) : [];
   const sessions = sch.map((s) => {
     const l = links.find((x) => x.chamberId === s.chamberId)!;
@@ -51,12 +52,12 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(true, PERM);
   if (c.error) return c.error;
   const p = post.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   const s: any = await prisma.doctorSchedule.findUnique({ where: { id: d.scheduleId } });
   const link = s?.chamberId ? await prisma.diagnosticDoctor.findFirst({ where: { diagnosticId: c.diagnostic.id, chamberId: s.chamberId, isActive: true } }) : null;
-  if (!s || !link || !s.isActive) return NextResponse.json({ message: "Schedule paoa jayni" }, { status: 404 });
-  if (s.dayOfWeek !== dow(d.date)) return NextResponse.json({ message: "Ei date-e ei schedule nai" }, { status: 400 });
+  if (!s || !link || !s.isActive) return NextResponse.json({ message: "Schedule not found" }, { status: 404 });
+  if (s.dayOfWeek !== dow(d.date)) return NextResponse.json({ message: "No such schedule on this date" }, { status: 400 });
   const leaves: any[] = await prisma.doctorLeave.findMany({ where: { doctorId: link.doctorId } });
   if (leaves.some((v: any) => (v.status || "APPROVED") === "APPROVED" && ymd(v.startDate) <= d.date && ymd(v.endDate) >= d.date)) return NextResponse.json({ message: "Doctor ei din leave-e" }, { status: 400 });
   const cap = s.maxSerials || 9999;
@@ -77,10 +78,10 @@ export async function POST(req: Request) {
     } catch (e: any) {
       if (e?.code === "P2002") continue;
       console.error("Serial error:", e);
-      return NextResponse.json({ message: "Serial dewa jayni" }, { status: 500 });
+      return NextResponse.json({ message: "Could not issue the serial" }, { status: 500 });
     }
   }
-  return NextResponse.json({ message: "Abar chesta korun" }, { status: 409 });
+  return NextResponse.json({ message: "Please try again" }, { status: 409 });
 }
 
 export async function PATCH(req: Request) {
@@ -88,11 +89,11 @@ export async function PATCH(req: Request) {
   if (c.error) return c.error;
   const id = new URL(req.url).searchParams.get("id") || "";
   const p = z.object({ action: z.enum(["ARRIVED", "COLLECT_FEE", "NO_SHOW", "CANCEL", "DONE"]) }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Action thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid action" }, { status: 400 });
   const a: any = await prisma.appointment.findUnique({ where: { id } });
   const s: any = a?.scheduleId ? await prisma.doctorSchedule.findUnique({ where: { id: a.scheduleId } }) : null;
   const ok = s?.chamberId ? await prisma.diagnosticDoctor.findFirst({ where: { diagnosticId: c.diagnostic.id, chamberId: s.chamberId } }) : null;
-  if (!a || !ok) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!a || !ok) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const map: Record<string, any> = {
     ARRIVED: { arrivedAt: new Date() },
     COLLECT_FEE: { feeCollected: true, collectedAt: new Date(), paymentStatus: "PAID" },

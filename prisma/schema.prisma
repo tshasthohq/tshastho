@@ -3903,6 +3903,8 @@ model BloodDonor {
   giftPhone         String?
   giftAddress       String?
   showOnWall        Boolean                @default(false)
+  nidPath       String?
+  nidUploadedAt DateTime?
   isAvailable       Boolean                @default(true)
   suspended         Boolean                @default(false)
   suspendedReason   String?
@@ -4339,6 +4341,7 @@ model DiagnosticReferrer {
   name              String
   phone             String?
   degree            String?
+  designation          String?
   isActive          Boolean                      @default(true)
   createdAt         DateTime                     @default(now())
   orders            DiagnosticOrder[]            @relation("OrderReferrer")

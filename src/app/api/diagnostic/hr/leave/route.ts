@@ -21,6 +21,7 @@ export async function GET(req: Request) {
     const bs = (await prisma.diagnosticStaff.findMany({ where: { diagnosticId: did, branchId: mgr.branchId || "__none__" }, select: { id: true } })).map((x) => x.id);
     staffFilter = { staffId: staffId ? (bs.includes(staffId) ? staffId : "__none__") : { in: bs } };
   }
+  const typesP: Promise<any[]> = Promise.resolve(prisma.diagnosticLeaveType.findMany({ where: { diagnosticId: did } })) as Promise<any[]>;
   const rows = await prisma.diagnosticLeave.findMany({
     where: { diagnosticId: did, ...(status ? { status } : {}), ...staffFilter },
     orderBy: { createdAt: "desc" }, take: 200,
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
   const users = await prisma.user.findMany({ where: { id: { in: staff.map((s) => s.userId) } }, select: { id: true, name: true } });
   const un = new Map(users.map((x) => [x.id, x.name]));
   const sn = new Map(staff.map((s) => [s.id, un.get(s.userId) || "Staff"]));
-  const types = await prisma.diagnosticLeaveType.findMany({ where: { diagnosticId: did } });
+  const types: any[] = await typesP;
   const tn = new Map(types.map((t) => [t.id, t.name]));
   let balances: any[] | undefined;
   if (staffId) {
@@ -67,10 +68,10 @@ export async function POST(req: Request) {
   const sid = c.staff ? c.staff.id : d.staffId;
   if (!sid) return NextResponse.json({ message: "staffId dorkar" }, { status: 400 });
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id: sid, diagnosticId: did } });
-  if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   if (d.toDate < d.fromDate) return NextResponse.json({ message: "Shesh tarikh shurur age" }, { status: 400 });
   const lt = await prisma.diagnosticLeaveType.findFirst({ where: { id: d.leaveTypeId, diagnosticId: did, isActive: true } });
-  if (!lt) return NextResponse.json({ message: "Leave type pawa jayni" }, { status: 404 });
+  if (!lt) return NextResponse.json({ message: "Leave type not found" }, { status: 404 });
 
   const policy = await resolvePolicy(did, { date: d.fromDate, branchId: staff.branchId, role: staff.role, staffId: staff.id });
   const hol = new Set((await prisma.diagnosticHoliday.findMany({ where: { diagnosticId: did, date: { gte: d.fromDate, lte: d.toDate } } })).map((h) => h.date));
@@ -81,12 +82,12 @@ export async function POST(req: Request) {
     days++;
   }
   if (d.halfDay && d.fromDate === d.toDate && days === 1) days = 0.5;
-  if (days <= 0) return NextResponse.json({ message: "Ei tarikhe shob off/holiday, leave dorkar nai" }, { status: 400 });
+  if (days <= 0) return NextResponse.json({ message: "All days in this range are off/holiday; no leave needed" }, { status: 400 });
 
   const clash = await prisma.diagnosticLeave.findFirst({
     where: { diagnosticId: did, staffId: sid, status: { in: ["PENDING", "APPROVED"] }, fromDate: { lte: d.toDate }, toDate: { gte: d.fromDate } },
   });
-  if (clash) return NextResponse.json({ message: "Ei shomoye agei leave ache" }, { status: 409 });
+  if (clash) return NextResponse.json({ message: "Leave already exists for this period" }, { status: 409 });
 
   const allowed = Number(lt.daysPerYear);
   if (c.staff && lt.isPaid && allowed > 0) {

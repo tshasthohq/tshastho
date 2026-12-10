@@ -24,7 +24,7 @@ export default function StatutoryPanel({ runId, locked }: { runId?: string; lock
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setMsg(j.message || "Hoyni");
-    setMsg("Accounts-e expense record hoyeche: " + money(j.amount));
+    setMsg("Expense recorded in Accounts: " + money(j.amount));
     load();
   }
 
@@ -35,12 +35,12 @@ export default function StatutoryPanel({ runId, locked }: { runId?: string; lock
       <div className="text-sm font-bold text-slate-800">PF / Tax (ei run)</div>
       <div className="flex items-center justify-between text-sm">
         <div>PF: staff {money(d.pf)} + malik {money(d.pfEmployer)} = <b>{money(pfTotal)}</b></div>
-        {d.pfDone ? <span className="text-xs text-emerald-700">Jama hoyeche</span>
+        {d.pfDone ? <span className="text-xs text-emerald-700">Deposited</span>
           : locked && pfTotal > 0 && <button disabled={busy} onClick={() => dep("PF")} className="rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 px-3 py-1.5 text-xs font-semibold text-white">PF jama dilam</button>}
       </div>
       <div className="flex items-center justify-between text-sm">
         <div>Income tax: <b>{money(d.tax)}</b></div>
-        {d.taxDone ? <span className="text-xs text-emerald-700">Jama hoyeche</span>
+        {d.taxDone ? <span className="text-xs text-emerald-700">Deposited</span>
           : locked && d.tax > 0 && <button disabled={busy} onClick={() => dep("TAX")} className="rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 px-3 py-1.5 text-xs font-semibold text-white">Tax jama dilam</button>}
       </div>
       {locked && !(d.pfDone && d.taxDone) && (

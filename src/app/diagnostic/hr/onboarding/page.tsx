@@ -49,7 +49,7 @@ export default function OnboardingPage() {
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setMsg(j.message || "Hoyni");
-    if (typeof j.added === "number") setMsg(j.added + " ta item add hoyeche");
+    if (typeof j.added === "number") setMsg(j.added + " item(s) added");
     after?.();
   }
   async function toggle(x: any) {
@@ -95,7 +95,7 @@ export default function OnboardingPage() {
 
       <div className={ui.card + " space-y-2"}>
         <select className={ui.field} value={sid} onChange={(e) => setSid(e.target.value)}>
-          <option value="">Staff nirbachon korun</option>
+          <option value="">Select a staff member</option>
           {staff.map((s) => <option key={s.id} value={s.id}>{s.name || s.user?.name || s.id}</option>)}
         </select>
         {sid && (

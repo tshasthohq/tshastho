@@ -8,10 +8,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const did = c.diagnostic.id;
   const line = await prisma.diagnosticPayrollLine.findFirst({ where: { id, diagnosticId: did } });
-  if (!line) return NextResponse.json({ message: "Payslip pawa jayni" }, { status: 404 });
+  if (!line) return NextResponse.json({ message: "Payslip not found" }, { status: 404 });
   if (c.staff && line.staffId !== c.staff.id) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   const run = await prisma.diagnosticPayrollRun.findUnique({ where: { id: line.runId } });
-  if (!run) return NextResponse.json({ message: "Run pawa jayni" }, { status: 404 });
+  if (!run) return NextResponse.json({ message: "Run not found" }, { status: 404 });
   if (c.staff && run.status !== "LOCKED") return NextResponse.json({ message: "Payslip ekhono ready noy" }, { status: 409 });
   const staff = await prisma.diagnosticStaff.findUnique({ where: { id: line.staffId } });
   const [user, profile, payments, branch] = await Promise.all([

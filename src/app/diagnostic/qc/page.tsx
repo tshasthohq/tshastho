@@ -49,12 +49,12 @@ export default function QcPage() {
     const r = await fetch("/api/diagnostic/qc", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "control", ...nc, mean: Number(nc.mean), sd: Number(nc.sd) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return setTop("❌ " + (j.message || "Error"));
-    setNc(null); setTop("✅ Control add hoyeche"); load();
+    setNc(null); setTop("✅ Control added"); load();
   }
   async function voidLast(c: any) {
     const last = c.results[c.results.length - 1];
     if (!last) return;
-    const reason = window.prompt("Void-er karon:");
+    const reason = window.prompt("Reason for voiding:");
     if (!reason) return;
     await fetch(`/api/diagnostic/qc?result=${last.id}&reason=${encodeURIComponent(reason)}`, { method: "DELETE", credentials: "include" });
     load();
@@ -66,7 +66,7 @@ export default function QcPage() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow">
         <h1 className="text-xl font-bold">Lab QC · Levey-Jennings</h1>
-        <p className="text-sm opacity-90">Control value dao, Westgard rule auto check hobe (1-2s, 1-3s, 2-2s, 4-1s, 10x).</p>
+        <p className="text-sm opacity-90">Enter the control value; Westgard rules are checked automatically (1-2s, 1-3s, 2-2s, 4-1s, 10x).</p>
       </div>
       {top && <div className="text-sm">{top}</div>}
       {owner && !nc && <button onClick={() => setNc({ analyte: "", level: "Normal", lotNo: "", unit: "", mean: "", sd: "" })} className="w-full rounded-2xl border border-dashed border-teal-500 py-2 text-sm text-teal-700">+ Notun QC control (analyte)</button>}
@@ -82,7 +82,7 @@ export default function QcPage() {
           <button onClick={() => setNc(null)} className="rounded-2xl border py-2">Cancel</button>
         </div>
       )}
-      {rows.length === 0 && <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow">Kono QC control nai. Owner notun control add korun.</div>}
+      {rows.length === 0 && <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow">No QC controls. The owner should add a new control.</div>}
       {rows.map((c) => {
         const last = c.results[c.results.length - 1];
         const doneToday = last && new Date(last.runAt).toDateString() === today;

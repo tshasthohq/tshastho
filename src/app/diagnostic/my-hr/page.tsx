@@ -47,15 +47,15 @@ export default function MyHrPage() {
     <div className="max-w-3xl mx-auto p-4 space-y-4">
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white">
         <div className="flex items-center gap-2 text-lg font-semibold"><BadgeCheck size={20} /> My HR</div>
-        <div className="text-sm opacity-90">Amar asset, checklist, training ar appraisal</div>
+        <div className="text-sm opacity-90">My assets, checklist, training and appraisal</div>
       </div>
       {msg && <div className={ui.card + " text-sm text-rose-600"}>{msg}</div>}
 
-      {aps.filter((x) => x.status === "SUBMITTED").length > 0 && <div className="rounded-2xl bg-amber-50 text-amber-800 text-sm p-3">Apnar appraisal acknowledge-er opekkhay</div>}
+      {aps.filter((x) => x.status === "SUBMITTED").length > 0 && <div className="rounded-2xl bg-amber-50 text-amber-800 text-sm p-3">Your appraisal is awaiting your acknowledgement</div>}
 
       <div className={ui.card + " space-y-2"}>
         <div className="font-semibold text-sm">Amar checklist {items.length > 0 && <span className="text-xs text-slate-400">({open} baki)</span>}</div>
-        {items.length === 0 && <div className="text-sm text-slate-500">Kono item nai</div>}
+        {items.length === 0 && <div className="text-sm text-slate-500">No items</div>}
         {items.map((x) => (
           <div key={x.id} className="flex items-center gap-3">
             <button onClick={() => tick(x)} className={"h-6 w-6 rounded-full border flex items-center justify-center shrink-0 " + (x.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-slate-300")}>{x.done && <Check size={14} />}</button>
@@ -68,8 +68,8 @@ export default function MyHrPage() {
       </div>
 
       <div className={ui.card + " space-y-2"}>
-        <div className="font-semibold text-sm">Amar kache ja ache</div>
-        {assets.length === 0 && <div className="text-sm text-slate-500">Kono asset nai</div>}
+        <div className="font-semibold text-sm">What I have</div>
+        {assets.length === 0 && <div className="text-sm text-slate-500">No assets</div>}
         {assets.map((x) => (
           <div key={x.id} className="text-sm">{x.asset?.name} <span className="text-xs text-slate-400">{x.asset?.code} · {x.assignedAt} theke</span></div>
         ))}
@@ -77,7 +77,7 @@ export default function MyHrPage() {
 
       <div className={ui.card + " space-y-2"}>
         <div className="font-semibold text-sm">Training &amp; certificate</div>
-        {trs.length === 0 && <div className="text-sm text-slate-500">Kono record nai</div>}
+        {trs.length === 0 && <div className="text-sm text-slate-500">No records</div>}
         {trs.map((t) => (
           <div key={t.id} className="text-sm">
             {t.title} <span className="text-xs text-slate-400">{t.date}{t.expiresOn ? " · expiry " + t.expiresOn : ""}</span>
@@ -88,7 +88,7 @@ export default function MyHrPage() {
 
       <div className="space-y-2">
         <div className="font-semibold text-sm px-1">Appraisal</div>
-        {aps.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Ekhono kono appraisal nai</div>}
+        {aps.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No appraisals yet</div>}
         {aps.map((x) => (
           <div key={x.id} className={ui.card + " space-y-2"}>
             <div className="flex justify-between"><div className="font-semibold text-sm">{x.cycle?.name}</div><div className="text-sm">Score <b>{x.score != null ? Number(x.score).toFixed(2) : "-"}</b>/5</div></div>

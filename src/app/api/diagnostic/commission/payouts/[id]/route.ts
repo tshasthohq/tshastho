@@ -11,7 +11,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (c.error) return c.error;
   const { id } = await params;
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
-  if (!parsed.success) return NextResponse.json({ message: "Void-er karon likhun (min 3 okkhor)" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ message: "Enter a reason for the void (min 3 characters)" }, { status: 400 });
 
   const out = await prisma.$transaction(async (tx) => {
     const p = await tx.diagnosticCommissionPayout.findFirst({

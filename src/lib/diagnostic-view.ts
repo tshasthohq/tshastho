@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { unstable_cache } from 'next/cache';
 
 /* Public Diagnostic pages: list search + details data. Only centers whose account is APPROVED are public. */
 
@@ -88,7 +89,7 @@ const km = (a: number, b: number, c: number, d: number) => {
 };
 
 export async function searchDiagnosticsView(f: DiagQuery) {
-  let rows = await cardRows({});
+  let rows = [...(await cachedAllRows())];
   const q = f.q.trim().toLowerCase();
   if (q) {
     const hit = await prisma.diagnosticTest.findMany({ where: { isActive: true, name: { contains: f.q.trim(), mode: 'insensitive' }, diagnosticId: { in: rows.map((r) => r.id) } }, select: { diagnosticId: true }, distinct: ['diagnosticId'] });
@@ -126,7 +127,7 @@ export async function searchDiagnosticsView(f: DiagQuery) {
   return { items: rows.slice((page - 1) * DIAG_PAGE_SIZE, page * DIAG_PAGE_SIZE), total, page, pages };
 }
 
-export async function getDiagnosticFilterOptions() {
+async function getFilterOptionsRaw() {
   const centers = await prisma.diagnostic.findMany({ where: APPROVED, select: { id: true, city: true } });
   const ids = centers.map((c) => c.id);
   const cities = [...new Set(centers.map((c) => c.city).filter(Boolean))].sort();
@@ -164,7 +165,7 @@ export type DiagDetail = {
   similar: DiagCard[];
 };
 
-export async function getDiagnosticDetail(id: string): Promise<DiagDetail | null> {
+async function getDetailRaw(id: string): Promise<DiagDetail | null> {
   const c = await prisma.diagnostic.findFirst({
     where: { id, ...APPROVED },
     select: {
@@ -207,3 +208,8 @@ export async function getDiagnosticDetail(id: string): Promise<DiagDetail | null
     similar,
   };
 }
+
+/* Cached wrappers: the public pages are read-heavy and the data changes rarely. */
+const cachedAllRows = unstable_cache(() => cardRows({}), ['diag-all-rows'], { revalidate: 120 });
+export const getDiagnosticFilterOptions = unstable_cache(getFilterOptionsRaw, ['diag-filter-options'], { revalidate: 300 });
+export const getDiagnosticDetail = unstable_cache(getDetailRaw, ['diag-detail'], { revalidate: 60 });

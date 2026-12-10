@@ -1,5 +1,6 @@
 "use client";
 
+import { doctorLabel } from "@/lib/diagnostic/doctor-label";
 import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
@@ -77,6 +78,20 @@ function Signer({ title, s, fallback, big }: { title: string; s: any; fallback?:
 
 export default function ReportPage() {
   const [showPg, setShowPg] = useState(true);
+  type Hdr = "full" | "compact" | "none";
+  const [hdr, setHdr] = useState<Hdr>("compact");
+  const [topGap, setTopGap] = useState(40);
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("hdr");
+      const v = q || localStorage.getItem("diag_rep_hdr");
+      if (v === "full" || v === "compact" || v === "none") setHdr(v);
+      const gs = localStorage.getItem("diag_rep_gap");
+      if (gs && Number(gs) >= 0 && Number(gs) <= 80) setTopGap(Number(gs));
+    } catch {}
+  }, []);
+  const chgHdr = (v: Hdr) => { setHdr(v); try { localStorage.setItem("diag_rep_hdr", v); } catch {} };
+  const chgGap = (n: number) => { setTopGap(n); try { localStorage.setItem("diag_rep_gap", String(n)); } catch {} };
   const pathname = usePathname();
   const pub = !!pathname && pathname.startsWith("/r/");
   const { user: authUser, loading: authLoading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF", "SUPER_ADMIN"], { skip: pub });
@@ -137,9 +152,32 @@ export default function ReportPage() {
         }
       `}</style>
 
+      <style>{`
+        .sheet[data-hdr="none"] .hdr-main, .sheet[data-hdr="none"] .hdr-line, .sheet[data-hdr="none"] .hdr-hair { display: none; }
+        .sheet[data-hdr="none"] .pad::before { content: ""; display: block; height: ${topGap}mm; }
+        .sheet[data-hdr="compact"] .hdr-hair { display: none; }
+        .sheet[data-hdr="compact"] .pad { padding: 18px 24px !important; }
+        .sheet[data-hdr="compact"] .hdr-main { padding-bottom: 2px; }
+        .sheet[data-hdr="compact"] .hdr-main h1 { font-size: 18px; line-height: 22px; }
+        .sheet[data-hdr="compact"] .hdr-main img { height: 44px; width: 44px; }
+        .sheet[data-hdr="compact"] .hdr-main > div:first-child > div { height: 44px; width: 44px; font-size: 18px; }
+        .sheet[data-hdr="compact"] .hdr-main > div:last-child { font-size: 9px; line-height: 12px; }
+        .sheet[data-hdr="compact"] .pbox { margin-top: 6px; padding: 8px 12px; gap: 12px; }
+        .sheet[data-hdr="compact"] .tbox { margin-top: 4px; }
+      `}</style>
       <div className="print:hidden mb-4 flex flex-wrap gap-2">
         <button onClick={() => window.print()} className={ui.btn}>Print report</button>
           <label className="flex items-center gap-1 text-sm text-slate-600"><input type="checkbox" checked={showPg} onChange={(e) => setShowPg(e.target.checked)} /> Page X of Y</label>
+        <select value={hdr} onChange={(e) => chgHdr(e.target.value as Hdr)} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm">
+          <option value="compact">Header: Compact</option>
+          <option value="full">Header: Full</option>
+          <option value="none">Header: Blank (letterhead paper)</option>
+        </select>
+        {hdr === "none" && (
+          <label className="flex items-center gap-1 text-sm text-slate-600">Top gap
+            <input type="number" min={0} max={80} value={topGap} onChange={(e) => chgGap(Math.max(0, Math.min(80, Number(e.target.value) || 0)))} className="w-16 rounded border border-slate-300 px-1 py-0.5" /> mm
+          </label>
+        )}
         {!pub && <Link href={`/diagnostic/orders/${id}`} className={ui.btnGhost}>← Order</Link>}
         {!pub && <Link href="/diagnostic/lab" className={ui.btnGhost}>Lab</Link>}
         {!pub && <ShareReport orderId={id} />}
@@ -149,7 +187,7 @@ export default function ReportPage() {
       </div>
 
       {items.length === 0 && (
-        <div className={ui.card + " text-center text-sm text-slate-500"}>Kono verified result nai. Age Lab theke result enter kore verify korun.</div>
+        <div className={ui.card + " text-center text-sm text-slate-500"}>No verified results. Enter and verify results in Lab first.</div>
       )}
 
       {items.map((it: any, idx: number) => {
@@ -163,18 +201,18 @@ export default function ReportPage() {
         const ver = Math.max(1, it.reportVersion || 0);
         const dochash = it.reportHash ? String(it.reportHash).slice(0, 8).toUpperCase().replace(/(.{4})/, "$1-") : "";
         const nGroups = new Set(results.map((r: any) => r.group || "")).size;
-        const estMm = 165 + results.length * 5.4 + nGroups * 5 + (Array.isArray(it.images) ? 70 * Math.ceil(it.images.length / 2) : 0) + (it.interpretation ? 16 : 0) + (sig.critical ? 8 : 0) + results.reduce((a: number, r: any) => a + (r.text ? Math.ceil(String(r.value).length / 95) * 4.2 : 0), 0) + (methods[it.testId] ? 5 : 0) + (center?.footerAddress ? 8 : 0);
+        const estMm = (hdr === "full" ? 165 : hdr === "compact" ? 125 : 95 + topGap) + results.length * 5.4 + nGroups * 5 + (Array.isArray(it.images) ? 70 * Math.ceil(it.images.length / 2) : 0) + (it.interpretation ? 16 : 0) + (sig.critical ? 8 : 0) + results.reduce((a: number, r: any) => a + (r.text ? Math.ceil(String(r.value).length / 95) * 4.2 : 0), 0) + (methods[it.testId] ? 5 : 0) + (center?.footerAddress ? 8 : 0);
         const pz = Math.max(0.6, Math.min(1, 240 / estMm));
         let prevGroup: string | null = null;
         return (
           <div
             key={it.id}
-            className="sheet relative mx-auto mb-6 w-full max-w-[210mm] overflow-hidden rounded-2xl bg-white text-slate-900 shadow-[0_8px_30px_rgba(15,23,42,0.08)]"
+            data-hdr={hdr} className="sheet relative mx-auto mb-6 w-full max-w-[210mm] overflow-hidden rounded-2xl bg-white text-slate-900 shadow-[0_8px_30px_rgba(15,23,42,0.08)]"
             style={{ pageBreakAfter: idx < items.length - 1 ? "always" : "auto", ["--pz" as any]: pz } as any}
           >
-            <div className="h-1.5 bg-gradient-to-r from-blue-700 via-blue-500 to-teal-500" />
+            <div className="hdr-line h-1.5 bg-gradient-to-r from-blue-700 via-blue-500 to-teal-500" />
             <div className="p-8 pad">
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pb-3">
+              <div className="hdr-main grid grid-cols-[1fr_auto_1fr] items-center gap-4 pb-3">
                 <div className="flex justify-start">
                   {center?.logo ? (
                     <img src={center.logo} alt="logo" className="h-20 w-20 object-contain" />
@@ -197,8 +235,8 @@ export default function ReportPage() {
                   {center?.dghsRegNo && <p className="font-bold text-slate-800">DGHS Reg: {center.dghsRegNo}</p>}
                 </div>
               </div>
-              <div className="h-[3px] rounded bg-gradient-to-r from-blue-700 via-blue-500 to-teal-500" />
-              <div className="mt-[2px] h-px bg-slate-300" />
+              <div className="hdr-line h-[3px] rounded bg-gradient-to-r from-blue-700 via-blue-500 to-teal-500" />
+              <div className="hdr-hair mt-[2px] h-px bg-slate-300" />
 
               <div className="mt-3 flex items-center justify-between">
                 <span className="text-[10px] font-black uppercase tracking-[0.3em] text-blue-700">Laboratory Report</span>
@@ -208,7 +246,7 @@ export default function ReportPage() {
                 </span>
               </div>
 
-              <div className="mt-3 grid grid-cols-[1.2fr_1.2fr_auto] gap-5 rounded-xl bg-slate-50 p-4">
+              <div className="pbox mt-3 grid grid-cols-[1.2fr_1.2fr_auto] gap-5 rounded-xl bg-slate-50 p-4">
                 <div className="space-y-0.5 text-[11px]">
                   <p className="text-base font-black leading-5">{p.name}</p>
                   <p><b>Age / Sex:</b> {p.age ? `${p.age}${p.ageUnit}` : "-"} / {p.gender || "-"}</p>
@@ -217,7 +255,7 @@ export default function ReportPage() {
                 </div>
                 <div className="space-y-0.5 text-[11px]">
                   <p><b>Memo No:</b> {o.orderNo}</p>
-                  <p><b>Ref. by:</b> {o.referrer ? `${o.referrer.name}${o.referrer.degree ? ` (${fmtDegree(o.referrer.degree)})` : ""}` : "Self"}</p>
+                  <p><b>Ref. by:</b> {o.referrer ? `${doctorLabel(o.referrer, { degree: false })}${o.referrer.degree ? ` (${fmtDegree(o.referrer.degree)})` : ""}` : "Self"}</p>
                   <p><b>Sample:</b> {it.test?.sampleType || "-"}</p>
                   <p><b>Order date:</b> {dt(o.createdAt)}</p>
                 </div>
@@ -226,7 +264,7 @@ export default function ReportPage() {
                 </div>
               </div>
 
-              <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[10px]">
+              <div className="tbox mt-2 grid grid-cols-3 gap-2 text-center text-[10px]">
                 <div className="rounded-lg border border-slate-200 p-1.5"><p className="font-black uppercase tracking-wide text-slate-400">Collected</p><p className="font-semibold">{dt(it.sampleCollectedAt)}</p></div>
                 <div className="rounded-lg border border-slate-200 p-1.5"><p className="font-black uppercase tracking-wide text-slate-400">Reported {tat(it) ? `• TAT ${tat(it)}` : ""}</p><p className="font-semibold">{dt(it.verifiedAt)}</p></div>
                 <div className="rounded-lg border border-slate-200 p-1.5"><p className="font-black uppercase tracking-wide text-slate-400">Printed</p><p className="font-semibold">{printedAt}</p></div>
