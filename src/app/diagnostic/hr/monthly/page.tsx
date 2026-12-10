@@ -94,7 +94,7 @@ export default function MonthlyPage() {
             ))}
           </tbody>
         </table>
-        {!busy && rows.length === 0 && <div className="p-6 text-center text-slate-500">Kono data nai</div>}
+        {!busy && rows.length === 0 && <div className="p-6 text-center text-slate-500">No data</div>}
       </div>
     </div>
   );

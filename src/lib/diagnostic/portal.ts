@@ -16,7 +16,7 @@ export async function portalLogin(diagnosticId: string, phone: string, code: str
   });
   const mine = pts.filter((p) => phoneKey(p.phone) === key);
   if (!mine.length) return null;
-  const orders = await prisma.diagnosticOrder.findMany({
+  const orders = await prisma.diagnosticOrder.findMany({ relationLoadStrategy: "join",
     where: { diagnosticId, patientId: { in: mine.map((p) => p.id) }, status: { not: "CANCELLED" } },
     orderBy: { createdAt: "desc" },
     take: 30,

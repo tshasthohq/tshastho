@@ -26,15 +26,15 @@ export default function OnlinePaymentsPage() {
   async function act(id: string, action: "VERIFY" | "REJECT") {
     let reason: string | undefined;
     if (action === "REJECT") {
-      const t = window.prompt("Reject-er karon likhun");
+      const t = window.prompt("Enter the rejection reason");
       if (!t || t.trim().length < 3) return;
       reason = t.trim();
-    } else if (!window.confirm("Taka account-e peyechhen? Verify korle order-e payment jog hobe.")) return;
+    } else if (!window.confirm("Have you received the money in your account? Verifying will add the payment to the order.")) return;
     setBusy(id); setMsg("");
     const r = await fetch("/api/diagnostic/online-payments/" + id, { ...J, method: "POST", body: JSON.stringify({ action, reason }) });
     const d = await r.json().catch(() => ({}));
     setBusy("");
-    setMsg(r.ok ? (action === "VERIFY" ? "Verify hoye payment jog hoyeche ✓" : "Reject hoyeche") : d.message || "Hoyni");
+    setMsg(r.ok ? (action === "VERIFY" ? "Verified; payment added ✓" : "Rejected") : d.message || "Failed");
     load();
   }
 
@@ -44,13 +44,13 @@ export default function OnlinePaymentsPage() {
       <Link href="/diagnostic" className="inline-flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={14} /> Dashboard</Link>
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white">
         <div className="flex items-center gap-2 text-lg font-semibold"><Wallet size={20} /> Online payments</div>
-        <div className="text-sm opacity-90">Patient portal theke ashe bKash / Nagad payment verify korun</div>
+        <div className="text-sm opacity-90">Verify bKash / Nagad payments submitted from the patient portal</div>
       </div>
       {msg && <div className={ui.card + " text-sm"}>{msg}</div>}
       <div className="flex gap-2 overflow-x-auto">
         {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={tab === t ? ui.btn : ui.btnGhost}>{t[0] + t.slice(1).toLowerCase()}</button>)}
       </div>
-      {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono payment nai</div>}
+      {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No payments</div>}
       {rows.map((r) => (
         <div key={r.id} className={ui.card + " space-y-2"}>
           <div className="flex items-start justify-between gap-2">

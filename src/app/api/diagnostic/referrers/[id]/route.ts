@@ -9,6 +9,7 @@ const schema = z.object({
   type: z.enum(["DOCTOR", "AGENT", "PC"]).optional(),
   phone: z.string().nullable().optional(),
   degree: z.string().nullable().optional(),
+  designation: z.string().max(60).nullable().optional(),
   specialty: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   commissionMode: z.enum(["TEST_DEFAULT", "PERCENT", "FIXED"]).optional(),
@@ -31,20 +32,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const mode = d.commissionMode ?? existing.commissionMode;
   const val = d.commissionValue ?? Number(existing.commissionValue);
   if (mode === "PERCENT" && val > 100) {
-    return NextResponse.json({ message: "Commission % 100 er beshi hote pare na" }, { status: 400 });
+    return NextResponse.json({ message: "Commission % cannot exceed 100" }, { status: 400 });
   }
 
   const nul = (v: string | null | undefined) => (v === undefined ? undefined : v || null);
   const updated = await prisma.diagnosticReferrer.update({
     where: { id },
     data: {
-      name: d.name, type: d.type, phone: nul(d.phone), degree: nul(d.degree), specialty: nul(d.specialty),
+      name: d.name, type: d.type, phone: nul(d.phone), degree: nul(d.degree), designation: nul(d.designation), specialty: nul(d.specialty),
       notes: nul(d.notes), commissionMode: d.commissionMode, commissionValue: d.commissionValue, isActive: d.isActive,
     },
   });
 
   const changes = diffFields(existing, updated, {
-    name: "Name", type: "Type", phone: "Phone", degree: "Degree", specialty: "Specialty", notes: "Notes",
+    name: "Name", type: "Type", phone: "Phone", degree: "Degree", designation: "Designation", specialty: "Specialty", notes: "Notes",
     commissionMode: "Commission rule", commissionValue: "Commission value", isActive: "Active",
   });
   if (changes.length) {

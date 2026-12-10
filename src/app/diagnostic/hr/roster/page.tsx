@@ -50,8 +50,8 @@ export default function RosterPage() {
   async function apply() {
     setMsg("");
     const ds = dates.filter((d) => wds.has(wd(d)));
-    if (!sel.size) return setMsg("Staff select korun");
-    if (!ds.length) return setMsg("Kono din select nai");
+    if (!sel.size) return setMsg("Select staff");
+    if (!ds.length) return setMsg("No day selected");
     if (mode === "shift" && !shiftId) return setMsg("Age Setup-e shift banan");
     setBusy(true);
     const r = await fetch("/api/diagnostic/hr/roster", {
@@ -61,7 +61,7 @@ export default function RosterPage() {
     const d = await r.json();
     setBusy(false);
     if (!r.ok) return setMsg(d.message || "Hoyni");
-    setMsg(`${d.count} ta entry save hoyeche ✓`); loadGrid();
+    setMsg(`${d.count} entries saved ✓`); loadGrid();
   }
   const tog = <T,>(s: Set<T>, v: T, set: (x: Set<T>) => void) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); set(n); };
 
@@ -69,13 +69,13 @@ export default function RosterPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4">
       <Link href="/diagnostic/hr" className="flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeft size={14} /> Staff HR</Link>
-      <div><h1 className={ui.h1}>Duty Roster</h1><p className={ui.sub}>Onek staff x onek din ek shathe shift ba off</p></div>
+      <div><h1 className={ui.h1}>Duty Roster</h1><p className={ui.sub}>Assign shifts or days off to many staff across many days at once</p></div>
 
       <div className={ui.card + " space-y-3"}>
         <div className="grid grid-cols-2 gap-2">
           <div><label className={ui.label}>Shuru</label><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={ui.field} /></div>
           <div><label className={ui.label}>Koydin</label>
-            <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={ui.field}>{[7, 14, 21, 31].map((n) => <option key={n} value={n}>{n} din</option>)}</select></div>
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={ui.field}>{[7, 14, 21, 31].map((n) => <option key={n} value={n}>{n} days</option>)}</select></div>
         </div>
         <div>
           <label className={ui.label}>Kon kon bar-e apply</label>

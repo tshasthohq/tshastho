@@ -23,7 +23,7 @@ export default function HrSetup() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <Link href="/diagnostic/hr" className="flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeft size={14} /> Staff HR</Link>
-      <div><h1 className={ui.h1}>HR Setup</h1><p className={ui.sub}>Shift, branch location, leave ar holiday</p></div>
+      <div><h1 className={ui.h1}>HR Setup</h1><p className={ui.sub}>Shifts, branch location, leave and holidays</p></div>
       <div className="flex gap-2 overflow-x-auto">
         {tabs.map(([k, l, I]) => (
           <button key={k} onClick={() => setTab(k as any)}
@@ -60,7 +60,7 @@ function Shifts() {
           <div><label className={ui.label}>Shesh</label><input type="time" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} className={ui.field} /></div>
           <div><label className={ui.label}>Grace (min)</label><input type="number" value={f.graceMin} onChange={(e) => setF({ ...f, graceMin: e.target.value })} className={ui.field} /></div>
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.isNight} onChange={(e) => setF({ ...f, isNight: e.target.checked })} /> Night shift (raat paar hoy)</label>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.isNight} onChange={(e) => setF({ ...f, isNight: e.target.checked })} /> Night shift (crosses midnight)</label>
         {msg && <div className="text-sm font-semibold text-red-600">{msg}</div>}
         <button onClick={add} className={ui.btn + " flex items-center gap-1"}><Plus size={14} /> Shift add</button>
       </div>
@@ -85,16 +85,16 @@ function Geo() {
   function here(b: any) {
     navigator.geolocation.getCurrentPosition(
       (p) => set(b, { lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) }),
-      () => setMsg("Location permission din"), { enableHighAccuracy: true, timeout: 15000 });
+      () => setMsg("Allow location permission"), { enableHighAccuracy: true, timeout: 15000 });
   }
   async function save(b: any, rotateQr = false) {
     setMsg("");
     const v = cur(b);
-    try { await api("/api/diagnostic/hr/geo", "POST", { branchId: b.id, lat: v.lat, lng: v.lng, radiusM: v.radiusM, rotateQr }); setMsg("Save hoyeche ✓"); load(); } catch (e: any) { setMsg(e.message); }
+    try { await api("/api/diagnostic/hr/geo", "POST", { branchId: b.id, lat: v.lat, lng: v.lng, radiusM: v.radiusM, rotateQr }); setMsg("Saved ✓"); load(); } catch (e: any) { setMsg(e.message); }
   }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-500">Branch-e dariye "Ekhon ei location" chapun, tarpor Save. Staff shudhu ei radius-er bhitore check-in korte parbe.</p>
+      <p className="text-sm text-slate-500">Stand at the branch, press "Use current location", then Save. Staff can check in only within this radius.</p>
       {msg && <div className="rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-700">{msg}</div>}
       {rows.map((b) => {
         const v = cur(b);
@@ -102,14 +102,14 @@ function Geo() {
         return (
           <div key={b.id} className={ui.card + " space-y-3"}>
             <div className="flex items-center justify-between"><div className="font-bold">{b.name || b.id}</div>
-              <span className={ui.pill + (b.geo ? " bg-emerald-100 text-emerald-700" : " bg-amber-100 text-amber-700")}>{b.geo ? "Set" : "Set kora nai"}</span></div>
+              <span className={ui.pill + (b.geo ? " bg-emerald-100 text-emerald-700" : " bg-amber-100 text-amber-700")}>{b.geo ? "Set" : "Not set"}</span></div>
             <div className="grid grid-cols-3 gap-2">
               <div><label className={ui.label}>Lat</label><input value={v.lat} onChange={(e) => set(b, { lat: e.target.value })} className={ui.field} /></div>
               <div><label className={ui.label}>Lng</label><input value={v.lng} onChange={(e) => set(b, { lng: e.target.value })} className={ui.field} /></div>
               <div><label className={ui.label}>Radius (m)</label><input type="number" value={v.radiusM} onChange={(e) => set(b, { radiusM: e.target.value })} className={ui.field} /></div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => here(b)} className={ui.btnGhost + " flex items-center gap-1"}><Crosshair size={14} /> Ekhon ei location</button>
+              <button onClick={() => here(b)} className={ui.btnGhost + " flex items-center gap-1"}><Crosshair size={14} /> Use current location</button>
               <button onClick={() => save(b)} className={ui.btn}>Save</button>
               {b.geo && <button onClick={() => save(b, true)} className={ui.btnGhost}>QR reset</button>}
             </div>
@@ -121,7 +121,7 @@ function Geo() {
               const el = document.getElementById("qr-" + b.id); if (!el) return;
               const w = window.open("", "_blank"); if (!w) return;
               const svg = el.outerHTML.replace(/width="\d+"/, 'width="360"').replace(/height="\d+"/, 'height="360"');
-              w.document.write(`<html><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>${b.name || ""} - Attendance QR</h2>${svg}<p>Scan kore check-in korun</p></body></html>`);
+              w.document.write(`<html><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>${b.name || ""} - Attendance QR</h2>${svg}<p>Scan to check in</p></body></html>`);
               w.document.close(); w.print();
             }}>QR print</button>
                 <div className="flex items-center gap-2"><span className="truncate">{link}</span>
@@ -131,7 +131,7 @@ function Geo() {
           </div>
         );
       })}
-      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Kono branch nai</div>}
+      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No branches</div>}
     </div>
   );
 }
@@ -194,7 +194,7 @@ function Holidays() {
           <button onClick={() => del(h.id)} className="text-red-500"><Trash2 size={16} /></button>
         </div>
       ))}
-      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Ei bochor kono chhuti nai</div>}
+      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No holidays this year</div>}
     </div>
   );
 }

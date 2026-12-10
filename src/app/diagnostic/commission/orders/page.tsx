@@ -12,7 +12,7 @@ const add = (s: string, k: number) => {
   return d.toISOString().slice(0, 10);
 };
 const money = (v: number) => (v < 0 ? "-" : "") + "৳" + Math.round(Math.abs(v)).toLocaleString("en-US");
-const PRESETS: [string, string][] = [["today", "Aj"], ["7d", "7 din"], ["15d", "15 din"], ["month", "Ei mash"], ["lastmonth", "Gato mash"], ["3m", "3 mash"], ["year", "Ei bochhor"], ["custom", "Custom"]];
+const PRESETS: [string, string][] = [["today", "Today"], ["7d", "7 days"], ["15d", "15 days"], ["month", "This month"], ["lastmonth", "Last month"], ["3m", "3 months"], ["year", "This year"], ["custom", "Custom"]];
 function rangeFor(k: string, t: string): [string, string] {
   switch (k) {
     case "today": return [t, t];
@@ -117,19 +117,19 @@ export default function CommissionBoard() {
       {d && t && (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Stat label={t.orders + " ta order-er bill"} v={t.bill} />
+            <Stat label={t.orders + " orders billed"} v={t.bill} />
             <Stat label="Discount" v={t.discount} />
             <Stat label="Commission (mot)" v={t.commission} />
-            <Stat label="Commission deya hoyeche" v={t.paid} tone="text-emerald-700" />
+            <Stat label="Commission paid" v={t.paid} tone="text-emerald-700" />
             <Stat label="Commission baki" v={t.due} tone="text-amber-700" />
-            <Stat label="Amader hate (commission-er por)" v={t.retained} tone="text-blue-700" />
+            <Stat label="Retained (after commission)" v={t.retained} tone="text-blue-700" />
           </div>
           {t.heldDue > 0 && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              <b>{money(t.heldDue)}</b> commission baki ache emon order-e patient-er taka ekhono due. Patient puro na dile ei commission dewa uchit na.
+              <b>{money(t.heldDue)}</b> commission is pending on orders where the patient still has dues. Do not pay it until the patient pays in full.
             </div>
           )}
-          {d.rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono order nai</div>}
+          {d.rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No orders</div>}
           {d.rows.map((r: any) => (
             <div key={r.orderId} className={ui.card + " space-y-2"}>
               <div className="flex items-start justify-between gap-2">
@@ -159,7 +159,7 @@ export default function CommissionBoard() {
                 <span className="text-slate-500">Commission {money(r.commission)} · deya {money(r.commissionPaid)}</span>
                 <span className="font-semibold text-blue-700">Amader hate {money(r.retained)}</span>
               </div>
-              {r.held && <div className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-800">Patient-er due {money(r.orderDue)} ache, commission dewar age shotorko</div>}
+              {r.held && <div className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-800">Patient has {money(r.orderDue)} due; be careful before paying commission</div>}
             </div>
           ))}
           {d.count > d.rows.length && <div className="text-xs text-slate-400">Prothom {d.rows.length} ta dekhano hocche (mot {d.count})</div>}

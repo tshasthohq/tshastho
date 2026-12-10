@@ -40,8 +40,8 @@ export default function CareerPage() {
       setMsg(ok); await load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
-  const doTransfer = () => post({ action: "TRANSFER", staffId: id, toBranchId: tr.toBranchId || undefined, toRole: tr.toRole || undefined, toDesignation: tr.toDesignation, effectiveDate: tr.effectiveDate, reason: tr.reason }, "Transfer/role change save hoyeche");
-  const saveClear = (complete: boolean) => post({ action: "CLEARANCE", staffId: id, lastWorkingDate: cl.lastWorkingDate || null, items: cl.items, settlementNote: cl.settlementNote || "", complete, deactivate: complete ? deact : false }, complete ? "Clearance complete" : "Clearance save hoyeche");
+  const doTransfer = () => post({ action: "TRANSFER", staffId: id, toBranchId: tr.toBranchId || undefined, toRole: tr.toRole || undefined, toDesignation: tr.toDesignation, effectiveDate: tr.effectiveDate, reason: tr.reason }, "Transfer/role change saved");
+  const saveClear = (complete: boolean) => post({ action: "CLEARANCE", staffId: id, lastWorkingDate: cl.lastWorkingDate || null, items: cl.items, settlementNote: cl.settlementNote || "", complete, deactivate: complete ? deact : false }, complete ? "Clearance complete" : "Clearance saved");
 
   if (loading || !user || (!d && !err)) return <div className="p-8 text-center text-slate-500">Loading...</div>;
   if (err) return <div className="p-8 text-center text-red-600">{err}</div>;
@@ -67,7 +67,7 @@ export default function CareerPage() {
           <div><label className={ui.label}>Designation</label><input className={ui.field} value={tr.toDesignation} onChange={(e) => setTr({ ...tr, toDesignation: e.target.value })} /></div>
           <div><label className={ui.label}>Kon tarikh theke</label><input type="date" className={ui.field} value={tr.effectiveDate} max={today()} onChange={(e) => setTr({ ...tr, effectiveDate: e.target.value })} /></div>
         </div>
-        <div><label className={ui.label}>Karon (lagbe)</label><input className={ui.field} value={tr.reason} onChange={(e) => setTr({ ...tr, reason: e.target.value })} placeholder="jemon: Mirpur branch-e promote" /></div>
+        <div><label className={ui.label}>Reason (required)</label><input className={ui.field} value={tr.reason} onChange={(e) => setTr({ ...tr, reason: e.target.value })} placeholder="jemon: Mirpur branch-e promote" /></div>
         <button onClick={doTransfer} disabled={busy || tr.reason.trim().length < 3} className={ui.btn + " flex w-full items-center justify-center gap-2"}>{busy && <Loader2 className="animate-spin" size={16} />} Save</button>
         <div className="space-y-2 pt-1">
           {d.transfers.map((t: any) => (
@@ -79,7 +79,7 @@ export default function CareerPage() {
               {t.reason && <div className="text-slate-500">{t.reason}</div>}
             </div>
           ))}
-          {d.transfers.length === 0 && <div className="text-sm text-slate-400">Kono transfer history nai</div>}
+          {d.transfers.length === 0 && <div className="text-sm text-slate-400">No transfer history</div>}
         </div>
       </div>
 

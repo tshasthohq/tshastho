@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     });
 
     // Perfect Solution: Dynamic Origin from Frontend
-    const baseUrl = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://tshastho.com";
     const resetLink = `${baseUrl}/reset-password?token=${resetToken}`;
 
     // Send the real email!

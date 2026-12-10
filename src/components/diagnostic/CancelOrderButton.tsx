@@ -30,7 +30,7 @@ export default function CancelOrderButton({ orderId, orderNo, paid, onDone }: { 
           <div className="w-full max-w-sm space-y-2 rounded-3xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="text-lg font-bold text-slate-800">Cancel {orderNo}?</div>
             <div className="rounded-xl bg-amber-50 p-2 text-xs text-amber-800">
-              Order cancelled hobe, commission muche jabe.{paid > 0 ? ` Joma ৳${paid.toLocaleString("en-US")} patient-ke refund hobe.` : ""}
+              The order will be cancelled and the commission removed.{paid > 0 ? ` Paid ৳${paid.toLocaleString("en-US")} will be refunded to the patient.` : ""}
             </div>
             {paid > 0 && <select className={inp} value={method} onChange={(e) => setMethod(e.target.value)}>{M.map((m) => <option key={m}>{m}</option>)}</select>}
             <input className={inp} placeholder="Karon (must)" value={reason} onChange={(e) => setReason(e.target.value)} />

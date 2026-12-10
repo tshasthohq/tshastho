@@ -8,7 +8,7 @@ import { ArrowLeft } from "lucide-react";
 
 const ST: Record<string, [string, string]> = {
   PENDING_TARGET: ["Sathir uttor baki", "bg-amber-100 text-amber-700"],
-  PENDING_MANAGER: ["Approval lagbe", "bg-blue-100 text-blue-700"],
+  PENDING_MANAGER: ["Approval needed", "bg-blue-100 text-blue-700"],
   APPROVED: ["Approved", "bg-emerald-100 text-emerald-700"],
   REJECTED: ["Reject", "bg-red-100 text-red-700"],
   CANCELLED: ["Cancel", "bg-slate-100 text-slate-500"],
@@ -33,7 +33,7 @@ export default function SwapApprovals() {
       const r = await fetch("/api/diagnostic/hr/swaps", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action, note }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || "Hoyni");
-      setMsg(action === "APPROVE" ? "Approved, roster update hoyeche" : "Reject hoyeche"); await load();
+      setMsg(action === "APPROVE" ? "Approved, roster updated" : "Rejected"); await load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
   if (loading || !user) return <div className="p-8 text-center text-slate-500">Loading...</div>;
@@ -60,7 +60,7 @@ export default function SwapApprovals() {
       <div className="text-xl font-black">Shift swap approval</div>
       {msg && <div className="rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-700">{msg}</div>}
       {pending.map((r) => <Card key={r.id} r={r} />)}
-      {pending.length === 0 && <div className={ui.card + " text-center text-slate-400"}>Kono approval pending nai</div>}
+      {pending.length === 0 && <div className={ui.card + " text-center text-slate-400"}>No pending approvals</div>}
       {rest.length > 0 && <div className="pt-2 text-sm font-bold text-slate-500">Ager request</div>}
       {rest.map((r) => <Card key={r.id} r={r} />)}
     </div>

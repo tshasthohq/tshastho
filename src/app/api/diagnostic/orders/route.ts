@@ -41,7 +41,7 @@ export async function GET(req: Request) {
 
   const start = new Date(new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10) + "T00:00:00+06:00");
 
-  const orders = await prisma.diagnosticOrder.findMany({
+  const orders = await prisma.diagnosticOrder.findMany({ relationLoadStrategy: "join",
     where: {
       diagnosticId: c.diagnostic.id,
       ...(all || q || dueOnly ? {} : { createdAt: { gte: start } }),
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
   const diagnosticId = c.diagnostic.id;
 
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
-  if (!parsed.success) return NextResponse.json({ message: "Patient ar test thik moto din" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ message: "Please provide valid patient and test details" }, { status: 400 });
   const d = parsed.data;
   if (!d.patientId && !d.patient) return NextResponse.json({ message: "Patient select ba notun patient din" }, { status: 400 });
 
@@ -85,36 +85,32 @@ export async function POST(req: Request) {
     where: { id: { in: ids }, diagnosticId, isActive: true },
   });
   if (tests.length !== ids.length) {
-    return NextResponse.json({ message: "Kono test inactive ba paoa jayni. Page refresh korun" }, { status: 400 });
+    return NextResponse.json({ message: "A test is inactive or not found. Refresh the page" }, { status: 400 });
   }
 
   const subtotal = tests.reduce((s, t) => s + Number(t.price), 0);
-  if (d.discount > subtotal) return NextResponse.json({ message: "Discount total er beshi hote pare na" }, { status: 400 });
+  if (d.discount > subtotal) return NextResponse.json({ message: "Discount cannot exceed the total" }, { status: 400 });
   const total = subtotal - d.discount;
-  if (d.paid > total) return NextResponse.json({ message: "Paid amount total er beshi hote pare na" }, { status: 400 });
+  if (d.paid > total) return NextResponse.json({ message: "Paid amount cannot exceed the total" }, { status: 400 });
   const due = total - d.paid;
   const payStatus = due === 0 ? "PAID" : d.paid > 0 ? "PARTIAL" : "UNPAID";
 
-  if (d.patientId) {
-    const p = await prisma.diagnosticPatient.findFirst({ where: { id: d.patientId, diagnosticId } });
-    if (!p) return NextResponse.json({ message: "Patient paoa jayni" }, { status: 400 });
-  }
-  if (d.corporateId && !(await prisma.diagnosticCorporate.findFirst({ where: { id: d.corporateId, diagnosticId, isActive: true } }))) return NextResponse.json({ message: "Corporate paoa jayni" }, { status: 400 });
-  const doctor = d.referrerId ? await prisma.diagnosticReferrer.findFirst({ where: { id: d.referrerId, diagnosticId } }) : null;
-  if (d.referrerId && !doctor) return NextResponse.json({ message: "Doctor paoa jayni" }, { status: 400 });
-  const agent = d.agentId ? await prisma.diagnosticReferrer.findFirst({ where: { id: d.agentId, diagnosticId } }) : null;
-  if (d.agentId && !agent) return NextResponse.json({ message: "Agent paoa jayni" }, { status: 400 });
-
+  // All lookups in ONE round-trip (was 6 sequential queries)
+  const isStaff = c.user.role === "DIAGNOSTIC_STAFF";
+  const [pat, corp, doctor, agent, staffRow, mainBranch] = await Promise.all([
+    d.patientId ? prisma.diagnosticPatient.findFirst({ where: { id: d.patientId, diagnosticId }, select: { id: true } }) : null,
+    d.corporateId ? prisma.diagnosticCorporate.findFirst({ where: { id: d.corporateId, diagnosticId, isActive: true }, select: { id: true } }) : null,
+    d.referrerId ? prisma.diagnosticReferrer.findFirst({ where: { id: d.referrerId, diagnosticId } }) : null,
+    d.agentId ? prisma.diagnosticReferrer.findFirst({ where: { id: d.agentId, diagnosticId } }) : null,
+    isStaff ? prisma.diagnosticStaff.findUnique({ where: { userId: c.user.id }, select: { branchId: true } }) : null,
+    prisma.diagnosticBranch.findFirst({ where: { diagnosticId, isMain: true }, select: { id: true } }),
+  ]);
+  if (d.patientId && !pat) return NextResponse.json({ message: "Patient not found" }, { status: 400 });
+  if (d.corporateId && !corp) return NextResponse.json({ message: "Corporate client not found" }, { status: 400 });
+  if (d.referrerId && !doctor) return NextResponse.json({ message: "Doctor not found" }, { status: 400 });
+  if (d.agentId && !agent) return NextResponse.json({ message: "Agent not found" }, { status: 400 });
   // Branch: staff er nijer branch, na hole main branch
-  let branchId: string | null = null;
-  if (c.user.role === "DIAGNOSTIC_STAFF") {
-    const s = await prisma.diagnosticStaff.findUnique({ where: { userId: c.user.id }, select: { branchId: true } });
-    branchId = s?.branchId ?? null;
-  }
-  if (!branchId) {
-    const b = await prisma.diagnosticBranch.findFirst({ where: { diagnosticId, isMain: true }, select: { id: true } });
-    branchId = b?.id ?? null;
-  }
+  let branchId: string | null = staffRow?.branchId ?? mainBranch?.id ?? null;
 
   try {
     const order = await prisma.$transaction(
@@ -207,6 +203,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, order: { id: order.id, orderNo: order.orderNo } }, { status: 201 });
   } catch (e) {
     console.error("Create order error:", e);
-    return NextResponse.json({ message: "Order save hoyni, abar chesta korun" }, { status: 500 });
+    return NextResponse.json({ message: "Order was not saved, please try again" }, { status: 500 });
   }
 }

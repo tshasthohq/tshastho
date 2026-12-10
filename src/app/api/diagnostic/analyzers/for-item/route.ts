@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   if (c.error) return c.error;
   const itemId = new URL(req.url).searchParams.get("itemId") || "";
   const item = await loadItem(c, itemId);
-  if (!item) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!item) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const msgs = await prisma.diagnosticAnalyzerMessage.findMany({ where: { diagnosticId: c.diagnostic.id, sampleId: item.order.orderNo, status: { in: ["RECEIVED", "APPLIED"] } }, orderBy: { receivedAt: "desc" }, take: 20 });
   const maps = msgs.length ? await prisma.diagnosticAnalyzerMap.findMany({ where: { analyzerId: { in: [...new Set(msgs.map((m) => m.analyzerId))] }, isActive: true } }) : [];
   const seen = new Set<string>();
@@ -43,9 +43,9 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(false);
   if (c.error) return c.error;
   const p = z.object({ itemId: z.string(), messageIds: z.array(z.string()).max(50) }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const item = await loadItem(c, p.data.itemId);
-  if (!item) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!item) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const r = await prisma.diagnosticAnalyzerMessage.updateMany({ where: { id: { in: p.data.messageIds }, diagnosticId: c.diagnostic.id, status: "RECEIVED" }, data: { status: "APPLIED", orderId: item.order.id, appliedAt: new Date(), appliedBy: String(c.user?.id ?? "") } });
   if (r.count) await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "ANALYZER_APPLY", entityId: item.id, entityLabel: `${item.order.orderNo} ${item.testCode}`, action: "UPDATE", user: c.user, changes: [{ field: "analyzer values", from: "", to: `${r.count} message` }] } as any);
   return NextResponse.json({ success: true });

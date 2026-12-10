@@ -58,8 +58,8 @@ function Run({ month }: { month: string }) {
   const paid = lines.reduce((a, l) => a + N(l.paidAmount), 0);
   const net = lines.reduce((a, l) => a + N(l.netPay), 0);
 
-  async function reopen() { const reason = prompt("Reopen-er karon likhun"); if (reason) act(() => api(`/api/diagnostic/hr/payroll/${run.id}`, "PATCH", { action: "REOPEN", reason })); }
-  async function voidPay(id: string) { const reason = prompt("Payment void-er karon"); if (reason) act(() => api(`/api/diagnostic/hr/payroll/payments/${id}`, "PATCH", { reason })); }
+  async function reopen() { const reason = prompt("Reason for reopening"); if (reason) act(() => api(`/api/diagnostic/hr/payroll/${run.id}`, "PATCH", { action: "REOPEN", reason })); }
+  async function voidPay(id: string) { const reason = prompt("Reason for voiding the payment"); if (reason) act(() => api(`/api/diagnostic/hr/payroll/payments/${id}`, "PATCH", { reason })); }
   async function doPay() {
     setBusy(true); setMsg("");
     try { await api(`/api/diagnostic/hr/payroll/lines/${pay.line.id}/pay`, "POST", { amount: pay.amount, method: pay.method, ref: pay.ref || undefined }); setPay(null); await load(); } catch (e: any) { setMsg(e.message); }
@@ -82,7 +82,7 @@ function Run({ month }: { month: string }) {
             </button>
           )}
           {run?.status === "DRAFT" && lines.length > 0 && <button disabled={busy} onClick={() => act(() => api(`/api/diagnostic/hr/payroll/${run.id}`, "PATCH", { action: "APPROVE" }))} className={ui.btn + " flex items-center gap-1"}><CheckCircle2 size={14} /> Approve</button>}
-          {run?.status === "APPROVED" && <button disabled={busy} onClick={() => confirm("Lock korle advance kete jabe ar hishab final hobe. Lock korben?") && act(() => api(`/api/diagnostic/hr/payroll/${run.id}`, "PATCH", { action: "LOCK" }))} className={ui.btn + " flex items-center gap-1"}><Lock size={14} /> Lock</button>}
+          {run?.status === "APPROVED" && <button disabled={busy} onClick={() => confirm("Locking will deduct advances and finalize the accounts. Lock now?") && act(() => api(`/api/diagnostic/hr/payroll/${run.id}`, "PATCH", { action: "LOCK" }))} className={ui.btn + " flex items-center gap-1"}><Lock size={14} /> Lock</button>}
           {run && lines.length > 0 && <a href={`/api/diagnostic/hr/payroll/${run.id}/export`} className={ui.btnGhost}>Payment sheet (Excel)</a>}
           {run && run.status !== "DRAFT" && <button disabled={busy} onClick={reopen} className={ui.btnGhost + " flex items-center gap-1"}><Unlock size={14} /> Reopen</button>}
         </div>
@@ -114,17 +114,17 @@ function Run({ month }: { month: string }) {
               </div>
               <button onClick={() => setOpen(open === l.id ? "" : l.id)} className="text-slate-400">{open === l.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}</button>
             </div>
-            {flags.includes("NO_SALARY_STRUCTURE") && <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-600"><AlertTriangle size={12} /> Salary structure set kora nai</div>}
+            {flags.includes("NO_SALARY_STRUCTURE") && <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-600"><AlertTriangle size={12} /> Salary structure not set</div>}
             {open === l.id && (
               <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-sm">
-                <Link href={`/diagnostic/hr/payslip/${l.id}`} className="text-xs font-bold text-blue-600">Payslip dekhun / print →</Link>
+                <Link href={`/diagnostic/hr/payslip/${l.id}`} className="text-xs font-bold text-blue-600">View / print payslip →</Link>
                 {[["Gross (earned)", l.grossEarned, 1], ["Overtime", l.overtimePay, 1], ["Bonus", l.bonus, 1], ["Incentive", l.incentive, 1],
                   ["Absent/unpaid leave kata", l.absentDeduct, -1], ["Late kata", l.lateDeduct, -1], ["Advance/loan kata", l.advanceDeduct, -1], ["Onnanno kata", l.otherDeduct, -1], ["PF kata", l.snapshot?.statutory?.pf, -1], ["Income tax kata", l.snapshot?.statutory?.tax, -1]]
                   .filter(([, v]) => N(v) > 0).map(([k, v, s]: any) => (
                     <div key={k} className="flex justify-between"><span className="text-slate-600">{k}</span><span className={s < 0 ? "text-red-600" : ""}>{s < 0 ? "−" : ""}{money(v)}</span></div>
                   ))}
                 <div className="flex justify-between border-t border-slate-100 pt-2 font-black"><span>Net</span><span>{money(l.netPay)}</span></div>
-                <div className="text-xs text-slate-500">Scheduled {l.workingDays} din · leave {N(l.paidLeaveDays) + N(l.unpaidLeaveDays)} · OT {(l.overtimeMin / 60).toFixed(1)}h</div>
+                <div className="text-xs text-slate-500">Scheduled {l.workingDays} days · leave {N(l.paidLeaveDays) + N(l.unpaidLeaveDays)} · OT {(l.overtimeMin / 60).toFixed(1)}h</div>
                 {(l.payments || []).map((p: any) => (
                   <div key={p.id} className="flex items-center justify-between rounded-lg bg-emerald-50 px-2 py-1 text-xs">
                     <span>{new Date(p.paidAt).toLocaleDateString("en-GB")} · {p.method}{p.ref ? ` · ${p.ref}` : ""} · {money(p.amount)}</span>
@@ -139,7 +139,7 @@ function Run({ month }: { month: string }) {
           </div>
         );
       })}
-      {run && lines.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Kono staff line nai</div>}
+      {run && lines.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No staff lines</div>}
 
       {pay && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={() => setPay(null)}>
@@ -150,7 +150,7 @@ function Run({ month }: { month: string }) {
             {pay.method !== "CASH" && <div><label className={ui.label}>Reference / TrxID</label><input value={pay.ref} onChange={(e) => setPay({ ...pay, ref: e.target.value })} className={ui.field} /></div>}
             {msg && <div className="text-sm font-semibold text-red-600">{msg}</div>}
             <button onClick={doPay} disabled={busy} className={ui.btn + " flex w-full items-center justify-center gap-2"}>{busy && <Loader2 className="animate-spin" size={16} />} Payment confirm</button>
-            <p className="text-xs text-slate-500">Accounts-e automatic "Salary" expense hobe.</p>
+            <p className="text-xs text-slate-500">An automatic "Salary" expense is recorded in Accounts.</p>
           </div>
         </div>
       )}
@@ -186,7 +186,7 @@ function Adj({ month, staff }: { month: string; staff: any[] }) {
           <div className="flex items-center gap-3"><span className={"font-black " + (r.type === "DEDUCTION" ? "text-red-600" : "text-emerald-600")}>{r.type === "DEDUCTION" ? "−" : "+"}{money(r.amount)}</span><button onClick={() => del(r.id)} className="text-red-500"><Trash2 size={15} /></button></div>
         </div>
       ))}
-      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Ei mashe kono bonus/deduction nai</div>}
+      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No bonus/deduction this month</div>}
     </div>
   );
 }
@@ -198,7 +198,7 @@ function Adv({ staff }: { staff: any[] }) {
   const load = useCallback(() => api("/api/diagnostic/hr/advances").then(setRows).catch((e) => setMsg(e.message)), []);
   useEffect(() => { load(); }, [load]);
   async function add() { setMsg(""); try { await api("/api/diagnostic/hr/advances", "POST", { ...f, amount: Number(f.amount), installment: Number(f.installment) }); setF({ ...f, amount: "", installment: "", reason: "" }); load(); } catch (e: any) { setMsg(e.message); } }
-  async function cancel(id: string) { const reason = prompt("Cancel-er karon"); if (!reason) return; try { await api(`/api/diagnostic/hr/advances/${id}`, "PATCH", { reason }); load(); } catch (e: any) { setMsg(e.message); } }
+  async function cancel(id: string) { const reason = prompt("Reason for cancelling"); if (!reason) return; try { await api(`/api/diagnostic/hr/advances/${id}`, "PATCH", { reason }); load(); } catch (e: any) { setMsg(e.message); } }
   const SCOL: Record<string, string> = { ACTIVE: "bg-amber-100 text-amber-700", CLEARED: "bg-emerald-100 text-emerald-700", CANCELLED: "bg-slate-100 text-slate-500" };
   return (
     <div className="space-y-3">
@@ -214,18 +214,18 @@ function Adv({ staff }: { staff: any[] }) {
         <div className="flex gap-2">{["CASH", "BKASH", "BANK"].map((m) => <button key={m} onClick={() => setF({ ...f, method: m })} className={"flex-1 rounded-xl py-2 text-sm font-bold " + (f.method === m ? "bg-blue-600 text-white" : "bg-slate-100")}>{m}</button>)}</div>
         <input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} placeholder="Karon" className={ui.field} />
         {msg && <div className="text-sm font-semibold text-red-600">{msg}</div>}
-        <button onClick={add} className={ui.btn}>Dilam (Accounts-e expense hobe)</button>
+        <button onClick={add} className={ui.btn}>Given (recorded as an expense in Accounts)</button>
       </div>
       {rows.map((a) => (
         <div key={a.id} className={ui.card + " !p-3"}>
           <div className="flex items-center justify-between"><div className="font-bold">{a.staffName} · {a.kind}</div><span className={ui.pill + " " + SCOL[a.status]}>{a.status}</span></div>
           <div className="mt-1 text-sm text-slate-600">{a.date} · total {money(a.amount)} · installment {money(a.installment)}</div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-gradient-to-r from-blue-600 to-teal-500" style={{ width: `${Math.min(100, (N(a.recovered) / N(a.amount)) * 100)}%` }} /></div>
-          <div className="mt-1 flex justify-between text-xs text-slate-500"><span>Kata hoyeche {money(a.recovered)}</span><span>Baki {money(a.remaining)}</span></div>
+          <div className="mt-1 flex justify-between text-xs text-slate-500"><span>Recovered {money(a.recovered)}</span><span>Remaining {money(a.remaining)}</span></div>
           {a.status === "ACTIVE" && N(a.recovered) === 0 && <button onClick={() => cancel(a.id)} className="mt-2 text-xs font-semibold text-red-600">Cancel</button>}
         </div>
       ))}
-      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Kono advance/loan nai</div>}
+      {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No advances/loans</div>}
     </div>
   );
 }

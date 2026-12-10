@@ -19,9 +19,9 @@ export async function GET(req: Request) {
     const sid = mine ? c.staff?.id : staffId;
     if (!sid) return NextResponse.json({ assignments: [] });
     if (!mine) {
-      if (c.staff && !mgr) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+      if (c.staff && !mgr) return NextResponse.json({ message: "No permission" }, { status: 403 });
       const ids = await scopeIds(did, mgr);
-      if (ids && !ids.includes(sid)) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+      if (ids && !ids.includes(sid)) return NextResponse.json({ message: "No permission" }, { status: 403 });
     }
     const rows = await prisma.diagnosticAssetAssignment.findMany({
       where: { diagnosticId: did, staffId: sid }, include: { asset: true }, orderBy: { createdAt: "desc" }, take: 100,
@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ assignments: rows });
   }
 
-  if (c.staff && !mgr) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+  if (c.staff && !mgr) return NextResponse.json({ message: "No permission" }, { status: 403 });
   const status = u.searchParams.get("status");
   const q = (u.searchParams.get("q") || "").trim();
   const and: any[] = [{ diagnosticId: did }];
@@ -64,14 +64,14 @@ export async function POST(req: Request) {
   if (a.err) return a.err;
   const c = a.c, mgr = a.mgr;
   const p = Create.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
   const did = c.diagnostic.id as string;
   let branchId: string | null = d.branchId || null;
   if (mgr) branchId = mgr.branchId || null;
   if (branchId) {
     const b = await prisma.diagnosticBranch.findFirst({ where: { id: branchId, diagnosticId: did }, select: { id: true } });
-    if (!b) return NextResponse.json({ message: "Branch paowa jayni" }, { status: 400 });
+    if (!b) return NextResponse.json({ message: "Branch not found" }, { status: 400 });
   }
   try {
     const row = await prisma.diagnosticAsset.create({
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
     await writeAudit(prisma, { diagnosticId: did, entity: "ASSET", entityId: row.id, entityLabel: row.code + " " + row.name, action: "CREATE", user: c.user } as any);
     return NextResponse.json({ success: true, id: row.id });
   } catch (e: any) {
-    if (e?.code === "P2002") return NextResponse.json({ message: "Ei code age-i ache" }, { status: 409 });
+    if (e?.code === "P2002") return NextResponse.json({ message: "This code already exists" }, { status: 409 });
     return NextResponse.json({ message: "Save hoyni" }, { status: 500 });
   }
 }

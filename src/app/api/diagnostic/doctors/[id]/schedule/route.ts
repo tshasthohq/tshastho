@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const l = await load(c, (await params).id);
-  if (!l?.chamberId) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!l?.chamberId) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const rows = await prisma.doctorSchedule.findMany({ where: { chamberId: l.chamberId, isActive: true }, orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }] });
   return NextResponse.json({ success: true, rows: rows.map((s) => ({ id: s.id, dayOfWeek: s.dayOfWeek, startTime: s.startTime, endTime: s.endTime, slotDuration: s.slotDuration, maxSerials: s.maxSerials, consultationFee: s.consultationFee == null ? 0 : Number(s.consultationFee), bookingMode: s.bookingMode })) });
 }
@@ -33,10 +33,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const l = await load(c, (await params).id);
-  if (!l?.chamberId) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!l?.chamberId) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const p = z.object({ schedules: z.array(row).max(30) }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
-  for (const s of p.data.schedules) if (s.endTime <= s.startTime) return NextResponse.json({ message: "End time start-er por hobe" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
+  for (const s of p.data.schedules) if (s.endTime <= s.startTime) return NextResponse.json({ message: "End time must be after the start time" }, { status: 400 });
   const chamberId = l.chamberId;
   await prisma.$transaction(async (tx) => {
     const ex = await tx.doctorSchedule.findMany({ where: { chamberId } });

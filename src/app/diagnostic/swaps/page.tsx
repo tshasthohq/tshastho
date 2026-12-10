@@ -7,7 +7,7 @@ import { ArrowRightLeft, Loader2 } from "lucide-react";
 
 const ST: Record<string, [string, string]> = {
   PENDING_TARGET: ["Sathir uttorer opekkhay", "bg-amber-100 text-amber-700"],
-  PENDING_MANAGER: ["Manager approval-er opekkhay", "bg-blue-100 text-blue-700"],
+  PENDING_MANAGER: ["Awaiting manager approval", "bg-blue-100 text-blue-700"],
   APPROVED: ["Approved", "bg-emerald-100 text-emerald-700"],
   REJECTED: ["Reject", "bg-red-100 text-red-700"],
   CANCELLED: ["Cancel", "bg-slate-100 text-slate-500"],
@@ -48,7 +48,7 @@ export default function SwapsPage() {
     <div className="mx-auto max-w-xl space-y-4 p-4">
       <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-teal-500 p-5 text-white shadow-lg">
         <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><ArrowRightLeft size={16} /> Shift swap / cover</div>
-        <div className="mt-1 text-sm opacity-90">Sathir sathe shift bodol, ba onno-jon apnar shift kore dik. Sathi accept korle manager approve korbe.</div>
+        <div className="mt-1 text-sm opacity-90">Swap shifts with a colleague, or ask someone to take your shift. After the colleague accepts, the manager approves.</div>
       </div>
       <div className={ui.card + " space-y-3"}>
         <div className="grid grid-cols-2 gap-2">
@@ -60,11 +60,11 @@ export default function SwapsPage() {
         </div>
         <div><label className={ui.label}>Sathi</label>
           <select className={ui.field} value={f.targetId} onChange={(e) => setF({ ...f, targetId: e.target.value })}>
-            <option value="">Select korun</option>{col.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="">Select</option>{col.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select></div>
         <div><label className={ui.label}>Karon</label><input className={ui.field} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></div>
         {msg && <div className="text-sm font-semibold text-blue-700">{msg}</div>}
-        <button disabled={busy || !f.targetId} onClick={() => call("POST", f, "Request pathano hoyeche")} className={ui.btn + " flex w-full items-center justify-center gap-2"}>{busy && <Loader2 className="animate-spin" size={16} />} Request pathan</button>
+        <button disabled={busy || !f.targetId} onClick={() => call("POST", f, "Request sent")} className={ui.btn + " flex w-full items-center justify-center gap-2"}>{busy && <Loader2 className="animate-spin" size={16} />} Send request</button>
       </div>
       {d.rows.map((r: any) => {
         const [label, cls] = ST[r.status] || [r.status, "bg-slate-100"];
@@ -84,11 +84,11 @@ export default function SwapsPage() {
                 <button disabled={busy} onClick={() => call("PATCH", { id: r.id, action: "DECLINE" }, "Decline korechen")} className={ui.btnGhost}>Decline</button>
               </div>
             )}
-            {mine && <button disabled={busy} onClick={() => call("PATCH", { id: r.id, action: "CANCEL" }, "Cancel hoyeche")} className={ui.btnGhost + " w-full"}>Cancel korun</button>}
+            {mine && <button disabled={busy} onClick={() => call("PATCH", { id: r.id, action: "CANCEL" }, "Cancelled")} className={ui.btnGhost + " w-full"}>Cancel</button>}
           </div>
         );
       })}
-      {d.rows.length === 0 && <div className={ui.card + " text-center text-slate-400"}>Kono request nai</div>}
+      {d.rows.length === 0 && <div className={ui.card + " text-center text-slate-400"}>No requests</div>}
     </div>
   );
 }

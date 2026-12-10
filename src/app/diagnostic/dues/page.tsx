@@ -56,13 +56,13 @@ export default function Dues() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Naam / phone / order" className="min-w-[160px] flex-1 rounded-xl border px-3 py-1.5 text-sm" />
       </div>
       {err && <div className="text-sm text-red-600">{err}</div>}
-      {list.length === 0 && !err && <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow">Kono baki nai 🎉</div>}
+      {list.length === 0 && !err && <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow">No dues 🎉</div>}
       {list.map((o) => (
         <div key={o.id} className="space-y-1 rounded-2xl bg-white p-3 shadow">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               {o.patient?.id ? <Link href={`/diagnostic/patients/${o.patientId}`} className="font-semibold text-blue-700">{o.patient?.name}</Link> : <b>{o.patient?.name}</b>}
-              <div className="text-xs text-slate-500">{o.patient?.phone || "phone nai"} · <Link href={`/diagnostic/orders/${o.id}`} className="text-teal-700">{o.orderNo}</Link></div>
+              <div className="text-xs text-slate-500">{o.patient?.phone || "no phone"} · <Link href={`/diagnostic/orders/${o.id}`} className="text-teal-700">{o.orderNo}</Link></div>
             </div>
             <div className="text-right">
               <div className="text-lg font-black text-rose-600">{taka(o.due)}</div>

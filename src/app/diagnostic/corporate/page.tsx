@@ -33,7 +33,7 @@ export default function CorporatePage() {
     const r = await fetch("/api/diagnostic/corporate" + (f.id ? `?id=${f.id}` : ""), { method: f.id ? "PATCH" : "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return setMsg("❌ " + (j.message || "Error"));
-    setF(null); setMsg("✅ Save hoyeche"); load();
+    setF(null); setMsg("✅ Saved"); load();
   }
   async function toggle(x: any) {
     await fetch(`/api/diagnostic/corporate?id=${x.id}`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !x.isActive }) });
@@ -82,7 +82,7 @@ export default function CorporatePage() {
           <div className="font-bold sm:col-span-2">Invoice: {inv.name}</div>
           <label className="text-xs">From<input type="date" className={inp} value={inv.from} onChange={(e) => setInv({ ...inv, from: e.target.value })} /></label>
           <label className="text-xs">To<input type="date" className={inp} value={inv.to} onChange={(e) => setInv({ ...inv, to: e.target.value })} /></label>
-          <input className={inp} inputMode="decimal" placeholder="VAT % (0 = VAT nai)" value={inv.vatPercent} onChange={(e) => setInv({ ...inv, vatPercent: e.target.value })} />
+          <input className={inp} inputMode="decimal" placeholder="VAT % (0 = no VAT)" value={inv.vatPercent} onChange={(e) => setInv({ ...inv, vatPercent: e.target.value })} />
           <input className={inp} placeholder="Amader BIN (optional)" value={inv.sellerBin} onChange={(e) => setInv({ ...inv, sellerBin: e.target.value })} />
           <input className={inp + " sm:col-span-2"} placeholder="Note (optional)" value={inv.note} onChange={(e) => setInv({ ...inv, note: e.target.value })} />
           <div className="flex gap-2 sm:col-span-2">
@@ -109,7 +109,7 @@ export default function CorporatePage() {
 
       <div className="space-y-1 rounded-2xl bg-white p-3 shadow">
         <div className="text-sm font-bold text-slate-700">Invoices</div>
-        {invs.length === 0 && <div className="text-xs text-slate-400">Ekhono invoice nai</div>}
+        {invs.length === 0 && <div className="text-xs text-slate-400">No invoices yet</div>}
         {invs.map((i) => (
           <Link key={i.id} href={`/diagnostic/corporate/invoices/${i.id}`} className="flex items-center justify-between gap-2 rounded-xl border p-2 text-sm">
             <span><b>{i.invoiceNo}</b> <span className="text-xs text-slate-500">· {i.corporate}</span></span>

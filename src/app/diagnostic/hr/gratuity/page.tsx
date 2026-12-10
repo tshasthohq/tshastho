@@ -32,23 +32,23 @@ export default function GratuityPage() {
         {d && <div className="text-xs opacity-90">Mot gratuity dayitto (eligible staff)</div>}
       </div>
       {msg && <div className={ui.card + " text-sm text-rose-600"}>{msg}</div>}
-      {d && !d.enabled && <div className={ui.card + " text-sm text-amber-700"}>Gratuity ekhon bondho. HR Policy-te chalu korun, tahole eligible staff-er amount dekhabe.</div>}
-      {d && d.enabled && <div className="text-xs text-slate-500 px-1">Niyom: {d.afterYears} bochor por eligible, prottek full bochore {d.daysPerYear} din-er basic. (Eta ekta hisab, final amount-er age ain/chukti milie nin.)</div>}
+      {d && !d.enabled && <div className={ui.card + " text-sm text-amber-700"}>Gratuity is currently disabled. Enable it in HR Policy to see eligible staff amounts.</div>}
+      {d && d.enabled && <div className="text-xs text-slate-500 px-1">Rule: {d.afterYears} years of service to be eligible, then {d.daysPerYear} days of basic per full year. (Eta ekta hisab, final amount-er age ain/chukti milie nin.)</div>}
 
       <div className="space-y-2">
-        {d?.rows?.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Staff nai</div>}
+        {d?.rows?.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No staff</div>}
         {d?.rows?.map((r: any) => (
           <div key={r.staffId} className={ui.card + " flex items-start justify-between gap-3"}>
             <div className="min-w-0">
               <div className="font-semibold text-sm">{r.name} <span className="text-xs text-slate-400">{r.status}</span></div>
               <div className="text-xs text-slate-500">
-                {r.joinDate ? "Join " + r.joinDate : "Join date nai"}{r.exitDate ? " · Exit " + r.exitDate : ""}
+                {r.joinDate ? "Join " + r.joinDate : "No join date"}{r.exitDate ? " · Exit " + r.exitDate : ""}
               </div>
               <div className="text-xs text-slate-500">Service {r.years.toFixed(1)} bochor ({r.fullYears} full) · Basic {money(r.basic)}</div>
             </div>
             <div className="text-right shrink-0">
               <div className={"font-bold " + (r.eligible ? "text-emerald-700" : "text-slate-400")}>{r.eligible ? money(r.amount) : "-"}</div>
-              <div className="text-[11px] text-slate-400">{r.eligible ? "Eligible" : r.joinDate ? "Ekhono na" : "Profile-e join date din"}</div>
+              <div className="text-[11px] text-slate-400">{r.eligible ? "Eligible" : r.joinDate ? "Not yet" : "Add the join date in the profile"}</div>
             </div>
           </div>
         ))}

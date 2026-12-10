@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const { id } = await params;
   const b = await load(c, id);
-  if (!b) return NextResponse.json({ message: "Booking paowa jayni" }, { status: 404 });
+  if (!b) return NextResponse.json({ message: "Booking not found" }, { status: 404 });
   const items: any[] = Array.isArray(b.items) ? (b.items as any[]) : [];
   const pkgIds = items.filter((i) => i.type === "PACKAGE").map((i) => i.id);
   const pkgs = pkgIds.length
@@ -47,7 +47,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (c.error) return c.error;
   const { id } = await params;
   const b = await load(c, id);
-  if (!b) return NextResponse.json({ message: "Booking paowa jayni" }, { status: 404 });
+  if (!b) return NextResponse.json({ message: "Booking not found" }, { status: 404 });
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d = p.data;
@@ -57,17 +57,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (b.status !== "PENDING") return NextResponse.json({ message: "Shudhu pending booking confirm kora jay" }, { status: 400 });
     data.status = "CONFIRMED";
   } else if (d.action === "CANCEL") {
-    if (!open) return NextResponse.json({ message: "Ei booking cancel kora jabe na" }, { status: 400 });
-    if (!d.reason) return NextResponse.json({ message: "Cancel-er karon likhun" }, { status: 400 });
+    if (!open) return NextResponse.json({ message: "This booking cannot be cancelled" }, { status: 400 });
+    if (!d.reason) return NextResponse.json({ message: "Enter a cancellation reason" }, { status: 400 });
     data.status = "CANCELLED"; data.cancelReason = d.reason;
   } else if (d.action === "NO_SHOW") {
-    if (!open) return NextResponse.json({ message: "Ei booking-e no-show hobe na" }, { status: 400 });
+    if (!open) return NextResponse.json({ message: "This booking cannot be marked no-show" }, { status: 400 });
     data.status = "NO_SHOW";
   } else if (d.action === "COMPLETE") {
-    if (!open) return NextResponse.json({ message: "Ei booking complete kora jabe na" }, { status: 400 });
+    if (!open) return NextResponse.json({ message: "This booking cannot be completed" }, { status: 400 });
     data.status = "COMPLETED"; if (d.orderId) data.orderId = d.orderId;
   } else {
-    if (!open) return NextResponse.json({ message: "Ei booking edit kora jabe na" }, { status: 400 });
+    if (!open) return NextResponse.json({ message: "This booking cannot be edited" }, { status: 400 });
     if (d.preferredDate) data.preferredDate = d.preferredDate;
     if (d.preferredSlot !== undefined) data.preferredSlot = d.preferredSlot;
     if (d.note !== undefined) data.note = d.note || null;

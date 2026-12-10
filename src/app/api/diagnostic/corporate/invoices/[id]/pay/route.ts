@@ -17,7 +17,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const { id } = await params;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Amount thik din" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Enter a valid amount" }, { status: 400 });
   const d = p.data;
   const did = c.diagnostic.id as string;
   try {
@@ -48,7 +48,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     });
     return NextResponse.json({ success: true });
   } catch (e: any) {
-    const map: Record<string, string> = { NOT_FOUND: "Invoice paoa jayni", VOID: "Void invoice-e payment hobe na", TOO_MUCH: "Amount baki-r cheye beshi" };
+    const map: Record<string, string> = { NOT_FOUND: "Invoice not found", VOID: "Void invoice-e payment hobe na", TOO_MUCH: "Amount baki-r cheye beshi" };
     if (map[e?.message]) return NextResponse.json({ message: map[e.message] }, { status: 400 });
     console.error("Corp pay error:", e);
     return NextResponse.json({ message: "Payment save hoyni" }, { status: 500 });

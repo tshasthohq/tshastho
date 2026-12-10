@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const ids = Array.from(new Set(p.data.testIds));
   const ok = await prisma.diagnosticTest.count({ where: { id: { in: ids }, diagnosticId: c.diagnostic.id } });
-  if (ok !== ids.length) return NextResponse.json({ message: "Kichu test paowa jayni" }, { status: 400 });
+  if (ok !== ids.length) return NextResponse.json({ message: "Some tests not found" }, { status: 400 });
   const pkg = await prisma.diagnosticPackage.create({
     data: {
       diagnosticId: c.diagnostic.id,

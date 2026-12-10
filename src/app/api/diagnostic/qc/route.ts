@@ -15,7 +15,7 @@ const uid = (c: any) => String(c.user?.id ?? "");
 export async function GET() {
   const c: any = await diagCtx(false, ["lab.enter"]);
   if (c.error) return c.error;
-  const rows = await prisma.diagnosticQcControl.findMany({
+  const rows = await prisma.diagnosticQcControl.findMany({ relationLoadStrategy: "join",
     where: { diagnosticId: c.diagnostic.id, isActive: true },
     orderBy: [{ analyte: "asc" }, { level: "asc" }],
     include: { results: { where: { voidedAt: null }, orderBy: { runAt: "desc" }, take: 40 } },
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   if (c.error) return c.error;
   const did = c.diagnostic.id as string;
   const p = body.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   if (d.action === "control") {
     if (c.staff) return NextResponse.json({ message: "Shudhu owner control banate pare" }, { status: 403 });
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, row }, { status: 201 });
   }
   const ctl = await prisma.diagnosticQcControl.findFirst({ where: { id: d.controlId, diagnosticId: did, isActive: true } });
-  if (!ctl) return NextResponse.json({ message: "Control paoa jayni" }, { status: 404 });
+  if (!ctl) return NextResponse.json({ message: "Control not found" }, { status: 404 });
   const prev = await prisma.diagnosticQcResult.findMany({ where: { controlId: ctl.id, voidedAt: null }, orderBy: { runAt: "desc" }, take: 10, select: { zScore: true } });
   const ev = evalQc(d.value, Number(ctl.mean), Number(ctl.sd), prev.map((x) => Number(x.zScore)));
   const row = await prisma.diagnosticQcResult.create({ data: { diagnosticId: did, controlId: ctl.id, value: d.value, zScore: Math.round(ev.z * 1000) / 1000, flag: ev.flag, rule: ev.rule, note: d.note || null, enteredBy: uid(c) } });
@@ -56,9 +56,9 @@ export async function PATCH(req: Request) {
   if (c.error) return c.error;
   const id = new URL(req.url).searchParams.get("id") || "";
   const old = await prisma.diagnosticQcControl.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!old) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!old) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const p = z.object({ mean: num.optional(), sd: num.positive().optional(), lotNo: z.string().max(40).optional(), unit: z.string().max(20).optional(), isActive: z.boolean().optional() }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d: any = p.data, changes: any[] = [];
   for (const k of ["mean", "sd", "lotNo", "unit", "isActive"]) {
     const was: any = (old as any)[k];
@@ -75,9 +75,9 @@ export async function DELETE(req: Request) {
   if (c.error) return c.error;
   const sp = new URL(req.url).searchParams;
   const id = sp.get("result") || "", reason = (sp.get("reason") || "").trim();
-  if (reason.length < 3) return NextResponse.json({ message: "Karon likhun" }, { status: 400 });
+  if (reason.length < 3) return NextResponse.json({ message: "Enter a reason" }, { status: 400 });
   const r = await prisma.diagnosticQcResult.findFirst({ where: { id, diagnosticId: c.diagnostic.id, voidedAt: null } });
-  if (!r) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!r) return NextResponse.json({ message: "Not found" }, { status: 404 });
   await prisma.diagnosticQcResult.update({ where: { id }, data: { voidedAt: new Date(), voidReason: reason } });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "QC_RESULT", entityId: id, entityLabel: "QC result", action: "DELETE", user: c.user, changes: [{ field: "reason", from: "", to: reason }] } as any);
   return NextResponse.json({ success: true });

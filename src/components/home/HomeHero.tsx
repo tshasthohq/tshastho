@@ -78,7 +78,7 @@ export default function HomeHero({ query, setQuery, go }: Props) {
           </label>
           <label className="shrink-0 flex items-center gap-1 md:gap-2 pl-2 md:px-4 border-l md:border md:rounded-xl border-slate-200 md:border-slate-100">
             <MapPin size={18} className="text-blue-600 shrink-0 md:size-5" />
-            <select aria-label="Location" value={city} onChange={(e) => setCity(e.target.value)} className="w-[76px] md:w-40 py-2.5 md:py-3 text-xs md:text-base text-ellipsis bg-transparent text-blue-950 focus:outline-none">
+            <select aria-label={t("hero.location", "Location")} value={city} onChange={(e) => setCity(e.target.value)} className="w-[76px] md:w-40 py-2.5 md:py-3 text-xs md:text-base text-ellipsis bg-transparent text-blue-950 focus:outline-none">
               <option value="">{narrow ? t("w.All BD", "All BD") : t("w.All Bangladesh", "All Bangladesh")}</option>
               {CITIES.map((c) => <option key={c} value={c}>{t("w." + c, c)}</option>)}
             </select>

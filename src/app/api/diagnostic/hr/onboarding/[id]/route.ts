@@ -18,11 +18,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (a.err) return a.err;
   const { id } = await params;
   const { c, mgr, did, it } = await load(id, a);
-  if (!it) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
-  if (c.staff && !mgr && it.staffId !== c.staff.id) return NextResponse.json({ message: "Permission nai" }, { status: 403 });
+  if (!it) return NextResponse.json({ message: "Not found" }, { status: 404 });
+  if (c.staff && !mgr && it.staffId !== c.staff.id) return NextResponse.json({ message: "No permission" }, { status: 403 });
   if (mgr && it.staffId !== c.staff.id && !(await inScope(mgr, did, it.staffId))) return NextResponse.json({ message: "Onno branch-er staff" }, { status: 403 });
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   await prisma.diagnosticOnboardingItem.update({
     where: { id },
     data: { done: p.data.done, doneAt: p.data.done ? new Date() : null, doneBy: p.data.done ? c.user.id : null, note: p.data.note === undefined ? it.note : p.data.note || null },
@@ -36,7 +36,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (a.err) return a.err;
   const { id } = await params;
   const { c, mgr, did, it } = await load(id, a);
-  if (!it) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+  if (!it) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (!(await inScope(mgr, did, it.staffId))) return NextResponse.json({ message: "Onno branch-er staff" }, { status: 403 });
   await prisma.diagnosticOnboardingItem.delete({ where: { id } });
   await writeAudit(prisma, { diagnosticId: did, entity: "ONBOARDING", entityId: id, entityLabel: it.title, action: "DELETE", user: c.user } as any);

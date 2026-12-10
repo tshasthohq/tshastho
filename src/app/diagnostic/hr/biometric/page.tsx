@@ -54,7 +54,7 @@ export default function BiometricPage() {
   async function saveMap(id: string) {
     const r = await fetch("/api/diagnostic/hr/biometric", { method: "PUT", ...J, body: JSON.stringify({ staffId: id, deviceUserId: edit[id] || "" }) });
     const j = await r.json();
-    setMsg(r.ok ? "Save hoyeche" : j.message || "Hoyni"); if (r.ok) await load();
+    setMsg(r.ok ? "Saved" : j.message || "Failed"); if (r.ok) await load();
   }
   const body = hasHeader ? raw.slice(1) : raw;
   const rows = useMemo(() => {
@@ -80,7 +80,7 @@ export default function BiometricPage() {
     try {
       const r = await fetch("/api/diagnostic/hr/biometric", { method: "POST", ...J, body: JSON.stringify({ rows, overwrite, dryRun }) });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.message || "Hoyni");
+      if (!r.ok) throw new Error(j.message || "Failed");
       setRes(j); if (!dryRun) setMsg("Import shesh");
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
@@ -88,7 +88,7 @@ export default function BiometricPage() {
   const head = raw[0] || [];
   const Col = ({ v, set, none }: { v: number; set: (n: number) => void; none?: boolean }) => (
     <select className={ui.field} value={v} onChange={(e) => set(Number(e.target.value))}>
-      {none && <option value={-1}>(nai)</option>}
+      {none && <option value={-1}>(none)</option>}
       {head.map((h, i) => <option key={i} value={i}>{i + 1}: {hasHeader ? h : raw[0]?.[i]}</option>)}
     </select>
   );
@@ -97,7 +97,7 @@ export default function BiometricPage() {
       <Link href="/diagnostic/hr" className="flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeft size={14} /> Staff HR</Link>
       <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-teal-500 p-5 text-white shadow-lg">
         <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><Fingerprint size={16} /> Biometric machine</div>
-        <div className="text-sm opacity-90">Machine-er user ID staff-er sathe jure, CSV theke attendance import korun.</div>
+        <div className="text-sm opacity-90">Match machine user IDs to staff, then import attendance from a CSV.</div>
       </div>
       <div className="flex gap-2">
         {([["map", "ID mapping"], ["import", "CSV import"]] as const).map(([k, l]) => (
@@ -116,11 +116,11 @@ export default function BiometricPage() {
 
       {tab === "import" && (
         <div className={ui.card + " space-y-3"}>
-          <label className={ui.btnGhost + " flex cursor-pointer items-center justify-center gap-2"}><Upload size={16} /> CSV file select korun
+          <label className={ui.btnGhost + " flex cursor-pointer items-center justify-center gap-2"}><Upload size={16} /> Select CSV file
             <input type="file" accept=".csv,.txt,.tsv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} /></label>
           {raw.length > 0 && (
             <>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> Prothom line-e column-er naam ache</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> First row has column names</label>
               <div className="grid grid-cols-2 gap-2">
                 <div><label className={ui.label}>Machine user ID column</label><Col v={cId} set={setCId} /></div>
                 <div><label className={ui.label}>Date (ba date+time) column</label><Col v={cDt} set={setCDt} /></div>
@@ -128,11 +128,11 @@ export default function BiometricPage() {
                 <div><label className={ui.label}>Date format</label>
                   <select className={ui.field} value={fmt} onChange={(e) => setFmt(e.target.value)}><option value="YMD">2026-11-30</option><option value="DMY">30/11/2026</option><option value="MDY">11/30/2026</option></select></div>
               </div>
-              <div className="rounded-xl bg-slate-50 p-2 text-xs text-slate-600">Parse hoyeche: <b>{rows.length}</b> punch / {body.length} line{rows[0] ? ` · prothom: ${rows[0].deviceUserId} @ ${rows[0].at}` : ""}</div>
+              <div className="rounded-xl bg-slate-50 p-2 text-xs text-slate-600">Parsed: <b>{rows.length}</b> punch / {body.length} line{rows[0] ? ` · first: ${rows[0].deviceUserId} @ ${rows[0].at}` : ""}</div>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /> Ager attendance thakleo replace korbo</label>
               <div className="grid grid-cols-2 gap-2">
                 <button onClick={() => run(true)} disabled={busy || !rows.length} className={ui.btnGhost + " flex items-center justify-center gap-2"}>{busy && <Loader2 className="animate-spin" size={16} />} Preview</button>
-                <button onClick={() => window.confirm("Import korben?") && run(false)} disabled={busy || !res || !res.dryRun || (!res.create && !res.update)} className={ui.btn}>Import korun</button>
+                <button onClick={() => window.confirm("Import now?") && run(false)} disabled={busy || !res || !res.dryRun || (!res.create && !res.update)} className={ui.btn}>Import</button>
               </div>
             </>
           )}
@@ -141,15 +141,15 @@ export default function BiometricPage() {
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-emerald-50 p-2"><div className="text-xl font-black text-emerald-600">{res.create}</div><div className="text-[11px]">notun</div></div>
                 <div className="rounded-xl bg-amber-50 p-2"><div className="text-xl font-black text-amber-600">{res.update}</div><div className="text-[11px]">update</div></div>
-                <div className="rounded-xl bg-slate-100 p-2"><div className="text-xl font-black">{res.skipped}</div><div className="text-[11px]">skip (ache)</div></div>
+                <div className="rounded-xl bg-slate-100 p-2"><div className="text-xl font-black">{res.skipped}</div><div className="text-[11px]">skipped (already exists)</div></div>
               </div>
-              {res.unmatchedCount > 0 && <div className="rounded-xl bg-red-50 p-2 text-xs text-red-700">Mapping nai ({res.unmatchedCount}): {res.unmatched.join(", ")}</div>}
+              {res.unmatchedCount > 0 && <div className="rounded-xl bg-red-50 p-2 text-xs text-red-700">No mapping ({res.unmatchedCount}): {res.unmatched.join(", ")}</div>}
               {res.inactive > 0 && <div className="text-xs text-slate-500">Inactive staff skip: {res.inactive}</div>}
               {res.futureSkipped > 0 && <div className="text-xs text-slate-500">Future tarikh skip: {res.futureSkipped}</div>}
               {res.sample.map((x: any, i: number) => (
                 <div key={i} className="flex justify-between rounded-lg bg-slate-50 px-2 py-1 text-xs"><span>{x.name} · {x.date}</span><span>{hm(x.in)}{x.out != null ? ` – ${hm(x.out)}` : ""} · {x.status}{x.lateMin ? ` (${x.lateMin}m late)` : ""}</span></div>
               ))}
-              <div className="text-[11px] text-slate-400">Night shift-er (raat 12-r por) punch alada din hishabe jay, oi staff-der manual dekhe nin.</div>
+              <div className="text-[11px] text-slate-400">Punches of night shifts (after midnight) are counted as a separate day; review those staff manually.</div>
             </div>
           )}
         </div>

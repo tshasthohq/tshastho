@@ -24,7 +24,7 @@ export default function PublicPageEditor() {
     const f = e.target.files?.[0]; e.target.value = "";
     if (!f) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) return setMsg("Shudhu JPG, PNG ba WebP");
-    if (f.size > 2 * 1024 * 1024) return setMsg("Chhobi 2MB er kom hote hobe");
+    if (f.size > 2 * 1024 * 1024) return setMsg("Image must be under 2 MB");
     setUp(true); setMsg("");
     try {
       const fd = new FormData(); fd.append("file", f);
@@ -39,7 +39,7 @@ export default function PublicPageEditor() {
     const r = await fetch("/api/diagnostic/public-page", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
-    setMsg(r.ok ? "Save hoyeche. Public page e dekhun." : j.message || "Save hoyni");
+    setMsg(r.ok ? "Saved. View it on the public page." : j.message || "Could not save");
   }
 
   if (loading || !p) return <div className="p-8 text-sm text-slate-500">{msg || "Loading..."}</div>;
@@ -48,7 +48,7 @@ export default function PublicPageEditor() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h1 className={ui.h1}>Public page</h1><p className={ui.sub}>Rogira /diagnostics e ja dekhe: cover, about, gallery, FAQ.</p></div>
-        <Link href={"/diagnostics/" + p.id} target="_blank" className={ui.btnGhost + " inline-flex items-center gap-1.5"}><ExternalLink size={14} /> Public page dekhun</Link>
+        <Link href={"/diagnostics/" + p.id} target="_blank" className={ui.btnGhost + " inline-flex items-center gap-1.5"}><ExternalLink size={14} /> View public page</Link>
       </div>
       {msg && <div className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{msg}</div>}
 
@@ -62,7 +62,7 @@ export default function PublicPageEditor() {
       </div>
 
       {p.signers.length > 0 && <div className={ui.card + " space-y-3"}>
-        <div className="font-bold">Doctor / pathologist er photo</div>
+        <div className="font-bold">Doctor / pathologist photo</div>
         {p.signers.map((s) => (
           <div key={s.id} className="flex items-center gap-3">
             {p.teamPhotos[s.id] ? <img src={p.teamPhotos[s.id]} alt="" className="h-14 w-14 rounded-full object-cover" /> : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-lg font-black text-slate-400">{s.name.replace(/^(dr\.?|prof\.?)\s*/i, "").charAt(0).toUpperCase()}</span>}
@@ -75,13 +75,13 @@ export default function PublicPageEditor() {
       <div className={ui.card + " space-y-3"}>
         <div><label className={ui.label}>Tagline</label><input className={ui.field} maxLength={140} value={p.tagline} onChange={(e) => set("tagline", e.target.value)} placeholder="Advanced Diagnostics. Better Care." /></div>
         <div><label className={ui.label}>Establishment year</label><input className={ui.field} type="number" value={p.establishedYear ?? ""} onChange={(e) => set("establishedYear", e.target.value === "" ? null : Number(e.target.value))} placeholder="2012" /></div>
-        <div><label className={ui.label}>About (center er porichoy)</label><textarea className={ui.area} rows={5} maxLength={2000} value={p.about} onChange={(e) => set("about", e.target.value)} /></div>
-        <div><label className={ui.label}>Highlight tag (6 ta porjonto, comma diye)</label><input className={ui.field} value={p.highlights.join(", ")} onChange={(e) => set("highlights", e.target.value.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6))} placeholder="Modern Lab, Fast Report, Expert Pathologists" /></div>
-        <div><label className={ui.label}>Certification / accreditation (6 ta porjonto, comma diye)</label><input className={ui.field} value={p.certifications.join(", ")} onChange={(e) => set("certifications", e.target.value.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6))} placeholder="ISO 9001:2015, DGHS Approved" /></div>
+        <div><label className={ui.label}>About (about the center)</label><textarea className={ui.area} rows={5} maxLength={2000} value={p.about} onChange={(e) => set("about", e.target.value)} /></div>
+        <div><label className={ui.label}>Highlight tags (up to 6, comma-separated)</label><input className={ui.field} value={p.highlights.join(", ")} onChange={(e) => set("highlights", e.target.value.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6))} placeholder="Modern Lab, Fast Report, Expert Pathologists" /></div>
+        <div><label className={ui.label}>Certifications / accreditations (up to 6, comma-separated)</label><input className={ui.field} value={p.certifications.join(", ")} onChange={(e) => set("certifications", e.target.value.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6))} placeholder="ISO 9001:2015, DGHS Approved" /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.international} onChange={(e) => set("international", e.target.checked)} /> International standard / foreign-partnered lab (list e "International" filter e ashbe)</label>
-        <div><label className={ui.label}>Map location (patient der map ar "Near Me" er jonno)</label>
+        <div><label className={ui.label}>Map location (for the patient map and "Near Me")</label>
           <div className="grid grid-cols-2 gap-2"><input className={ui.field} inputMode="decimal" placeholder="Latitude (23.7465)" value={p.mapLat ?? ""} onChange={(e) => set("mapLat", e.target.value === "" ? null : Number(e.target.value))} /><input className={ui.field} inputMode="decimal" placeholder="Longitude (90.3760)" value={p.mapLng ?? ""} onChange={(e) => set("mapLng", e.target.value === "" ? null : Number(e.target.value))} /></div>
-          <button type="button" className={ui.btnGhost + " mt-2"} onClick={() => { if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition((pos) => { set("mapLat", Math.round(pos.coords.latitude * 1e6) / 1e6); set("mapLng", Math.round(pos.coords.longitude * 1e6) / 1e6); }, () => setMsg("Location paowa jayni, browser permission den"), { enableHighAccuracy: true, timeout: 10000 }); }}>Ekhon ami center e achi, ei location nin</button>
+          <button type="button" className={ui.btnGhost + " mt-2"} onClick={() => { if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition((pos) => { set("mapLat", Math.round(pos.coords.latitude * 1e6) / 1e6); set("mapLng", Math.round(pos.coords.longitude * 1e6) / 1e6); }, () => setMsg("Location not found; browser permission denied"), { enableHighAccuracy: true, timeout: 10000 }); }}>Ekhon ami center e achi, ei location nin</button>
           {p.mapLat != null && p.mapLng != null && <iframe title="Map preview" className="mt-2 h-44 w-full rounded-xl border-0" src={`https://maps.google.com/maps?q=${p.mapLat},${p.mapLng}&z=16&output=embed`} />}
         </div>
         <div><label className={ui.label}>Tour video link (YouTube etc., optional)</label><input className={ui.field} value={p.tourVideoUrl} onChange={(e) => set("tourVideoUrl", e.target.value)} placeholder="https://..." /></div>
@@ -110,7 +110,7 @@ export default function PublicPageEditor() {
           </div>))}
       </div>
 
-      <button className={ui.btn + " w-full"} disabled={busy} onClick={save}>{busy ? "Saving..." : "Save korun"}</button>
+      <button className={ui.btn + " w-full"} disabled={busy} onClick={save}>{busy ? "Saving..." : "Save"}</button>
     </div>
   );
 }

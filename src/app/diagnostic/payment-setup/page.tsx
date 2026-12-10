@@ -27,7 +27,7 @@ export default function PaymentSetupPage() {
     const r = await fetch("/api/diagnostic/payment-setup", { ...J, method: "POST", body: JSON.stringify({ bkashNo: f.bkashNo || null, bkashType: f.bkashNo ? f.bkashType : null, nagadNo: f.nagadNo || null, nagadType: f.nagadNo ? f.nagadType : null, instructions: f.instructions || null, isActive: f.isActive }) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
-    setMsg(r.ok ? "Save hoyeche ✓" : d.message || "Hoyni");
+    setMsg(r.ok ? "Saved ✓" : d.message || "Failed");
   }
 
   if (loading || !user) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div>;
@@ -53,12 +53,12 @@ export default function PaymentSetupPage() {
           <div><label className={ui.label}>Nagad number</label><input className={ui.field} value={f.nagadNo} onChange={(e) => setF({ ...f, nagadNo: e.target.value })} /></div>
           <div><label className={ui.label}>Type</label>{types("nagadType")}</div>
         </div>
-        <div><label className={ui.label}>Patient-ke instruction</label><textarea className={ui.field} rows={3} placeholder="Jemon: Send Money korun, reference-e memo number likhun" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></div>
+        <div><label className={ui.label}>Instructions for the patient</label><textarea className={ui.field} rows={3} placeholder="e.g. Send Money, and write the memo number in the reference" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></div>
         <button disabled={busy} className={ui.btn} onClick={save}>Save</button>
       </div>
       <div className={ui.card + " text-sm text-slate-600"}>
-        <b>Mode: Manual verify.</b> Patient taka pathiye TrxID submit kore, reception Online Pay page theke verify kore.
-        <div className="mt-1 text-xs text-slate-400">{liveReady ? "Live gateway key paoa gese (ekhono on kora hoyni)." : "Live gateway (auto verify) er key ekhono nai. Key pele on kora jabe."}</div>
+        <b>Mode: Manual verify.</b> The patient sends the money and submits the TrxID; reception verifies it on the Online Pay page.
+        <div className="mt-1 text-xs text-slate-400">{liveReady ? "Live gateway key found (not enabled yet)." : "No key for the live gateway (auto verify) yet. It can be enabled once the key is available."}</div>
       </div>
     </div>
   );

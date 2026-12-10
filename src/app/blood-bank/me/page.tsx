@@ -6,6 +6,7 @@ import { BadgeCheck, Loader2, Phone, HeartHandshake, Droplet } from "lucide-reac
 import BackHeader from "@/components/BackHeader";
 import { groupLabel } from "@/lib/bd-locations";
 import { useAuth } from "@/hooks/useAuth";
+import NidUpload from "@/components/blood/NidUpload";
 import { badgeFor, nextEligibleDate } from "@/lib/blood-milestones";
 
 const ST: Record<string, string> = {
@@ -194,9 +195,10 @@ export default function MyBloodPage() {
                 </div>
 
                 <div className={`mt-4 text-sm font-semibold rounded-xl px-3 py-2 ${data.eligible ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                  {data.eligible ? "You are eligible and visible to requesters" : (donor.suspended ? "Your donor profile is paused by an admin. Please contact support." : donor.deferUntil && new Date(donor.deferUntil).getTime() > Date.now() ? `Health screening: you can donate again after ${new Date(donor.deferUntil).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.` : "Currently not shown in search (paused or donated recently)")}
+                  {!donor.verified ? "Pending verification: our team will review your profile. You will appear in the donor list once approved." : data.eligible ? "You are eligible and visible to requesters" : (donor.suspended ? "Your donor profile is paused by an admin. Please contact support." : donor.deferUntil && new Date(donor.deferUntil).getTime() > Date.now() ? `Health screening: you can donate again after ${new Date(donor.deferUntil).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.` : "Currently not shown in search (paused or donated recently)")}
                 </div>
 
+                {!donor.verified && <div className="mt-4"><NidUpload uploaded={!!(donor as any).nidUploadedAt} onDone={load} /></div>}
                 {(() => {
                 const b = badgeFor(donor.totalDonations || 0);
                 const nd = nextEligibleDate(donor.lastDonationDate, donor.gender);

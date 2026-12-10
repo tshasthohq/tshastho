@@ -776,5 +776,8 @@ const d: Record<string, string> = {
   "mm.cg": "Computer Generated Invoice",
   "or.reFew": "Some items could not be added to your cart.",
   "or.reFail": "Could not add these items to your cart.",
+  "nav.hospitals": "Hospitals",
+  "nav.search": "Search",
+  "hero.location": "Location",
 };
 export default d;

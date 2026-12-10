@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const referrerId = sp.get("referrerId") || "";
   const status = sp.get("status") || "all";
 
-  const inRange = await prisma.diagnosticCommission.findMany({
+  const inRange = await prisma.diagnosticCommission.findMany({ relationLoadStrategy: "join",
     where: { diagnosticId: did, ...(referrerId ? { referrerId } : {}), order: { createdAt: { gte: R.gte, lte: R.lte } } },
     include: {
       order: { select: { orderNo: true, status: true, payStatus: true, subtotal: true, discount: true, total: true, paid: true, due: true, createdAt: true, patient: { select: { name: true } } } },
@@ -21,26 +21,19 @@ export async function GET(req: Request) {
     },
   });
   const rids = [...new Set(inRange.map((x) => x.referrerId))];
-  const allComs = rids.length
-    ? await prisma.diagnosticCommission.findMany({
+  const allComsP: Promise<any[]> = rids.length ? (Promise.resolve(prisma.diagnosticCommission.findMany({
         where: { diagnosticId: did, referrerId: { in: rids } },
         select: { id: true, referrerId: true, amount: true, createdAt: true, order: { select: { status: true, createdAt: true } } },
-      })
-    : [];
-  const pays = rids.length
-    ? await prisma.diagnosticCommissionPayout.findMany({
+      })) as Promise<any[]>) : Promise.resolve([] as any[]);
+  const paysP: Promise<any[]> = rids.length ? (Promise.resolve(prisma.diagnosticCommissionPayout.findMany({
         where: { diagnosticId: did, referrerId: { in: rids }, voidedAt: null },
         select: { referrerId: true, amount: true },
-      })
-    : [];
+      })) as Promise<any[]>) : Promise.resolve([] as any[]);
 
   // same FIFO as the referrer statement: oldest order is paid first
-  const paysFull = rids.length
-    ? await prisma.diagnosticCommissionPayout.findMany({ where: { diagnosticId: did, referrerId: { in: rids }, voidedAt: null }, select: { id: true, referrerId: true, amount: true } })
-    : [];
-  const allocsAll = rids.length
-    ? await prisma.diagnosticCommissionAlloc.findMany({ where: { diagnosticId: did, referrerId: { in: rids } } })
-    : [];
+  const paysFullP: Promise<any[]> = rids.length ? (Promise.resolve(prisma.diagnosticCommissionPayout.findMany({ where: { diagnosticId: did, referrerId: { in: rids }, voidedAt: null }, select: { id: true, referrerId: true, amount: true } })) as Promise<any[]>) : Promise.resolve([] as any[]);
+  const allocsAllP: Promise<any[]> = rids.length ? (Promise.resolve(prisma.diagnosticCommissionAlloc.findMany({ where: { diagnosticId: did, referrerId: { in: rids } } })) as Promise<any[]>) : Promise.resolve([] as any[]);
+  const [allComs, pays, paysFull, allocsAll] = await Promise.all([allComsP, paysP, paysFullP, allocsAllP]);
   const paidMap = new Map<string, number>();
   for (const rid of rids) {
     const liveC = allComs

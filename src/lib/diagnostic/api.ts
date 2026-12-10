@@ -9,21 +9,26 @@ export async function diagCtx(write = false, perm?: string | string[]) {
   const roles = write ? ["DIAGNOSTIC_OWNER"] : ["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF"];
   const auth = await requireRole(roles);
   if (auth.error) return { error: auth.error, diagnostic: null as any };
-  const diagnostic = await getDiagnosticFor(auth.user!);
+  let staff: any = null;
+  let diagnostic: any = null;
+  if (auth.user!.role === "DIAGNOSTIC_STAFF") {
+    staff = await prisma.diagnosticStaff.findUnique({ relationLoadStrategy: "join", where: { userId: auth.user!.id }, include: { diagnostic: true } });
+    diagnostic = staff?.diagnostic ?? null;
+  } else {
+    diagnostic = await getDiagnosticFor(auth.user!);
+  }
   if (!diagnostic) {
     return {
       error: NextResponse.json({ message: "Diagnostic center not found" }, { status: 404 }),
       diagnostic: null as any,
     };
   }
-  let staff: any = null;
   if (auth.user!.role === "DIAGNOSTIC_STAFF") {
-    staff = await prisma.diagnosticStaff.findUnique({ where: { userId: auth.user!.id } });
     if (!staff || !staff.isActive) {
       return { error: NextResponse.json({ message: "Apnar account active na" }, { status: 403 }), diagnostic: null as any };
     }
     if (perm && !(Array.isArray(perm) ? perm : [perm]).some((p) => staffCan(String(staff.role), staff.permissions, p))) {
-      return { error: NextResponse.json({ message: "Apnar role-e ei kaj-er permission nai" }, { status: 403 }), diagnostic: null as any };
+      return { error: NextResponse.json({ message: "Your role does not have permission for this action" }, { status: 403 }), diagnostic: null as any };
     }
   }
   return { error: null, diagnostic, user: auth.user!, staff };

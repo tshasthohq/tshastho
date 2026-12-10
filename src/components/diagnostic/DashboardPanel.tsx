@@ -77,8 +77,8 @@ export default function DashboardPanel() {
       <FinanceCard />
       <Link href="/diagnostic/inventory" className={"block rounded-2xl border p-4 text-sm shadow-sm " + (d.inventory && (d.inventory.out > 0 || d.inventory.low > 0 || d.inventory.expiring > 0) ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-100 bg-white text-slate-600")}>
         {d.inventory && (d.inventory.out > 0 || d.inventory.low > 0 || d.inventory.expiring > 0)
-          ? <>Inventory: <b>{d.inventory.out}</b> ta shesh, <b>{d.inventory.low}</b> ta kom, <b>{d.inventory.expiring}</b> ta 30 din-er moddhe expire hobe</>
-          : <>Inventory: shob thik ache. Dekhun</>}
+          ? <>Inventory: <b>{d.inventory.out}</b> out of stock, <b>{d.inventory.low}</b> low, <b>{d.inventory.expiring}</b> expiring within 30 days</>
+          : <>Inventory: all good. View</>}
       </Link>
 
       {Object.keys(d.lab.byStatus).length > 0 && (

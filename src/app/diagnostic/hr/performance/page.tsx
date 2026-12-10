@@ -78,7 +78,7 @@ export default function PerformancePage() {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-bold">{r.name}</div>
                 <div className="truncate text-xs text-slate-500">
-                  {[r.orders && `${r.orders} order`, r.samples && `${r.samples} sample`, r.results && `${r.results} result`, r.verified && `${r.verified} verify`].filter(Boolean).join(" · ") || "Ei mashe kono kaj nai"}
+                  {[r.orders && `${r.orders} order`, r.samples && `${r.samples} sample`, r.results && `${r.results} result`, r.verified && `${r.verified} verify`].filter(Boolean).join(" · ") || "No activity this month"}
                 </div>
               </div>
               {open === r.staffId ? <ChevronUp size={18} className="text-slate-400" /> : <ChevronDown size={18} className="text-slate-400" />}
@@ -103,7 +103,7 @@ export default function PerformancePage() {
             )}
           </div>
         ))}
-        {!busy && rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Kono staff nai</div>}
+        {!busy && rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No staff</div>}
       </div>
       {d && <p className="text-xs text-slate-400">Target: {d.targets.targetOrders} order/mash, TAT bhalo {hm(d.targets.goodTatEntryMin)} (entry) / {hm(d.targets.goodTatVerifyMin)} (verify). Policy page theke change kora jay.</p>}
     </div>

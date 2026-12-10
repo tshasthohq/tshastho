@@ -12,7 +12,7 @@ const ROLES = Object.keys(ROLE_LABEL) as [string, ...string[]];
 export async function GET() {
   const c = await hrCtx();
   if (c.error) return c.error;
-  const rows = await prisma.diagnosticStaff.findMany({
+  const rows = await prisma.diagnosticStaff.findMany({ relationLoadStrategy: "join",
     where: { diagnosticId: c.diagnostic.id, ...(c.scopeBranch ? { branchId: c.scopeBranch } : {}) },
     include: { user: { select: { name: true, email: true, phone: true, status: true } } },
     orderBy: { createdAt: "desc" },
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ success: true, id: staff.id }, { status: 201 });
   } catch (e: any) {
-    if (e?.code === "P2002") return NextResponse.json({ message: "Ei email ba phone age-i ache" }, { status: 409 });
+    if (e?.code === "P2002") return NextResponse.json({ message: "This email or phone already exists" }, { status: 409 });
     throw e;
   }
 }

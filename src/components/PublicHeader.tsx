@@ -15,7 +15,7 @@ export default function PublicHeader() {
         </Link>
         <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
           <Link href="/doctors" className="hover:text-blue-600 transition-colors whitespace-nowrap">{t("w.Find Doctors")}</Link>
-          <Link href="/hospitals" className="hidden md:inline hover:text-blue-600 transition-colors whitespace-nowrap">Hospitals</Link>
+          <Link href="/hospitals" className="hidden md:inline hover:text-blue-600 transition-colors whitespace-nowrap">{t("nav.hospitals", "Hospitals")}</Link>
           <Link href="/medicines" className="hover:text-blue-600 transition-colors whitespace-nowrap">{t("w.Pharmacy")}</Link>
           <Link href="/blood-bank" className="hidden md:inline hover:text-blue-600 transition-colors whitespace-nowrap">{t("w.Blood Bank")}</Link>
           <Link href="/diagnostics" className="hover:text-blue-600 transition-colors whitespace-nowrap">{t("w.Diagnostics")}</Link>

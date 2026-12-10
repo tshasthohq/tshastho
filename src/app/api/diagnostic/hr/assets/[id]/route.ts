@@ -22,10 +22,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const did = c.diagnostic.id as string;
   const asset = await prisma.diagnosticAsset.findFirst({ where: { id, diagnosticId: did } });
-  if (!asset) return NextResponse.json({ message: "Asset paowa jayni" }, { status: 404 });
+  if (!asset) return NextResponse.json({ message: "Asset not found" }, { status: 404 });
   if (mgr && asset.branchId && asset.branchId !== mgr.branchId) return NextResponse.json({ message: "Onno branch-er asset" }, { status: 403 });
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
   const label = asset.code + " " + asset.name;
   const log = (action: string, reason?: string) =>
@@ -44,9 +44,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
   if (d.action === "ASSIGN") {
     if (asset.status !== "AVAILABLE" || open) return NextResponse.json({ message: "Asset ekhon available na" }, { status: 409 });
-    if (!d.staffId) return NextResponse.json({ message: "Staff nirbachon korun" }, { status: 400 });
+    if (!d.staffId) return NextResponse.json({ message: "Select a staff member" }, { status: 400 });
     const st = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: did, isActive: true }, select: { id: true } });
-    if (!st) return NextResponse.json({ message: "Staff paowa jayni" }, { status: 404 });
+    if (!st) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
     if (!(await inScope(mgr, did, st.id))) return NextResponse.json({ message: "Onno branch-er staff" }, { status: 403 });
     await prisma.$transaction([
       prisma.diagnosticAssetAssignment.create({ data: { diagnosticId: did, assetId: id, staffId: st.id, assignedAt: dhakaDate(), assignedBy: c.user.id, conditionOut: d.condition || null, note: d.note || null } }),
@@ -56,7 +56,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ success: true });
   }
   if (d.action === "RETURN" || d.action === "LOST") {
-    if (!open) return NextResponse.json({ message: "Kono open assignment nai" }, { status: 409 });
+    if (!open) return NextResponse.json({ message: "No open assignment" }, { status: 409 });
     const lost = d.action === "LOST";
     await prisma.$transaction([
       prisma.diagnosticAssetAssignment.update({ where: { id: open.id }, data: { returnedAt: dhakaDate(), returnedTo: c.user.id, conditionIn: lost ? "LOST" : d.condition || null, note: d.note || open.note } }),
@@ -71,7 +71,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     await log("UPDATE", "retired");
     return NextResponse.json({ success: true });
   }
-  if (!["LOST", "RETIRED"].includes(asset.status)) return NextResponse.json({ message: "Restore korar dorkar nai" }, { status: 409 });
+  if (!["LOST", "RETIRED"].includes(asset.status)) return NextResponse.json({ message: "No restore needed" }, { status: 409 });
   await prisma.diagnosticAsset.update({ where: { id }, data: { status: "AVAILABLE" } });
   await log("UPDATE", "restored");
   return NextResponse.json({ success: true });

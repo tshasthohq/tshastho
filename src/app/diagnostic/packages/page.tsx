@@ -87,7 +87,7 @@ export default function PackagesPage() {
               </button>
             ))}
           </div>
-          <input className={ui.field} placeholder="Test khujun (name/code)..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className={ui.field} placeholder="Search tests (name/code)..." value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="max-h-56 overflow-auto rounded-2xl border border-slate-200 divide-y divide-slate-100">
             {filtered.map((t) => (
               <button key={t.id} disabled={f.testIds.includes(t.id)} className="w-full flex justify-between px-3 py-2 text-left text-sm disabled:opacity-40"
@@ -108,7 +108,7 @@ export default function PackagesPage() {
       )}
 
       <div className="space-y-2">
-        {pkgs.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Ekhono kono package nai</div>}
+        {pkgs.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No packages yet</div>}
         {pkgs.map((p) => {
           const sum = p.items.reduce((a: number, i: any) => a + Number(i.test?.price || 0), 0);
           return (

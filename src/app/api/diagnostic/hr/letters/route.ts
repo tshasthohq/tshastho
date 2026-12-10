@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const did = c.diagnostic.id;
   const staffId = new URL(req.url).searchParams.get("staffId") || "";
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id: staffId, diagnosticId: did }, select: { id: true, user: { select: { name: true } } } });
-  if (!staff) return err("Staff pawa jayni", 404);
+  if (!staff) return err("Staff not found", 404);
   const [profile, sal, letters] = await Promise.all([
     prisma.diagnosticStaffProfile.findFirst({ where: { diagnosticId: did, staffId }, select: { designation: true, joinDate: true, exitDate: true } }),
     prisma.diagnosticSalaryStructure.findMany({ where: { diagnosticId: did, staffId, effectiveFrom: { lte: new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) } }, orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }], take: 1 }),
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   if (!p.success) return err("Data thik nai (title ar body lagbe)");
   const d = p.data, did = c.diagnostic.id;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: did }, select: { id: true, user: { select: { name: true } } } });
-  if (!staff) return err("Staff pawa jayni", 404);
+  if (!staff) return err("Staff not found", 404);
   const year = d.issuedDate.slice(0, 4);
   const seq = (await prisma.diagnosticStaffLetter.count({ where: { diagnosticId: did, refNo: { startsWith: `HR-${year}-` } } })) + 1;
   const refNo = `HR-${year}-${String(seq).padStart(4, "0")}`;
@@ -52,7 +52,7 @@ export async function PATCH(req: Request) {
   const p = Void.safeParse(await req.json().catch(() => null));
   if (!p.success) return err("Void-er karon likhun (min 3 akkhor)");
   const l = await prisma.diagnosticStaffLetter.findFirst({ where: { id: p.data.id, diagnosticId: c.diagnostic.id } });
-  if (!l) return err("Pawa jayni", 404);
+  if (!l) return err("Not found", 404);
   if (l.voidedAt) return err("Already void", 409);
   const row = await prisma.diagnosticStaffLetter.update({ where: { id: l.id }, data: { voidedAt: new Date(), voidedBy: c.user.id, voidReason: p.data.reason } });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "STAFF_LETTER", entityId: l.id, entityLabel: `${l.refNo} ${l.title}`, action: "VOID", user: c.user, reason: p.data.reason } as any);

@@ -7,9 +7,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (c.error) return c.error;
   const id = (await params).id;
   const month = new URL(req.url).searchParams.get("month") || new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 7);
-  if (!/^\d{4}-\d{2}$/.test(month)) return NextResponse.json({ message: "Month thik nai" }, { status: 400 });
+  if (!/^\d{4}-\d{2}$/.test(month)) return NextResponse.json({ message: "Invalid month" }, { status: 400 });
   const l = await prisma.diagnosticDoctor.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!l) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!l) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const doc = await prisma.doctor.findUnique({ where: { id: l.doctorId }, select: { fullName: true, degrees: true, specialty: true, user: { select: { name: true } } } });
   const sch = l.chamberId ? await prisma.doctorSchedule.findMany({ where: { chamberId: l.chamberId }, select: { id: true } }) : [];
   const apps: any[] = sch.length ? await prisma.appointment.findMany({ where: { doctorId: l.doctorId, scheduleId: { in: sch.map((s) => s.id) }, date: { gte: `${month}-01`, lte: `${month}-31` } }, orderBy: [{ date: "asc" }, { serialNo: "asc" }] }) : [];

@@ -95,7 +95,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!isOwner && c.staff) {
     const need = ({ collect: "sample.collect", result: "lab.enter", verify: "lab.verify" } as Record<string, string>)[d.action] ?? "lab.verify";
     if (!staffCan(String(c.staff.role), c.staff.permissions, need)) {
-      return NextResponse.json({ message: "Apnar role-e ei kaj-er permission nai" }, { status: 403 });
+      return NextResponse.json({ message: "Your role does not have permission for this action" }, { status: 403 });
     }
   }
   if (d.action === "verify" && !isOwner && !c.staff) {
@@ -106,11 +106,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (d.action === "result") {
       const rowsX: any[] = ((d as any).rows || []) as any[];
       const bad = rowsX.some((r: any) => /\[__\]/.test(String(r?.value ?? ""))) || /\[__\]/.test(String((d as any).interpretation ?? ""));
-      if (bad) return NextResponse.json({ message: "Report-e [__] fill-in field baki ache. Sob field puron kore abar save korun" }, { status: 400 });
+      if (bad) return NextResponse.json({ message: "The report still has [__] fill-in fields. Fill them all and save again" }, { status: 400 });
     }
     await prisma.$transaction(
       async (tx) => {
-        const item = await tx.diagnosticOrderItem.findFirst({
+        const item = await tx.diagnosticOrderItem.findFirst({ relationLoadStrategy: "join",
           where: { id, order: { diagnosticId, status: { not: "CANCELLED" } } },
           include: { order: { select: { id: true, orderNo: true } } },
         });

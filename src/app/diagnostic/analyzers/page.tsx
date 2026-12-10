@@ -49,7 +49,7 @@ export default function AnalyzersPage() {
     const model = add.model === "__other" || add.company === "__other" ? add.modelText : add.model;
     const r = await post("/api/diagnostic/analyzers", "POST", { name: add.name || `${company} ${model}`, company, model, category: add.category, protocol: add.protocol, connection: add.connection, notes: add.notes || undefined });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setAdd(null); setKeyShown(j.key); load(); } else flash(j.message || "Save hoyni");
+    if (r.ok) { setAdd(null); setKeyShown(j.key); load(); } else flash(j.message || "Could not save");
   };
   const openMap = async (a: any) => {
     const j = await fetch(`/api/diagnostic/analyzers/${a.id}/map`).then((r) => r.json()).catch(() => ({}));
@@ -59,7 +59,7 @@ export default function AnalyzersPage() {
     if (!map) return;
     const r = await post(`/api/diagnostic/analyzers/${map.a.id}/map`, "PUT", { rows: map.rows.filter((x) => x.instrumentCode && x.rowName).map((x) => ({ ...x, factor: Number(x.factor) || 1 })) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setMap(null); load(); flash("Mapping save hoyeche"); } else flash(j.message || "Save hoyni");
+    if (r.ok) { setMap(null); load(); flash("Mapping saved"); } else flash(j.message || "Could not save");
   };
   const doPaste = async () => {
     if (!paste) return;
@@ -71,7 +71,7 @@ export default function AnalyzersPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow">
-        <div><h1 className="text-xl font-bold">Lab Analyzers</h1><p className="text-sm opacity-90">Je kono company/model, select kore jore dao</p></div>
+        <div><h1 className="text-xl font-bold">Lab Analyzers</h1><p className="text-sm opacity-90">Any company/model: select it and connect.</p></div>
         <div className="flex gap-2">
           <a href="/diagnostic/analyzers/inbox" className="rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold">Result Inbox</a>
           <button onClick={() => setSetup({ ids: rows.filter((x) => x.bridgeConfig && x.isActive).map((x) => x.id) })} className="rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold">⬇ Lab PC Setup</button>
@@ -108,21 +108,21 @@ export default function AnalyzersPage() {
             {companies.map((c: any) => <option key={c}>{c}</option>)}<option value="__other">Other (nijer lekho)</option>
           </select>
           {add.company === "__other" ? (
-            <><input className={inp} placeholder="Company naam" value={add.companyText} onChange={(e) => setAdd({ ...add, companyText: e.target.value })} />
+            <><input className={inp} placeholder="Company name" value={add.companyText} onChange={(e) => setAdd({ ...add, companyText: e.target.value })} />
               <input className={inp} placeholder="Model" value={add.modelText} onChange={(e) => setAdd({ ...add, modelText: e.target.value })} /></>
           ) : (
             <><label className="text-xs">Model</label>
               <select className={inp} value={add.model} onChange={(e) => pickModel(e.target.value)}>
                 <option value="">Select</option>{options.filter((o: any) => o.company === add.company).map((o: any) => <option key={o.model}>{o.model}</option>)}<option value="__other">Other model (nijer lekho)</option>
               </select>
-              {add.model === "__other" && <input className={inp} placeholder="Model naam" value={add.modelText} onChange={(e) => setAdd({ ...add, modelText: e.target.value })} />}</>
+              {add.model === "__other" && <input className={inp} placeholder="Model name" value={add.modelText} onChange={(e) => setAdd({ ...add, modelText: e.target.value })} />}</>
           )}
           <div className="grid grid-cols-2 gap-2">
             <div><label className="text-xs">Category</label><select className={inp} value={add.category} onChange={(e) => setAdd({ ...add, category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></div>
             <div><label className="text-xs">Protocol</label><select className={inp} value={add.protocol} onChange={(e) => setAdd({ ...add, protocol: e.target.value })}><option>ASTM</option><option>HL7</option><option>CSV</option></select></div>
           </div>
-          <input className={inp} placeholder="Display naam (optional, jemon Lab-1 CBC)" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
-          <div className="text-[11px] text-slate-500">Protocol ekta suggestion. Machine-er manual-e ASTM/HL7 ki ache dekhe thik kore nao.</div>
+          <input className={inp} placeholder="Display name (optional, e.g. Lab-1 CBC)" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
+          <div className="text-[11px] text-slate-500">Protocol is only a suggestion. Check the machine manual (ASTM/HL7) and set it correctly.</div>
           <button onClick={create} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Add machine</button>
         </Modal>
       )}
@@ -131,18 +131,18 @@ export default function AnalyzersPage() {
         <Modal title="Machine key (ekbar-i dekhabe)" onClose={() => setKeyShown(null)}>
           <div className="break-all rounded-xl bg-slate-100 p-3 font-mono text-xs">{keyShown}</div>
           <button onClick={() => navigator.clipboard?.writeText(keyShown)} className="w-full rounded-xl bg-blue-600 py-2 text-sm font-semibold text-white">Copy</button>
-          <div className="text-[11px] text-slate-500">Ei key lab PC-r bridge-e dite hobe. Hariye gele "New key" nao.</div>
+          <div className="text-[11px] text-slate-500">This key must be set in the lab PC bridge. If lost, generate a "New key".</div>
           <pre className="overflow-auto rounded-xl bg-slate-900 p-3 text-[11px] text-teal-200">{`{ "server": "${typeof window !== "undefined" ? window.location.origin : ""}",\n  "channels": [ { "name": "machine", "type": "tcp-server", "port": 5001, "key": "${keyShown}" } ] }`}</pre>
         </Modal>
       )}
 
       {map && (
         <Modal title={`Mapping — ${map.a.name}`} onClose={() => setMap(null)} wide>
-          <div className="text-[11px] text-slate-500">Instrument code (machine-er parameter) → Lab report-er row naam. Factor: unit milate (default 1).</div>
+          <div className="text-[11px] text-slate-500">Instrument code (machine parameter) → Lab report row name. Factor: to match units (default 1).</div>
           {map.rows.map((x, i) => (
             <div key={i} className="grid grid-cols-6 gap-2">
               <input className={`${inp} col-span-2`} placeholder="Code (HGB)" value={x.instrumentCode} onChange={(e) => setMap({ ...map, rows: map.rows.map((y, j) => (j === i ? { ...y, instrumentCode: e.target.value } : y)) })} />
-              <input className={`${inp} col-span-3`} placeholder="Row naam (Hemoglobin)" value={x.rowName} onChange={(e) => setMap({ ...map, rows: map.rows.map((y, j) => (j === i ? { ...y, rowName: e.target.value } : y)) })} />
+              <input className={`${inp} col-span-3`} placeholder="Row name (Hemoglobin)" value={x.rowName} onChange={(e) => setMap({ ...map, rows: map.rows.map((y, j) => (j === i ? { ...y, rowName: e.target.value } : y)) })} />
               <input className={inp} placeholder="x1" value={x.factor ?? 1} onChange={(e) => setMap({ ...map, rows: map.rows.map((y, j) => (j === i ? { ...y, factor: e.target.value } : y)) })} />
             </div>
           ))}
@@ -160,7 +160,7 @@ export default function AnalyzersPage() {
             <option value="tcp-server">LAN: machine amader PC-te pathay (TCP server)</option>
             <option value="tcp-client">LAN: amra machine-e connect kori (TCP client)</option>
             <option value="serial">Serial / USB (COM port)</option>
-            <option value="folder">Folder (machine CSV/text file export kore)</option>
+            <option value="folder">Folder (machine exports CSV/text files)</option>
           </select>
           {conn.c.type === "tcp-client" && <input className={inp} placeholder="Machine IP (192.168.1.50)" value={conn.c.host || ""} onChange={(e) => setConn({ ...conn, c: { ...conn.c, host: e.target.value } })} />}
           {(conn.c.type === "tcp-server" || conn.c.type === "tcp-client") && <input type="number" className={inp} placeholder="Port" value={conn.c.port || ""} onChange={(e) => setConn({ ...conn, c: { ...conn.c, port: e.target.value } })} />}
@@ -174,7 +174,7 @@ export default function AnalyzersPage() {
             </>
           )}
           {conn.c.type === "folder" && <input className={inp} placeholder="Folder (C:\\LabExport\\cbc)" value={conn.c.path || ""} onChange={(e) => setConn({ ...conn, c: { ...conn.c, path: e.target.value } })} />}
-          <div className="text-[11px] text-slate-500">Serial-er baud/parity machine-er manual-e ache. Na jani hole 9600 / none diye dekho.</div>
+          <div className="text-[11px] text-slate-500">Baud rate/parity are in the machine manual. If unsure, try 9600 / none.</div>
           <button onClick={async () => {
             const c = conn.c;
             const body: any = { type: c.type };
@@ -184,21 +184,21 @@ export default function AnalyzersPage() {
             if (c.type === "serial") { body.baudRate = Number(c.baudRate) || 9600; body.parity = c.parity || "none"; }
             const r = await post(`/api/diagnostic/analyzers?id=${conn.a.id}`, "PATCH", { bridgeConfig: body });
             const j = await r.json().catch(() => ({}));
-            if (r.ok) { setConn(null); load(); flash("Connection save hoyeche"); } else flash(j.message || "Save hoyni");
+            if (r.ok) { setConn(null); load(); flash("Connection saved"); } else flash(j.message || "Could not save");
           }} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Save</button>
         </Modal>
       )}
 
       {setup && (
         <Modal title="Lab PC Setup (ek file, double-click)" onClose={() => setSetup(null)}>
-          <div className="text-[12px] text-slate-600">Je machine-gulo ei PC-te connect hobe segulo tick koro. Download kora .bat file lab PC-te double-click kore Yes dao, baki sob nije hobe.</div>
+          <div className="text-[12px] text-slate-600">Tick the machines that will connect to this PC. Double-click the downloaded .bat file on the lab PC and choose Yes; the rest happens automatically.</div>
           {rows.map((r) => (
             <label key={r.id} className={`flex items-center gap-2 rounded-xl border p-2 text-sm ${r.bridgeConfig ? "" : "opacity-50"}`}>
               <input type="checkbox" disabled={!r.bridgeConfig || !r.isActive} checked={setup.ids.includes(r.id)} onChange={(e) => setSetup({ ids: e.target.checked ? [...setup.ids, r.id] : setup.ids.filter((x) => x !== r.id) })} />
               <span>{r.name} <span className="text-xs text-slate-500">{r.bridgeConfig ? r.bridgeConfig.type : "Connection set koro"}</span></span>
             </label>
           ))}
-          <div className="rounded-xl bg-amber-50 p-2 text-[11px] text-amber-800">Download korle tick kora machine-er key notun hobe. Age kono bridge cholle seta bondho hoye notun file-ta chalate hobe.</div>
+          <div className="rounded-xl bg-amber-50 p-2 text-[11px] text-amber-800">Downloading with this ticked generates a new machine key. A running bridge will stop, and the new file must be run.</div>
           <button disabled={!setup.ids.length} onClick={async () => {
             const r = await post("/api/diagnostic/analyzers/bridge-setup", "POST", { ids: setup.ids, server: window.location.origin });
             const j = await r.json().catch(() => ({}));
@@ -208,14 +208,14 @@ export default function AnalyzersPage() {
             a.download = j.filename;
             a.click();
             setSetup(null); load();
-            flash("Download hoyeche. Lab PC-te file double-click korun (Windows warning dile More info, Run anyway)");
+            flash("Downloaded. Double-click the file on the lab PC (if Windows shows a warning, choose More info, Run anyway)");
           }} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white disabled:opacity-40">⬇ Setup file download</button>
         </Modal>
       )}
 
       {paste && (
         <Modal title={`Test paste — ${paste.a.name} (${paste.a.protocol})`} onClose={() => setPaste(null)} wide>
-          <div className="text-[11px] text-slate-500">Machine-er raw {paste.a.protocol} text ba CSV (sampleId,code,value,unit) paste koro. Inbox-e jabe.</div>
+          <div className="text-[11px] text-slate-500">Raw machine {paste.a.protocol} text or CSV (sampleId,code,value,unit) paste here. It goes to the Inbox.</div>
           <textarea rows={10} className={`${inp} font-mono text-xs`} value={paste.raw} onChange={(e) => setPaste({ ...paste, raw: e.target.value })} />
           <button onClick={doPaste} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Inbox-e pathao</button>
         </Modal>

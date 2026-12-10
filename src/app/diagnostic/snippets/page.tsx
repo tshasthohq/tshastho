@@ -29,10 +29,10 @@ export default function SnippetsPage() {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return setMsg("❌ " + (j.message || "Error"));
-    setMsg("✅ Save hoyeche"); setF(empty); load();
+    setMsg("✅ Saved"); setF(empty); load();
   }
   async function del(id: string) {
-    if (!confirm("Ei snippet muche felbo?")) return;
+    if (!confirm("Delete this snippet?")) return;
     await fetch(`/api/diagnostic/snippets?id=${id}`, { method: "DELETE" }); load();
   }
   async function restore(id: string) {
@@ -41,7 +41,7 @@ export default function SnippetsPage() {
   async function seed() {
     const r = await fetch("/api/diagnostic/snippets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seed: true }) });
     const j = await r.json().catch(() => ({}));
-    setMsg(r.ok ? `✅ ${j.added} ta starter snippet add hoyeche` : "❌ " + (j.message || "Error")); load();
+    setMsg(r.ok ? `✅ ${j.added} starter snippet(s) added` : "❌ " + (j.message || "Error")); load();
   }
 
   const list = rows.filter((s) => (!mod || s.modality === mod) && (!q || (s.code + " " + s.title + " " + s.body).toLowerCase().includes(q.toLowerCase())));
@@ -60,7 +60,7 @@ export default function SnippetsPage() {
           <select className={inp} value={f.modality} onChange={(e) => setF({ ...f, modality: e.target.value })}>{MODS.map((m) => <option key={m}>{m}</option>)}</select>
         </div>
         <input className={inp} placeholder="Category (ORGAN / ABN / IMP)" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
-        <textarea className={inp} rows={4} placeholder="Paragraph... [__] diye fill-in field, {{date}} {{age}}" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+        <textarea className={inp} rows={4} placeholder="Paragraph... [__] for a fill-in field, {{date}} {{age}}" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         <div className="flex gap-2">
           <button onClick={save} className="flex-1 rounded-2xl bg-gradient-to-r from-blue-600 to-teal-500 py-2.5 font-semibold text-white">{f.id ? "Update" : "Add snippet"}</button>
           {f.id && <button onClick={() => setF(empty)} className="rounded-2xl border px-4">Cancel</button>}

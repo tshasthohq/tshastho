@@ -45,7 +45,7 @@ export async function pinIsSet(did: string, userId: string) {
 }
 
 export async function setPin(did: string, userId: string, pin: string) {
-  if (!PIN_RE.test(pin)) return { ok: false, error: "PIN 4-8 digit hote hobe" };
+  if (!PIN_RE.test(pin)) return { ok: false, error: "PIN must be 4-8 digits" };
   const salt = crypto.randomBytes(16).toString("hex");
   const pinHash = salt + ":" + hashPin(pin, salt);
   await prisma.diagnosticHrPin.upsert({
@@ -60,9 +60,9 @@ export async function verifyPin(did: string, userId: string, pin: string) {
   const row = await prisma.diagnosticHrPin.findUnique({
     where: { diagnosticId_userId: { diagnosticId: did, userId } },
   });
-  if (!row) return { ok: false, notSet: true, error: "PIN set kora nai" };
+  if (!row) return { ok: false, notSet: true, error: "PIN is not set" };
   if (row.lockedUntil && row.lockedUntil > new Date()) {
-    return { ok: false, error: "Beshi vul PIN — kichukkhon por try korun" };
+    return { ok: false, error: "Too many wrong PINs — try again later" };
   }
   const [salt, h] = String(row.pinHash).split(":");
   const a = Buffer.from(hashPin(String(pin || ""), salt), "hex");

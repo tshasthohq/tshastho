@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, added: fresh.length });
   }
   const p = schema.safeParse(raw);
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d = p.data;
   const scope = isOwner(c) && d.scope !== "PERSONAL" ? "GLOBAL" : "PERSONAL";
   const ownerId = scope === "PERSONAL" ? me(c) : null;
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
 
 async function guard(c: any, id: string) {
   const old = await prisma.diagnosticSnippet.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!old) return { err: NextResponse.json({ message: "Paoa jayni" }, { status: 404 }) };
+  if (!old) return { err: NextResponse.json({ message: "Not found" }, { status: 404 }) };
   const ok = old.scope === "PERSONAL" ? old.ownerId === me(c) : isOwner(c);
   if (!ok) return { err: NextResponse.json({ message: "Ei snippet apni change korte parben na" }, { status: 403 }) };
   return { old };
@@ -82,7 +82,7 @@ export async function PATCH(req: Request) {
   if (g.err) return g.err;
   const old = g.old;
   const p = schema.partial().safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const { scope: _s, ...d } = p.data as any;
   const changes: any[] = [];
   for (const k of ["code", "title", "body", "modality", "category", "isActive"] as const)

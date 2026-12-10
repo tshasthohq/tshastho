@@ -37,9 +37,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: true, candidates: rows.map((d) => ({ id: d.id, name: d.fullName || d.user?.name || "Doctor", degrees: d.degrees, specialty: d.specialty, license: d.licenseNumber })) });
   }
   const links = await prisma.diagnosticDoctor.findMany({ where: { diagnosticId: did }, orderBy: { createdAt: "asc" } });
-  const docs = await prisma.doctor.findMany({ where: { id: { in: links.map((l) => l.doctorId) } }, select: { id: true, fullName: true, degrees: true, specialty: true, source: true, verificationStatus: true, user: { select: { name: true } } } });
+  const docsP: Promise<any[]> = Promise.resolve(prisma.doctor.findMany({ where: { id: { in: links.map((l) => l.doctorId) } }, select: { id: true, fullName: true, degrees: true, specialty: true, source: true, verificationStatus: true, user: { select: { name: true } } } })) as Promise<any[]>;
   const chIds = links.map((l) => l.chamberId).filter(Boolean) as string[];
-  const sch = chIds.length ? await prisma.doctorSchedule.findMany({ where: { chamberId: { in: chIds }, isActive: true }, orderBy: { startTime: "asc" } }) : [];
+  const schP: Promise<any[]> = chIds.length ? (Promise.resolve(prisma.doctorSchedule.findMany({ where: { chamberId: { in: chIds }, isActive: true }, orderBy: { startTime: "asc" } })) as Promise<any[]>) : Promise.resolve([] as any[]);
+  const [docs, sch] = await Promise.all([docsP, schP]);
   return NextResponse.json({
     success: true,
     rows: links.map((l) => {
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
   if (c.error) return c.error;
   const did = c.diagnostic.id as string;
   const p = body.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const d: any = p.data;
   const dg: any = c.diagnostic;
   try {
@@ -108,9 +109,9 @@ export async function PATCH(req: Request) {
   if (c.error) return c.error;
   const id = new URL(req.url).searchParams.get("id") || "";
   const old: any = await prisma.diagnosticDoctor.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!old) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!old) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const p = z.object({ room: z.string().max(40).optional(), rentType: z.enum(["FREE", "MONTHLY", "PER_SESSION"]).optional(), rentAmount: num.min(0).optional(), rentFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), isActive: z.boolean().optional(), notes: z.string().max(200).optional() }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d: any = { ...p.data };
   if (d.rentFrom !== undefined) d.rentFrom = d.rentFrom ? new Date(d.rentFrom + "T00:00:00+06:00") : null;
   if (d.rentType === "FREE") d.rentAmount = 0;

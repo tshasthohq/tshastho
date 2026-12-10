@@ -34,7 +34,7 @@ export default function MyLeavePage() {
     const d = await r.json();
     setBusy(false);
     if (!r.ok) return setMsg(d.message || "Hoyni");
-    setMsg("Apply hoyeche, owner approve korle jante parben ✓"); setF({ ...f, reason: "" }); load();
+    setMsg("Applied. You will be notified when the owner approves ✓"); setF({ ...f, reason: "" }); load();
   }
   async function cancel(id: string) {
     if (!confirm("Leave cancel korben?")) return;
@@ -84,7 +84,7 @@ export default function MyLeavePage() {
             {l.status === "PENDING" && <button onClick={() => cancel(l.id)} className="mt-1 text-xs font-semibold text-red-600">Cancel</button>}
           </div>
         ))}
-        {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Ekhono kono leave nai</div>}
+        {rows.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No leave yet</div>}
       </div>
     </div>
   );

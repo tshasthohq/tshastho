@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   const did = c.diagnostic.id;
   const staffId = new URL(req.url).searchParams.get("staffId") || "";
   const staff = await loadStaff(did, staffId);
-  if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   const lockedRuns = await prisma.diagnosticPayrollRun.findMany({ where: { diagnosticId: did, status: "LOCKED" }, select: { id: true } });
   const [profile, transfers, branches, clearance, advances, lines] = await Promise.all([
     prisma.diagnosticStaffProfile.findFirst({ where: { diagnosticId: did, staffId }, select: { designation: true, employmentStatus: true, exitDate: true } }),
@@ -66,14 +66,14 @@ export async function POST(req: Request) {
 
   if (body?.action === "TRANSFER") {
     const p = transferSchema.safeParse(body);
-    if (!p.success) return NextResponse.json({ message: "Data thik nai (karon min 3 akkhor lagbe)" }, { status: 400 });
+    if (!p.success) return NextResponse.json({ message: "Invalid data (reason needs at least 3 characters)" }, { status: 400 });
     const x = p.data;
     if (x.effectiveDate > dhakaDate()) return NextResponse.json({ message: "Future tarikh ekhon support kore na, ajker ba ager tarikh din" }, { status: 400 });
     const staff = await loadStaff(did, x.staffId);
-    if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+    if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
     if (x.toBranchId) {
       const b = await prisma.diagnosticBranch.findFirst({ where: { id: x.toBranchId, diagnosticId: did }, select: { id: true } });
-      if (!b) return NextResponse.json({ message: "Branch pawa jayni" }, { status: 404 });
+      if (!b) return NextResponse.json({ message: "Branch not found" }, { status: 404 });
     }
     const profile = await prisma.diagnosticStaffProfile.findFirst({ where: { diagnosticId: did, staffId: x.staffId }, select: { designation: true } });
     const newBranch = x.toBranchId || staff.branchId, newRole = x.toRole || staff.role, newDesig = x.toDesignation ?? profile?.designation ?? null;
@@ -90,11 +90,11 @@ export async function POST(req: Request) {
 
   if (body?.action === "CLEARANCE") {
     const p = clearSchema.safeParse(body);
-    if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+    if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
     const x = p.data;
     const staff = await loadStaff(did, x.staffId);
-    if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
-    if (x.complete && !x.items.every((i) => i.done)) return NextResponse.json({ message: "Shob item tick na hole complete kora jabe na" }, { status: 400 });
+    if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
+    if (x.complete && !x.items.every((i) => i.done)) return NextResponse.json({ message: "Cannot complete until all items are ticked" }, { status: 400 });
     const data = { lastWorkingDate: x.lastWorkingDate || null, items: x.items as any, settlementNote: x.settlementNote || null, status: x.complete ? "DONE" : "OPEN", completedAt: x.complete ? new Date() : null };
     await prisma.diagnosticStaffClearance.upsert({
       where: { diagnosticId_staffId: { diagnosticId: did, staffId: x.staffId } },

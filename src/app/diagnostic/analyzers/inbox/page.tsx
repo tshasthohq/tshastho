@@ -29,7 +29,7 @@ export default function AnalyzerInboxPage() {
         <div key={m.id} className="rounded-2xl border bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="font-semibold">Sample: {m.sampleId || "—"} {m.order ? <span className="text-teal-700">→ #{m.order.orderNo} {m.order.patient}</span> : <span className="text-rose-600">(order paoa jayni)</span>}</div>
+              <div className="font-semibold">Sample: {m.sampleId || "—"} {m.order ? <span className="text-teal-700">→ #{m.order.orderNo} {m.order.patient}</span> : <span className="text-rose-600">(order not found)</span>}</div>
               <div className="text-xs text-slate-500">{m.analyzer} · {new Date(m.receivedAt).toLocaleString("en-GB")} · {m.status}{m.error ? ` · ${m.error}` : ""}</div>
             </div>
             <div className="flex gap-2 text-xs">

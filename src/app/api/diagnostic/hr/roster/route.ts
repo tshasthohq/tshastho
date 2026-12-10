@@ -33,12 +33,12 @@ export async function POST(req: Request) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d = p.data;
-  if (!d.isOff && !d.shiftId) return NextResponse.json({ message: "Shift ba Off select korun" }, { status: 400 });
+  if (!d.isOff && !d.shiftId) return NextResponse.json({ message: "Select a shift or Off" }, { status: 400 });
   const staff = await prisma.diagnosticStaff.findMany({ where: { id: { in: d.staffIds }, diagnosticId: c.diagnostic.id } });
   if (c.scopeBranch && staff.some((s) => s.branchId !== c.scopeBranch)) return NextResponse.json({ message: "Ei staff apnar branch-er na" }, { status: 403 });
-  if (staff.length !== d.staffIds.length) return NextResponse.json({ message: "Kichu staff pawa jayni" }, { status: 404 });
+  if (staff.length !== d.staffIds.length) return NextResponse.json({ message: "Some staff not found" }, { status: 404 });
   if (d.shiftId && !(await prisma.diagnosticShift.findFirst({ where: { id: d.shiftId, diagnosticId: c.diagnostic.id } })))
-    return NextResponse.json({ message: "Shift pawa jayni" }, { status: 404 });
+    return NextResponse.json({ message: "Shift not found" }, { status: 404 });
   const ops = staff.flatMap((s) =>
     d.dates.map((date) =>
       prisma.diagnosticRoster.upsert({

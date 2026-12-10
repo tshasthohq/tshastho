@@ -38,9 +38,9 @@ export default function AdvancesPage() {
   async function save() {
     setMsg("");
     const amount = Number(f.amount), inst = Number(f.installment || f.amount);
-    if (!f.staffId) return setMsg("Staff nirbachon korun");
-    if (!(amount > 0)) return setMsg("Amount din");
-    if (inst > amount) return setMsg("Installment amount-er beshi hote pare na");
+    if (!f.staffId) return setMsg("Select a staff member");
+    if (!(amount > 0)) return setMsg("Enter the amount");
+    if (inst > amount) return setMsg("Installment cannot exceed the amount");
     setBusy(true);
     const r = await fetch("/api/diagnostic/hr/advances", {
       ...J, method: "POST",
@@ -53,7 +53,7 @@ export default function AdvancesPage() {
     load();
   }
   async function cancel(a: any) {
-    const reason = window.prompt("Cancel-er karon (min 3 akkhor):");
+    const reason = window.prompt("Reason for cancelling (min 3 characters):");
     if (!reason || reason.trim().length < 3) return;
     const r = await fetch("/api/diagnostic/hr/advances/" + a.id, { ...J, method: "PATCH", body: JSON.stringify({ reason: reason.trim() }) });
     const j = await r.json().catch(() => ({}));
@@ -67,12 +67,12 @@ export default function AdvancesPage() {
       <Link href="/diagnostic/hr" className="inline-flex items-center gap-1 text-sm text-slate-500"><ArrowLeft size={14} /> HR</Link>
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white">
         <div className="flex items-center gap-2 text-lg font-semibold"><Wallet size={20} /> Advance / Loan</div>
-        <div className="text-sm opacity-90">Staff-ke advance ba loan din, payroll-e kisti-te kete jabe</div>
+        <div className="text-sm opacity-90">Give staff an advance or loan; it is deducted in installments from payroll</div>
       </div>
 
       <div className={ui.card + " space-y-3"}>
         <select className={ui.field} value={f.staffId} onChange={(e) => setF({ ...f, staffId: e.target.value })}>
-          <option value="">Staff nirbachon korun</option>
+          <option value="">Select staff</option>
           {staff.map((s) => <option key={s.id} value={s.id}>{s.name || s.user?.name || s.id}{s.role ? " (" + s.role + ")" : ""}</option>)}
         </select>
         <div className="grid grid-cols-2 gap-2">
@@ -90,11 +90,11 @@ export default function AdvancesPage() {
         <input className={ui.field} type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
         <input className={ui.field} placeholder="Karon (optional)" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
         {msg && <div className="text-sm text-rose-600">{msg}</div>}
-        <button disabled={busy} className={ui.btn} onClick={save}>{busy ? "Saving..." : "Dite hobe"}</button>
+        <button disabled={busy} className={ui.btn} onClick={save}>{busy ? "Saving..." : "Give advance"}</button>
       </div>
 
       <div className="space-y-2">
-        {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono advance nai</div>}
+        {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No advances</div>}
         {rows.map((a) => (
           <div key={a.id} className={ui.card + " flex items-start justify-between gap-3"}>
             <div className="min-w-0">

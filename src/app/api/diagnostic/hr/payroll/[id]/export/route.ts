@@ -6,12 +6,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const c = await diagCtx(true);
   if (c.error) return c.error;
   const { id } = await params;
-  const run = await prisma.diagnosticPayrollRun.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!run) return NextResponse.json({ message: "Run pawa jayni" }, { status: 404 });
-  const lines = await prisma.diagnosticPayrollLine.findMany({ where: { runId: id } });
-  const staff = await prisma.diagnosticStaff.findMany({ where: { id: { in: lines.map((l) => l.staffId) } } });
+  const [run, lines] = await Promise.all([prisma.diagnosticPayrollRun.findFirst({ where: { id, diagnosticId: c.diagnostic.id } }), prisma.diagnosticPayrollLine.findMany({ where: { runId: id } })]);
+  if (!run) return NextResponse.json({ message: "Run not found" }, { status: 404 });
+    const [staff, profiles] = await Promise.all([prisma.diagnosticStaff.findMany({ where: { id: { in: lines.map((l) => l.staffId) } } }), prisma.diagnosticStaffProfile.findMany({ where: { staffId: { in: lines.map((l) => l.staffId) } } })]);
   const users = await prisma.user.findMany({ where: { id: { in: staff.map((s) => s.userId) } }, select: { id: true, name: true, phone: true } });
-  const profiles = await prisma.diagnosticStaffProfile.findMany({ where: { staffId: { in: lines.map((l) => l.staffId) } } });
   const um = new Map(users.map((u) => [u.id, u]));
   const sm = new Map(staff.map((s) => [s.id, s]));
   const pm = new Map(profiles.map((p) => [p.staffId, p]));

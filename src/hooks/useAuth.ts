@@ -23,7 +23,7 @@ export type AuthUser = {
 
 let inflight: Promise<AuthUser | null> | null = null;
 let cached: { at: number; user: AuthUser } | null = null;
-const CLIENT_TTL = 5000;
+const CLIENT_TTL = 30000;
 
 function loadUser(): Promise<AuthUser | null> {
   if (cached && Date.now() - cached.at < CLIENT_TTL) return Promise.resolve(cached.user);

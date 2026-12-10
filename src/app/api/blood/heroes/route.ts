@@ -7,7 +7,7 @@ const BAD = /https?:|www\.|@|\.com|\.net|\.bd/i;
 export async function GET() {
   try {
     const rows = await prisma.bloodDonor.findMany({
-      where: { showOnWall: true, suspended: false, verifiedDonations: { gte: 1 } },
+      where: { showOnWall: true, verified: true, suspended: false, verifiedDonations: { gte: 1 } },
       select: { id: true, bloodGroup: true, district: true, verifiedDonations: true, user: { select: { name: true } } },
       orderBy: [{ verifiedDonations: "desc" }, { createdAt: "asc" }],
       take: 30,

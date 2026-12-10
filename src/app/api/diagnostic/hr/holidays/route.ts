@@ -34,7 +34,7 @@ export async function DELETE(req: Request) {
   if (c.error) return c.error;
   const id = new URL(req.url).searchParams.get("id");
   const h = id ? await prisma.diagnosticHoliday.findFirst({ where: { id, diagnosticId: c.diagnostic.id } }) : null;
-  if (!h) return NextResponse.json({ message: "Pawa jayni" }, { status: 404 });
+  if (!h) return NextResponse.json({ message: "Not found" }, { status: 404 });
   await prisma.diagnosticHoliday.delete({ where: { id: h.id } });
   await writeAudit(prisma, { diagnosticId: c.diagnostic.id, entity: "HOLIDAY", entityId: h.id, entityLabel: `${h.date} ${h.name}`, action: "VOID", user: c.user } as any);
   return NextResponse.json({ ok: true });

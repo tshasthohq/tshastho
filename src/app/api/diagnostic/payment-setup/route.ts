@@ -24,9 +24,9 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
-  if (d.isActive && !d.bkashNo && !d.nagadNo) return NextResponse.json({ message: "Chalu korte kom-pokkhe ekta number din" }, { status: 400 });
+  if (d.isActive && !d.bkashNo && !d.nagadNo) return NextResponse.json({ message: "Provide at least one number to enable" }, { status: 400 });
   const data = { bkashNo: d.bkashNo || null, bkashType: d.bkashType || null, nagadNo: d.nagadNo || null, nagadType: d.nagadType || null, instructions: d.instructions || null, isActive: d.isActive, updatedBy: c.user.id as string };
   await prisma.diagnosticPaymentSetting.upsert({
     where: { diagnosticId: c.diagnostic.id },

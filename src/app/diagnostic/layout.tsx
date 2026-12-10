@@ -1,4 +1,5 @@
 import DiagnosticNav from "@/components/diagnostic/DiagnosticNav";
+import DiagnosticFrame from "@/components/diagnostic/dashboard/Frame";
 
 // Purono page gulor orange ke brand blue-teal e bodlay
 const THEME = `
@@ -10,6 +11,8 @@ const THEME = `
 .diag .rounded-xl{border-radius:1rem}
 .diag .shadow-sm{box-shadow:0 8px 30px rgba(15,23,42,.06)}
 .diag .bg-orange-600.text-white,.diag .bg-orange-600 *{color:#fff}
+.diag input:not([type=checkbox]):not([type=radio]):focus,.diag select:focus,.diag textarea:focus{outline:none;border-color:#60a5fa;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.diag table thead th{font-weight:800}
 `;
 
 export default function DiagnosticLayout({ children }: { children: React.ReactNode }) {
@@ -22,8 +25,7 @@ export default function DiagnosticLayout({ children }: { children: React.ReactNo
       }}
     >
       <style>{THEME}</style>
-      <DiagnosticNav />
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <DiagnosticFrame nav={<DiagnosticNav />}>{children}</DiagnosticFrame>
     </div>
   );
 }

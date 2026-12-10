@@ -23,7 +23,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const type = d.commissionType ?? existing.commissionType;
   const val = d.commissionValue ?? Number(existing.commissionValue);
   if (type === "PERCENT" && val > 100) {
-    return NextResponse.json({ message: "Commission % 100 er beshi hote pare na" }, { status: 400 });
+    return NextResponse.json({ message: "Commission % cannot exceed 100" }, { status: 400 });
   }
   if (d.departmentId) {
     const dep = await prisma.diagnosticDepartment.findFirst({
@@ -57,7 +57,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ success: true, test });
   } catch (e: any) {
     if (e?.code === "P2002") {
-      return NextResponse.json({ message: "Ei code ta already ache" }, { status: 409 });
+      return NextResponse.json({ message: "This code already exists" }, { status: 409 });
     }
     console.error("Update test error:", e);
     return NextResponse.json({ message: "Failed to update test" }, { status: 500 });

@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   const b = await blocked(did, d.month);
   if (b) return NextResponse.json({ message: `Payroll ${b}. Age Reopen korun.` }, { status: 409 });
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id: d.staffId, diagnosticId: did } });
-  if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   const row = await prisma.diagnosticStaffAdjustment.create({ data: { diagnosticId: did, createdBy: c.user.id, ...d } });
   await writeAudit(prisma, { diagnosticId: did, entity: "STAFF_ADJUSTMENT", entityId: row.id, entityLabel: `${d.month} ${d.type} ৳${d.amount}`, action: "CREATE", user: c.user, reason: d.note } as any);
   return NextResponse.json(row);
@@ -49,11 +49,11 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const c = await diagCtx(true);
   if (c.error) return c.error;
-  const p = z.object({ id: z.string().min(1), reason: z.string().trim().min(3, "Karon likhun").max(300) }).safeParse(await req.json().catch(() => null));
+  const p = z.object({ id: z.string().min(1), reason: z.string().trim().min(3, "Enter a reason").max(300) }).safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const did = c.diagnostic.id;
   const a = await prisma.diagnosticStaffAdjustment.findFirst({ where: { id: p.data.id, diagnosticId: did, voidedAt: null } });
-  if (!a) return NextResponse.json({ message: "Pawa jayni" }, { status: 404 });
+  if (!a) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const b = await blocked(did, a.month);
   if (b) return NextResponse.json({ message: `Payroll ${b}. Age Reopen korun.` }, { status: 409 });
   await prisma.diagnosticStaffAdjustment.update({ where: { id: a.id }, data: { voidedAt: new Date(), voidedBy: c.user.id } });

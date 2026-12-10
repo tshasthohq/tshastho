@@ -89,7 +89,7 @@ export default function HrDashboard() {
             <div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className={"h-full " + (d.cost.pct > 40 ? "bg-red-500" : d.cost.pct > 30 ? "bg-amber-400" : "bg-emerald-500")} style={{ width: `${Math.min(100, d.cost.pct)}%` }} /></div>
             <div className="text-xs text-slate-500">Revenue-er <b>{d.cost.pct}%</b> staff cost-e jachchhe</div>
           </>
-        ) : <div className="text-xs text-slate-500">Ei mashe ekhono collection nai</div>}
+        ) : <div className="text-xs text-slate-500">No collections this month yet</div>}
       </div>
 
       <div className={ui.card + " space-y-2"}>
@@ -100,7 +100,7 @@ export default function HrDashboard() {
             <span className="text-xs font-semibold text-slate-500">{e.date.slice(5)}</span>
           </div>
         ))}
-        {d.events.length === 0 && <div className="text-sm text-slate-400">Kono jonmodin/anniversary nai</div>}
+        {d.events.length === 0 && <div className="text-sm text-slate-400">No birthdays/anniversaries</div>}
       </div>
     </div>
   );

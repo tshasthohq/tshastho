@@ -29,10 +29,10 @@ export async function PUT(req: Request) {
   const c = await diagCtx(true);
   if (c.error) return c.error;
   const p = z.object({ staffId: z.string(), deviceUserId: z.string().trim().max(40) }).safeParse(await req.json().catch(() => null));
-  if (!p.success) return err("Data thik nai");
+  if (!p.success) return err("Invalid data");
   const did = c.diagnostic.id, { staffId, deviceUserId } = p.data;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id: staffId, diagnosticId: did }, select: { id: true } });
-  if (!staff) return err("Staff pawa jayni", 404);
+  if (!staff) return err("Staff not found", 404);
   if (deviceUserId) {
     const clash = await prisma.diagnosticBiometricMap.findFirst({ where: { diagnosticId: did, deviceUserId, staffId: { not: staffId } }, select: { id: true } });
     if (clash) return err("Ei machine ID onno staff-er sathe linked", 409);

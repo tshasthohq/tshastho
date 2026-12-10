@@ -27,6 +27,7 @@ export function eligibleWhere(): Prisma.BloodDonorWhereInput {
   const c90 = new Date(Date.now() - DONATION_GAP_DAYS.male * DAY);
   const c120 = new Date(Date.now() - DONATION_GAP_DAYS.female * DAY);
   return {
+    verified: true,
     isAvailable: true,
     OR: [
       { lastDonationDate: null },

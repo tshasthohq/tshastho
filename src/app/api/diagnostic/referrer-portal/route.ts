@@ -19,9 +19,9 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const p = z.object({ referrerId: z.string(), action: z.enum(["generate", "revoke"]) }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const ref = await prisma.diagnosticReferrer.findFirst({ where: { id: p.data.referrerId, diagnosticId: c.diagnostic.id } });
-  if (!ref) return NextResponse.json({ message: "Referrer paoa jayni" }, { status: 404 });
+  if (!ref) return NextResponse.json({ message: "Referrer not found" }, { status: 404 });
   const token = p.data.action === "generate" ? crypto.randomBytes(18).toString("base64url") : null;
   await prisma.diagnosticReferrer.update({ where: { id: ref.id }, data: { portalToken: token } });
   await writeAudit(prisma, {

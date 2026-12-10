@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: P) {
   if (c.error) return c.error;
   const { id } = await params;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   const today = dhakaDate();
   const [user, profile, salaryHistory, documents] = await Promise.all([
     prisma.user.findUnique({ where: { id: staff.userId }, select: { name: true, email: true, phone: true } }),
@@ -47,7 +47,7 @@ export async function PUT(req: Request, { params }: P) {
   if (c.error) return c.error;
   const { id } = await params;
   const staff = await prisma.diagnosticStaff.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!staff) return NextResponse.json({ message: "Staff pawa jayni" }, { status: 404 });
+  if (!staff) return NextResponse.json({ message: "Staff not found" }, { status: 404 });
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const { reason, ...rest } = p.data;

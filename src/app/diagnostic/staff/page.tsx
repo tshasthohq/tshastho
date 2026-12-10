@@ -38,7 +38,7 @@ export default function StaffPage() {
     const d = await r.json();
     setBusy(false);
     if (!r.ok) return setMsg(d.message || "Hoyni");
-    setForm(EMPTY); setAdding(false); setMsg("Staff add hoyeche ✓"); load();
+    setForm(EMPTY); setAdding(false); setMsg("Staff added ✓"); load();
   }
 
   function openEdit(s: S) {
@@ -59,7 +59,7 @@ export default function StaffPage() {
     const def = meta.defaults[editRole] ?? [];
     const allow = Array.from(eff).filter((p) => !def.includes(p));
     const deny = def.filter((p) => !eff.has(p));
-    const reason = window.prompt("Change-er karon likhun:");
+    const reason = window.prompt("Reason for change:");
     if (!reason || reason.trim().length < 3) return;
     const body: Record<string, unknown> = { reason, role: editRole, isActive: editActive, allow, deny };
     if (newPw) body.newPassword = newPw;
@@ -80,7 +80,7 @@ export default function StaffPage() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow-lg">
         <div className="flex items-center gap-2 text-lg font-bold"><Users size={20} /> Staff &amp; Roles</div>
-        <div className="text-sm text-white/80">Kon role kon kaj korte parbe, ekhane thik korun</div>
+        <div className="text-sm text-white/80">Set which role can do what here</div>
       </div>
 
       <div className="flex items-center justify-between">
@@ -110,7 +110,7 @@ export default function StaffPage() {
       )}
 
       <div className="space-y-2">
-        {staff.length === 0 && <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">Ekhono kono staff nai</div>}
+        {staff.length === 0 && <div className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">No staff yet</div>}
         {staff.map((s) => (
           <div key={s.id} className={`flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${s.isActive ? "" : "opacity-60"}`}>
             <div>
@@ -138,7 +138,7 @@ export default function StaffPage() {
                 <select className={ui.field} value={editRole} onChange={(e) => changeRole(e.target.value)}>
                   {Object.entries(meta.roles).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select>
-                <div className="mt-1 text-[11px] text-slate-400">Role change korle permission role-er default-e fire jabe, tarpor tick diye alada kora jay</div></div>
+                <div className="mt-1 text-[11px] text-slate-400">Changing the role resets permissions to the role default; you can then tick extra ones individually</div></div>
               {groups.map((g) => (
                 <div key={g}>
                   <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{g}</div>
@@ -150,7 +150,7 @@ export default function StaffPage() {
                   ))}
                 </div>
               ))}
-              <div><label className={ui.label}>Notun password (khali = change hobe na)</label>
+              <div><label className={ui.label}>New password (leave empty to keep unchanged)</label>
                 <input className={ui.field} type="text" value={newPw} onChange={(e) => setNewPw(e.target.value)} /></div>
               <label className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm">
                 <span className="font-medium">Account active</span>

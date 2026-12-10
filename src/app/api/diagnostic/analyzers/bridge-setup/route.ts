@@ -15,10 +15,10 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(true);
   if (c.error) return c.error;
   const p = z.object({ ids: z.array(z.string()).min(1).max(30), server: z.string().url().max(200) }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const list = await prisma.diagnosticAnalyzer.findMany({ where: { id: { in: p.data.ids }, diagnosticId: c.diagnostic.id, isActive: true } });
   const ready = list.filter((a: any) => a.bridgeConfig);
-  if (!ready.length) return NextResponse.json({ message: "Age machine-er Connection set korun" }, { status: 400 });
+  if (!ready.length) return NextResponse.json({ message: "Set up the machine connection first" }, { status: 400 });
   const channels: any[] = [];
   for (const a of ready as any[]) {
     const key = newKey();

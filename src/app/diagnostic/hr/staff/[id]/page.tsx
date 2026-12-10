@@ -86,7 +86,7 @@ function ProfileTab({ id, d, reload }: any) {
   }
   async function save() {
     setBusy(true); setMsg("");
-    try { await api(`/api/diagnostic/hr/staff/${id}`, "PUT", f); setMsg("Save hoyeche ✓"); reload(); } catch (e: any) { setMsg(e.message); }
+    try { await api(`/api/diagnostic/hr/staff/${id}`, "PUT", f); setMsg("Saved ✓"); reload(); } catch (e: any) { setMsg(e.message); }
     setBusy(false);
   }
   return (
@@ -140,7 +140,7 @@ function SalaryTab({ id, d, reload }: any) {
   );
   async function save() {
     setBusy(true); setMsg("");
-    try { await api(`/api/diagnostic/hr/staff/${id}/salary`, "POST", f); setMsg("Notun salary structure save hoyeche ✓"); setF({ ...f, reason: "" }); reload(); } catch (e: any) { setMsg(e.message); }
+    try { await api(`/api/diagnostic/hr/staff/${id}/salary`, "POST", f); setMsg("New salary structure saved ✓"); setF({ ...f, reason: "" }); reload(); } catch (e: any) { setMsg(e.message); }
     setBusy(false);
   }
   const t = f.salaryType;
@@ -158,7 +158,7 @@ function SalaryTab({ id, d, reload }: any) {
         {t === "DAILY" && N("dailyRate", "Daily rate")}
         {t === "HOURLY" && N("hourlyRate", "Hourly rate")}
         {t === "PER_SHIFT" && N("shiftRate", "Per shift rate")}
-        {t === "COMMISSION" && <div className="text-sm text-slate-500">Shudhu incentive/commission-e (Phase 2-te hishab hobe)</div>}
+        {t === "COMMISSION" && <div className="text-sm text-slate-500">Incentive/commission only (calculated in Phase 2)</div>}
         {["MONTHLY", "HYBRID"].includes(t) && <div className="text-sm font-bold text-emerald-700">Gross: {money(gross(f))}</div>}
         <div><label className={ui.label}>Karon (increment / promotion...) *</label><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} className={ui.field} /></div>
         {msg && <div className="text-sm font-semibold text-blue-700">{msg}</div>}
@@ -168,11 +168,11 @@ function SalaryTab({ id, d, reload }: any) {
       {d.salaryHistory.map((s: any) => (
         <div key={s.id} className={ui.card + " !p-3 text-sm"}>
           <div className="flex justify-between font-bold"><span>{s.effectiveFrom} · {s.salaryType}</span>
-            <span>{["MONTHLY", "HYBRID"].includes(s.salaryType) ? money(gross(s)) : s.salaryType === "DAILY" ? money(s.dailyRate) + "/din" : s.salaryType === "HOURLY" ? money(s.hourlyRate) + "/ghonta" : s.salaryType === "PER_SHIFT" ? money(s.shiftRate) + "/shift" : "—"}</span></div>
+            <span>{["MONTHLY", "HYBRID"].includes(s.salaryType) ? money(gross(s)) : s.salaryType === "DAILY" ? money(s.dailyRate) + "/day" : s.salaryType === "HOURLY" ? money(s.hourlyRate) + "/hour" : s.salaryType === "PER_SHIFT" ? money(s.shiftRate) + "/shift" : "—"}</span></div>
           {s.reason && <div className="text-xs text-slate-500">{s.reason}</div>}
         </div>
       ))}
-      {d.salaryHistory.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Ekhono salary structure nai</div>}
+      {d.salaryHistory.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No salary structure yet</div>}
     </div>
   );
 }
@@ -184,7 +184,7 @@ function DocsTab({ id, d, reload }: any) {
   const [msg, setMsg] = useState("");
   async function add() {
     setMsg("");
-    if (!file || !f.title) return setMsg("Title ar file dorkar");
+    if (!file || !f.title) return setMsg("Title and file are required");
     setBusy(true);
     try {
       const fileUrl = await upload(file, file.name);
@@ -194,7 +194,7 @@ function DocsTab({ id, d, reload }: any) {
     setBusy(false);
   }
   async function voidDoc(docId: string) {
-    const reason = prompt("Muchhar karon likhun");
+    const reason = prompt("Reason for deleting");
     if (!reason) return;
     try { await api(`/api/diagnostic/hr/staff/${id}/documents`, "PATCH", { docId, reason }); reload(); } catch (e: any) { alert(e.message); }
   }
@@ -222,7 +222,7 @@ function DocsTab({ id, d, reload }: any) {
           <button onClick={() => voidDoc(x.id)} className="text-red-500"><Trash2 size={16} /></button>
         </div>
       ))}
-      {d.documents.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Kono document nai</div>}
+      {d.documents.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No documents</div>}
     </div>
   );
 }

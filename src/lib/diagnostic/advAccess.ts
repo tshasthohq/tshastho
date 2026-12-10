@@ -10,7 +10,7 @@ export async function advCtx(): Promise<{ err?: NextResponse; c?: any; mgr?: any
   if (c.error) return { err: c.error };
   if (!c.staff) return { c };
   const mgr = staffCan(String(c.staff.role), c.staff.permissions, "hr.manage") ? c.staff : null;
-  if (!mgr) return { err: NextResponse.json({ message: "Permission nai" }, { status: 403 }) };
+  if (!mgr) return { err: NextResponse.json({ message: "No permission" }, { status: 403 }) };
   const pol: any = await resolvePolicy(c.diagnostic.id, { date: dhakaDate(), branchId: mgr.branchId || null });
   if (pol.approval?.advance !== "MANAGER")
     return { err: NextResponse.json({ message: "Advance shudhu owner dite pare" }, { status: 403 }) };

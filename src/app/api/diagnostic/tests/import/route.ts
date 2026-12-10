@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     if (creates.length) await prisma.diagnosticTest.createMany({ data: creates, skipDuplicates: true });
   } catch (e) {
     console.error("Import error:", e);
-    return NextResponse.json({ message: "Import fail hoyeche" }, { status: 500 });
+    return NextResponse.json({ message: "Import failed" }, { status: 500 });
   }
 
   return NextResponse.json({

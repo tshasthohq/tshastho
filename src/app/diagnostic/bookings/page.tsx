@@ -96,7 +96,7 @@ export default function BookingsPage() {
       {msg && <div className={ui.card + " text-sm text-rose-600"}>{msg}</div>}
 
       <div className="space-y-3">
-        {list.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono booking nai</div>}
+        {list.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No bookings</div>}
         {list.map((b) => {
           const items: any[] = Array.isArray(b.items) ? b.items : [];
           const open = b.status === "PENDING" || b.status === "CONFIRMED";
@@ -127,7 +127,7 @@ export default function BookingsPage() {
                 {b.note && <div className="text-xs text-slate-500 truncate max-w-[60%]">Note: {b.note}</div>}
               </div>
               {b.cancelReason && <div className="text-xs text-rose-600">Karon: {b.cancelReason}</div>}
-              {b.orderId && <div className="text-xs text-emerald-700">Order toiri hoyeche</div>}
+              {b.orderId && <div className="text-xs text-emerald-700">Order created</div>}
               {open && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   {b.status === "PENDING" && <button disabled={busy} className={ui.btn} onClick={() => act(b, "CONFIRM")}>Confirm</button>}

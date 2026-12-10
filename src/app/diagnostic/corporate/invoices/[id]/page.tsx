@@ -37,7 +37,7 @@ export default function CorpInvoice() {
     if (!reason) return;
     const r = await fetch(`/api/diagnostic/corporate/invoices?id=${id}`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) });
     const j = await r.json().catch(() => ({}));
-    setMsg(r.ok ? "✅ Void hoyeche" : "❌ " + (j.message || "Error")); load();
+    setMsg(r.ok ? "✅ Voided" : "❌ " + (j.message || "Error")); load();
   }
 
   if (loading || !user) return <p className="p-6 text-slate-500">Loading...</p>;

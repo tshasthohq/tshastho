@@ -91,7 +91,7 @@ export default function InventoryPage() {
     const { ok, j } = await call("/api/diagnostic/inventory/" + sel, "PATCH", body);
     setBusy(false);
     if (!ok) return setMsg(j.message || "Hoyni");
-    setMsg("Save hoyeche"); refresh();
+    setMsg("Saved"); refresh();
   }
   async function addMap() {
     setBusy(true); setMsg("");
@@ -115,7 +115,7 @@ export default function InventoryPage() {
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white flex items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-lg font-semibold"><Boxes size={20} /> Inventory</div>
-          <div className="text-sm opacity-90">Reagent, consumable, lot ar expiry</div>
+          <div className="text-sm opacity-90">Reagents, consumables, lots and expiry</div>
         </div>
         {canManage && <button className="rounded-2xl bg-white/20 px-4 py-2 text-sm font-semibold" onClick={() => setAdd({ name: "", code: "", category: "REAGENT", unit: "ml", minLevel: "", costPerUnit: "", supplier: "", openingQty: "", lotNo: "", expiryDate: "" })}><Plus size={14} className="inline mr-1" />New</button>}
       </div>
@@ -148,16 +148,16 @@ export default function InventoryPage() {
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={(tab === t ? ui.btn : ui.btnGhost) + " whitespace-nowrap"}>{t === "OUT" ? "Out of stock" : t[0] + t.slice(1).toLowerCase()}</button>)}
       </div>
-      <input className={ui.field} placeholder="Nam / code khujun" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className={ui.field} placeholder="Search name / code" value={q} onChange={(e) => setQ(e.target.value)} />
 
       <div className="space-y-2">
-        {items.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono item nai</div>}
+        {items.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No items</div>}
         {items.map((i) => (
           <button key={i.id} onClick={() => setSel(i.id)} className={ui.card + " w-full text-left flex items-start justify-between gap-3"}>
             <div className="min-w-0">
               <div className="font-semibold text-sm">{i.name} {i.code && <span className="text-xs text-slate-400">{i.code}</span>}</div>
               <div className="text-xs text-slate-500">{i.category}{i.minLevel > 0 ? " · min " + fmt(i.minLevel) : ""}</div>
-              {i.nearestExpiry && <div className={"text-xs " + (i.expired ? "text-rose-600 font-semibold" : "text-amber-600")}>{i.expired ? "Expired batch ache: " : "Expiry: "}{i.nearestExpiry}</div>}
+              {i.nearestExpiry && <div className={"text-xs " + (i.expired ? "text-rose-600 font-semibold" : "text-amber-600")}>{i.expired ? "Expired batch: " : "Expiry: "}{i.nearestExpiry}</div>}
             </div>
             <div className="text-right shrink-0">
               <div className={"font-black " + (i.out ? "text-rose-600" : i.low ? "text-amber-600" : "text-slate-900")}>{fmt(i.stock)} <span className="text-xs font-normal text-slate-400">{i.unit}</span></div>
@@ -181,14 +181,14 @@ export default function InventoryPage() {
 
             <div>
               <div className="text-sm font-semibold mb-1">Batch / lot</div>
-              {det.batches.length === 0 && <div className="text-xs text-slate-400">Kono batch nai</div>}
+              {det.batches.length === 0 && <div className="text-xs text-slate-400">No batches</div>}
               {det.batches.map((b: any) => (
                 <div key={b.id} className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 mb-1 text-sm">
                   <div>
                     <div>{b.lotNo || "No lot"} · baki <b>{fmt(b.qtyLeft)}</b></div>
-                    <div className={"text-xs " + (b.expiryDate && b.expiryDate < td ? "text-rose-600 font-semibold" : "text-slate-400")}>{b.expiryDate ? "Expiry " + b.expiryDate + (b.expiryDate < td ? " (expired)" : "") : "Expiry nai"}</div>
+                    <div className={"text-xs " + (b.expiryDate && b.expiryDate < td ? "text-rose-600 font-semibold" : "text-slate-400")}>{b.expiryDate ? "Expiry " + b.expiryDate + (b.expiryDate < td ? " (expired)" : "") : "No expiry"}</div>
                   </div>
-                  {det.canManage && <button className="text-xs text-rose-600 underline" onClick={() => { const k = window.confirm("Expired hishebe bad dite chan? (Cancel dile Waste hishebe)") ? "EXPIRED" : "WASTE"; stock({ action: "DISCARD_BATCH", batchId: b.id, kind: k }, "Batch bad dewa hoyeche"); }}>Discard</button>}
+                  {det.canManage && <button className="text-xs text-rose-600 underline" onClick={() => { const k = window.confirm("Write off as expired? (Cancel to record as Waste)") ? "EXPIRED" : "WASTE"; stock({ action: "DISCARD_BATCH", batchId: b.id, kind: k }, "Batch discarded"); }}>Discard</button>}
                 </div>
               ))}
             </div>
@@ -208,7 +208,7 @@ export default function InventoryPage() {
                     const body: any = { action: "IN", qty: Number(fin.qty) };
                     if (fin.lotNo) body.lotNo = fin.lotNo; if (fin.expiryDate) body.expiryDate = fin.expiryDate;
                     if (num(fin.costPerUnit) !== undefined) body.costPerUnit = num(fin.costPerUnit); if (fin.supplier) body.supplier = fin.supplier;
-                    const j = await stock(body, "Stock add hoyeche"); if (j) setFin({ qty: "", lotNo: "", expiryDate: "", costPerUnit: "", supplier: "", note: "" });
+                    const j = await stock(body, "Stock added"); if (j) setFin({ qty: "", lotNo: "", expiryDate: "", costPerUnit: "", supplier: "", note: "" });
                   }}>Stock add</button>
                 </div>
 
@@ -219,16 +219,16 @@ export default function InventoryPage() {
                     <input className={ui.field + " col-span-2"} placeholder="Note" value={fout.note} onChange={(e) => setFout({ ...fout, note: e.target.value })} />
                   </div>
                   <div className="flex gap-2">
-                    <button disabled={busy || !num(fout.qty)} className={ui.btn} onClick={async () => { const j = await stock({ action: "USE", qty: Number(fout.qty), note: fout.note || null }, "Khoroch record hoyeche"); if (j) setFout({ qty: "", note: "" }); }}>Use</button>
-                    <button disabled={busy || !num(fout.qty)} className={ui.btnGhost} onClick={async () => { const j = await stock({ action: "WASTE", qty: Number(fout.qty), note: fout.note || null }, "Waste record hoyeche"); if (j) setFout({ qty: "", note: "" }); }}>Waste</button>
+                    <button disabled={busy || !num(fout.qty)} className={ui.btn} onClick={async () => { const j = await stock({ action: "USE", qty: Number(fout.qty), note: fout.note || null }, "Expense recorded"); if (j) setFout({ qty: "", note: "" }); }}>Use</button>
+                    <button disabled={busy || !num(fout.qty)} className={ui.btnGhost} onClick={async () => { const j = await stock({ action: "WASTE", qty: Number(fout.qty), note: fout.note || null }, "Waste recorded"); if (j) setFout({ qty: "", note: "" }); }}>Waste</button>
                   </div>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 p-3 space-y-2">
                   <div className="text-sm font-semibold">Physical count</div>
                   <div className="flex gap-2">
-                    <input className={ui.field} type="number" placeholder={"Asholey koto " + it.unit + " ache"} value={counted} onChange={(e) => setCounted(e.target.value)} />
-                    <button disabled={busy || counted === ""} className={ui.btn + " whitespace-nowrap"} onClick={async () => { const j = await stock({ action: "COUNT", counted: Number(counted) }, "Count adjust hoyeche"); if (j) setCounted(""); }}>Adjust</button>
+                    <input className={ui.field} type="number" placeholder={"Actual count (" + it.unit + ")"} value={counted} onChange={(e) => setCounted(e.target.value)} />
+                    <button disabled={busy || counted === ""} className={ui.btn + " whitespace-nowrap"} onClick={async () => { const j = await stock({ action: "COUNT", counted: Number(counted) }, "Count adjusted"); if (j) setCounted(""); }}>Adjust</button>
                   </div>
                 </div>
               </>
@@ -236,7 +236,7 @@ export default function InventoryPage() {
 
             <div className="rounded-2xl border border-slate-200 p-3 space-y-2">
               <div className="text-sm font-semibold">Kon test-e koto khoroch</div>
-              {det.mappings.length === 0 && <div className="text-xs text-slate-400">Kono mapping nai. Mapping thakle lab-e result enter hole auto deduct hobe.</div>}
+              {det.mappings.length === 0 && <div className="text-xs text-slate-400">No mapping. With a mapping, stock is deducted automatically when a lab result is entered.</div>}
               {det.mappings.map((m: any) => (
                 <div key={m.id} className="flex items-center justify-between text-sm">
                   <span>{m.testName} <span className="text-slate-400">× {fmt(m.qtyPerTest)} {it.unit}</span></span>
@@ -274,7 +274,7 @@ export default function InventoryPage() {
 
             <div>
               <div className="text-sm font-semibold mb-1">History</div>
-              {det.moves.length === 0 && <div className="text-xs text-slate-400">Kono history nai</div>}
+              {det.moves.length === 0 && <div className="text-xs text-slate-400">No history</div>}
               {det.moves.map((m: any) => (
                 <div key={m.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs">
                   <div className="min-w-0">

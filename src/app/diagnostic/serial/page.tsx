@@ -39,10 +39,10 @@ export default function SerialDeskPage() {
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 3000); };
   const book = async (s: any) => {
     const f = form[s.scheduleId] || {};
-    if (!f.name) return flash("Rogir naam din");
+    if (!f.name) return flash("Enter the patient name");
     const r = await fetch("/api/diagnostic/serial", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scheduleId: s.scheduleId, date, name: f.name, phone: f.phone || undefined, collectNow: !!f.collect }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return flash(j.message || "Serial dewa jayni");
+    if (!r.ok) return flash(j.message || "Could not issue the serial");
     setForm({ ...form, [s.scheduleId]: {} });
     await load();
     printToken(s, { serialNo: j.serialNo, time: j.time, name: f.name, phone: f.phone, fee: s.fee, feeCollected: !!f.collect }, date);
@@ -59,7 +59,7 @@ export default function SerialDeskPage() {
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl px-3 py-2 text-sm text-slate-800" />
       </div>
       {msg && <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{msg}</div>}
-      {sessions.length === 0 && <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-slate-500">Ei din-e kono doctor-er schedule nai</div>}
+      {sessions.length === 0 && <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-slate-500">No doctor schedule on this day</div>}
       {sessions.map((s) => {
         const f = form[s.scheduleId] || {};
         const live = s.appointments.filter((a: any) => !["CANCELLED", "NO_SHOW"].includes(a.status));
@@ -74,7 +74,7 @@ export default function SerialDeskPage() {
             </div>
             {!s.onLeave && (
               <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-5">
-                <input className={inp} placeholder="Rogir naam" value={f.name || ""} onChange={(e) => setForm({ ...form, [s.scheduleId]: { ...f, name: e.target.value } })} />
+                <input className={inp} placeholder="Patient name" value={f.name || ""} onChange={(e) => setForm({ ...form, [s.scheduleId]: { ...f, name: e.target.value } })} />
                 <input className={inp} placeholder="Phone" value={f.phone || ""} onChange={(e) => setForm({ ...form, [s.scheduleId]: { ...f, phone: e.target.value } })} />
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.collect} onChange={(e) => setForm({ ...form, [s.scheduleId]: { ...f, collect: e.target.checked } })} />Fee nilam</label>
                 <button onClick={() => book(s)} className="col-span-2 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 px-3 py-2 text-sm font-semibold text-white md:col-span-2">Serial dao + Token print</button>

@@ -39,7 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (c.error) return c.error;
   const { id } = await params;
   const i = await info(c, id, req);
-  if (!i) return NextResponse.json({ message: "Order paoa jayni" }, { status: 404 });
+  if (!i) return NextResponse.json({ message: "Order not found" }, { status: 404 });
   return NextResponse.json({
     success: true,
     orderNo: i.order.orderNo,
@@ -67,11 +67,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const { id } = await params;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Channel thik kore din" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Choose a valid channel" }, { status: 400 });
   const d = p.data;
   const i = await info(c, id, req);
-  if (!i) return NextResponse.json({ message: "Order paoa jayni" }, { status: 404 });
-  if (i.ready === 0) return NextResponse.json({ message: "Kono verified report nai" }, { status: 400 });
+  if (!i) return NextResponse.json({ message: "Order not found" }, { status: 404 });
+  if (i.ready === 0) return NextResponse.json({ message: "No verified report" }, { status: 400 });
 
   let override = false;
   if (i.locked) {
@@ -80,7 +80,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     if (!isOwner(c)) return NextResponse.json({ message: "Due thakle shudhu owner override korte pare" }, { status: 403 });
     if (!d.overrideReason || d.overrideReason.length < 3) {
-      return NextResponse.json({ message: "Override-er karon likhun (min 3 okkhor)" }, { status: 400 });
+      return NextResponse.json({ message: "Enter a reason for the override (min 3 characters)" }, { status: 400 });
     }
     override = true;
   }

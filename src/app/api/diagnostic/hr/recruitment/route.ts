@@ -16,18 +16,14 @@ export async function GET(req: Request) {
   const bid = mgr ? mgr.branchId || "__none__" : null;
 
   if (view === "openings") {
-    const openings = await prisma.diagnosticJobOpening.findMany({
+    const [openings, grouped] = await Promise.all([prisma.diagnosticJobOpening.findMany({
       where: { diagnosticId: did, ...(bid ? { branchId: bid } : {}) },
       orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 200,
-    });
-    const cands = await prisma.diagnosticCandidate.findMany({
-      where: { diagnosticId: did, openingId: { in: openings.map((o) => o.id) } },
-      select: { openingId: true, stage: true }, take: 5000,
-    });
+    }), (prisma.diagnosticCandidate as any).groupBy({ by: ["openingId", "stage"], where: { diagnosticId: did, ...(bid ? { opening: { branchId: bid } } : {}) }, _count: { _all: true } }) as Promise<any[]>]);
     const counts: Record<string, Record<string, number>> = {};
-    for (const x of cands) {
+    for (const x of grouped as any[]) {
       const m = counts[x.openingId] || (counts[x.openingId] = {});
-      m[x.stage] = (m[x.stage] || 0) + 1;
+      m[x.stage] = x._count._all;
     }
     return NextResponse.json({ diagnosticId: did, openings: openings.map((o) => ({ ...o, counts: counts[o.id] || {} })) });
   }
@@ -39,7 +35,7 @@ export async function GET(req: Request) {
     if (oid) where.openingId = oid;
     const q = (u.searchParams.get("q") || "").trim();
     if (q) where.OR = [{ name: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }];
-    const rows = await prisma.diagnosticCandidate.findMany({
+    const rows = await prisma.diagnosticCandidate.findMany({ relationLoadStrategy: "join",
       where, orderBy: { createdAt: "desc" }, take: 1000,
       include: { opening: { select: { title: true } }, interviews: { select: { id: true, status: true, scheduledDate: true, result: true } } },
     });
@@ -51,7 +47,7 @@ export async function GET(req: Request) {
     where: { id: id || "", diagnosticId: did },
     include: { opening: { select: { title: true, branchId: true } }, interviews: { orderBy: { round: "asc" } } },
   });
-  if (!row) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+  if (!row) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (bid && row.opening.branchId !== bid) return NextResponse.json({ message: "Onno branch" }, { status: 403 });
   return NextResponse.json({ candidate: row });
 }
@@ -89,7 +85,7 @@ export async function POST(req: Request) {
   const c = a.c, mgr = a.mgr;
   const did = c.diagnostic.id as string;
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d = p.data;
   const log = (id: string, label: string, action: string, reason?: string) =>
     writeAudit(prisma, { diagnosticId: did, entity: "RECRUITMENT", entityId: id, entityLabel: label, action, user: c.user, reason } as any);
@@ -99,7 +95,7 @@ export async function POST(req: Request) {
     let branchId: string | null = mgr ? mgr.branchId || null : d.branchId || null;
     if (branchId) {
       const b = await prisma.diagnosticBranch.findFirst({ where: { id: branchId, diagnosticId: did }, select: { id: true } });
-      if (!b) return NextResponse.json({ message: "Branch paowa jayni" }, { status: 400 });
+      if (!b) return NextResponse.json({ message: "Branch not found" }, { status: 400 });
     }
     const row = await prisma.diagnosticJobOpening.create({
       data: {
@@ -115,7 +111,7 @@ export async function POST(req: Request) {
   if (d.action === "ADD_CANDIDATE") {
     if (!d.openingId || !d.name || !d.phone) return NextResponse.json({ message: "Opening, nam, phone din" }, { status: 400 });
     const op = await prisma.diagnosticJobOpening.findFirst({ where: { id: d.openingId, diagnosticId: did } });
-    if (!op) return NextResponse.json({ message: "Opening paowa jayni" }, { status: 404 });
+    if (!op) return NextResponse.json({ message: "Opening not found" }, { status: 404 });
     if (mgr && op.branchId !== mgr.branchId) return NextResponse.json({ message: "Onno branch-er opening" }, { status: 403 });
     try {
       const row = await prisma.diagnosticCandidate.create({
@@ -127,7 +123,7 @@ export async function POST(req: Request) {
       await log(row.id, d.name, "CREATE", "candidate for " + op.title);
       return NextResponse.json({ success: true, id: row.id });
     } catch (e: any) {
-      if (e?.code === "P2002") return NextResponse.json({ message: "Ei phone ei opening-e age-i ache" }, { status: 409 });
+      if (e?.code === "P2002") return NextResponse.json({ message: "This phone is already on this opening" }, { status: 409 });
       return NextResponse.json({ message: "Save hoyni" }, { status: 500 });
     }
   }
@@ -135,7 +131,7 @@ export async function POST(req: Request) {
   // SCHEDULE
   if (!d.candidateId || !d.scheduledDate) return NextResponse.json({ message: "Candidate ar tarikh din" }, { status: 400 });
   const cand = await prisma.diagnosticCandidate.findFirst({ where: { id: d.candidateId, diagnosticId: did }, include: { opening: { select: { branchId: true } } } });
-  if (!cand) return NextResponse.json({ message: "Candidate paowa jayni" }, { status: 404 });
+  if (!cand) return NextResponse.json({ message: "Candidate not found" }, { status: 404 });
   if (mgr && cand.opening.branchId !== mgr.branchId) return NextResponse.json({ message: "Onno branch" }, { status: 403 });
   if (cand.stage === "HIRED" || cand.stage === "REJECTED") return NextResponse.json({ message: "Ei candidate-er interview nibe na" }, { status: 409 });
   const round = (await prisma.diagnosticInterview.count({ where: { candidateId: cand.id } })) + 1;

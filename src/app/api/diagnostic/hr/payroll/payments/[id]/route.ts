@@ -12,11 +12,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (c.error) return c.error;
   { const pg = await pinGate(c, req); if (pg) return pg; }
   const { id } = await params;
-  const p = z.object({ reason: z.string().trim().min(3, "Karon likhun").max(300) }).safeParse(await req.json().catch(() => null));
+  const p = z.object({ reason: z.string().trim().min(3, "Enter a reason").max(300) }).safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const did = c.diagnostic.id;
   const pm = await prisma.diagnosticPayrollPayment.findFirst({ where: { id, diagnosticId: did, voidedAt: null } });
-  if (!pm) return NextResponse.json({ message: "Payment pawa jayni" }, { status: 404 });
+  if (!pm) return NextResponse.json({ message: "Payment not found" }, { status: 404 });
   const line = await prisma.diagnosticPayrollLine.findUnique({ where: { id: pm.lineId } });
   const now = new Date();
   await prisma.$transaction(async (tx) => {

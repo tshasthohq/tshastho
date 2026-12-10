@@ -31,7 +31,7 @@ export default function PatientTimeline() {
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow">
         <h1 className="text-xl font-bold">{p.name}</h1>
-        <p className="text-sm opacity-90">{p.patientNo} · {p.age != null ? `${p.age}${p.ageUnit}` : ""} {p.gender || ""} · {p.phone || "phone nai"}</p>
+        <p className="text-sm opacity-90">{p.patientNo} · {p.age != null ? `${p.age}${p.ageUnit}` : ""} {p.gender || ""} · {p.phone || "no phone"}</p>
         {p.address && <p className="text-xs opacity-80">{p.address}</p>}
       </div>
       <div className="grid grid-cols-4 gap-2">
@@ -40,7 +40,7 @@ export default function PatientTimeline() {
         ))}
       </div>
       <div className="space-y-2 rounded-2xl bg-white p-4 shadow">
-        {d.events.length === 0 && <div className="text-sm text-slate-500">Kono history nai</div>}
+        {d.events.length === 0 && <div className="text-sm text-slate-500">No history</div>}
         {d.events.map((e: any, i: number) => (
           <div key={i} className="flex gap-3">
             <div className="flex flex-col items-center"><span className={`mt-1 h-2.5 w-2.5 rounded-full ${COL[e.type] || "bg-slate-400"}`} /><span className="w-px flex-1 bg-slate-200" /></div>

@@ -79,7 +79,7 @@ export default function LetterheadPage() {
         <h2 className="text-lg font-black text-slate-800">Test method / analyzer line</h2>
         <p className={ui.sub}>Prottek test-er report-e "Method: ..." hishebe dekhabe. Jemon: Automated Haematology Analyzer (Spinreact Spinecell 3) &amp; verified manually.</p>
         <div className={ui.card + " mt-3 space-y-4"}>
-          {tests.length === 0 && <p className="text-sm text-slate-500">Result template ache emon kono test nai.</p>}
+          {tests.length === 0 && <p className="text-sm text-slate-500">No test has a result template.</p>}
           {tests.map((t) => (
             <div key={t.id}>
               <label className={ui.label}>{t.name} ({t.code})</label>

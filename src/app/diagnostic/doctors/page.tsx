@@ -34,7 +34,7 @@ export default function DiagDoctorsPage() {
       <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow">
         <div>
           <h1 className="text-xl font-bold">Chamber Doctors</h1>
-          <p className="text-sm opacity-90">Center-e boshe jara, tader schedule ar rent</p>
+          <p className="text-sm opacity-90">Doctors who sit at the center: schedule and rent</p>
         </div>
         <div className="flex gap-2">
           <button onClick={() => setAdd("link")} className="rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold hover:bg-white/30">+ Registered doctor</button>
@@ -55,7 +55,7 @@ export default function DiagDoctorsPage() {
             </div>
             <div className="mt-2 text-xs text-slate-500">Room: {r.room || "—"}</div>
             <div className="mt-2 flex flex-wrap gap-1">
-              {r.schedules.length === 0 && <span className="text-xs text-rose-500">Schedule nai</span>}
+              {r.schedules.length === 0 && <span className="text-xs text-rose-500">No schedule</span>}
               {r.schedules.map((s: any) => <span key={s.id} className="rounded-lg bg-teal-50 px-2 py-1 text-[11px] text-teal-700">{s.dayOfWeek.slice(0, 3)} {s.startTime}-{s.endTime}</span>)}
             </div>
             <div className="mt-3 flex gap-2">
@@ -69,7 +69,7 @@ export default function DiagDoctorsPage() {
         {rows.length === 0 && <div className="col-span-full rounded-2xl border border-dashed p-8 text-center text-sm text-slate-500">Ekhono kono doctor jora hoyni</div>}
       </div>
 
-      {add && <AddModal mode={add} onClose={() => setAdd(null)} onDone={() => { setAdd(null); load(); flash("Doctor jora hoyeche"); }} />}
+      {add && <AddModal mode={add} onClose={() => setAdd(null)} onDone={() => { setAdd(null); load(); flash("Doctor added"); }} />}
 
       {edit && (
         <Modal title={`Rent / Room — ${edit.name}`} onClose={() => setEdit(null)}>
@@ -83,7 +83,7 @@ export default function DiagDoctorsPage() {
             <input type="number" className={inp} value={edit.rentAmount} onChange={(e) => setEdit({ ...edit, rentAmount: e.target.value })} /></>)}
           <button onClick={async () => {
             const r = await fetch(`/api/diagnostic/doctors?id=${edit.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: edit.room || "", rentType: edit.rentType, rentAmount: Number(edit.rentAmount) || 0 }) });
-            if (r.ok) { setEdit(null); load(); flash("Save hoyeche"); } else flash("Save hoyni");
+            if (r.ok) { setEdit(null); load(); flash("Saved"); } else flash("Could not save");
           }} className="mt-3 w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Save</button>
         </Modal>
       )}
@@ -109,7 +109,7 @@ export default function DiagDoctorsPage() {
             const body = { schedules: sch.rows.map((s) => ({ ...s, consultationFee: Number(s.consultationFee) || 0, maxSerials: s.maxSerials || null, slotDuration: Number(s.slotDuration) || 10 })) };
             const r = await fetch(`/api/diagnostic/doctors/${sch.link.id}/schedule`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
             const j = await r.json().catch(() => ({}));
-            if (r.ok) { setSch(null); load(); flash("Schedule save hoyeche"); } else flash(j.message || "Save hoyni");
+            if (r.ok) { setSch(null); load(); flash("Schedule saved"); } else flash(j.message || "Could not save");
           }} className="mt-3 w-full rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 py-2 font-semibold text-white">Save schedule</button>
         </Modal>
       )}
@@ -145,7 +145,7 @@ function AddModal({ mode, onClose, onDone }: { mode: "link" | "create"; onClose:
     const body = mode === "link" ? { action: "link", doctorId: pick?.id, ...base } : { action: "create", fullName: f.fullName, degrees: f.degrees || undefined, specialty: f.specialty, phone: f.phone || undefined, consultationFee: Number(f.consultationFee) || 0, ...base };
     const r = await fetch("/api/diagnostic/doctors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) onDone(); else setErr(j.message || "Save hoyni");
+    if (r.ok) onDone(); else setErr(j.message || "Could not save");
   };
   return (
     <Modal title={mode === "link" ? "Registered doctor jora" : "Notun doctor (quick add)"} onClose={onClose}>

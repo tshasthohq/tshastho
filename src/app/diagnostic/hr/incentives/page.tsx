@@ -20,7 +20,7 @@ const MODE: Record<string, string> = { PER_UNIT: "Protiti unit-e ৳", PERCENT: 
 const PRESETS = [
   { label: "Receptionist: 300-r upor order-e ৳5", v: { name: "Order bonus", metric: "ORDERS", mode: "PER_UNIT", amount: "5", threshold: "300", slabs: "" } },
   { label: "Pathologist verify slab", v: { name: "Verify slab", metric: "VERIFIED", mode: "SLAB", amount: "0", threshold: "0", slabs: "200:2000\n300:4000" } },
-  { label: "Collection-er 1%", v: { name: "Collection commission", metric: "COLLECTION", mode: "PERCENT", amount: "1", threshold: "0", slabs: "" } },
+  { label: "1% of collection", v: { name: "Collection commission", metric: "COLLECTION", mode: "PERCENT", amount: "1", threshold: "0", slabs: "" } },
   { label: "Score 90+ bonus", v: { name: "Top performer", metric: "SCORE", mode: "SLAB", amount: "0", threshold: "0", slabs: "80:1000\n90:2000" } },
 ];
 const EMPTY: any = { name: "", scopeRole: "", scopeStaffId: "", metric: "ORDERS", mode: "PER_UNIT", amount: "", threshold: "0", slabs: "", minScore: "", capAmount: "", effectiveFrom: today() };
@@ -67,12 +67,12 @@ export default function IncentivesPage() {
         amount: Number(f.amount || 0), threshold: Number(f.threshold || 0), slabs,
         minScore: f.minScore === "" ? null : Number(f.minScore), capAmount: f.capAmount === "" ? null : Number(f.capAmount), effectiveFrom: f.effectiveFrom,
       });
-      setF(EMPTY); setMsg("Rule save hoyeche ✓"); loadRules(); loadPrev();
+      setF(EMPTY); setMsg("Rule saved ✓"); loadRules(); loadPrev();
     } catch (e: any) { setMsg(e.message); }
   }
   async function toggle(r: any) { try { await api("/api/diagnostic/hr/incentives", "PATCH", { id: r.id, isActive: !r.isActive }); loadRules(); loadPrev(); } catch (e: any) { setMsg(e.message); } }
   async function apply() {
-    if (!confirm(`${month} mash-er incentive payroll-e jure dibo? Ager auto incentive replace hobe.`)) return;
+    if (!confirm(`${month} incentives: add to payroll? Previous auto incentives will be replaced.`)) return;
     setBusy(true); setMsg("");
     try { const r = await api("/api/diagnostic/hr/incentives/run", "POST", { month }); setMsg(`${r.count} ta incentive (${money(r.total)}) payroll-e joreche ✓. Payroll-e giye "Abar generate" chapun.`); } catch (e: any) { setMsg(e.message); }
     setBusy(false);
@@ -83,11 +83,11 @@ export default function IncentivesPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
       <Link href="/diagnostic/hr" className="flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeft size={14} /> Staff HR</Link>
-      <div><h1 className={ui.h1}>Incentive</h1><p className={ui.sub}>Rule banan, preview dekhun, payroll-e auto jure din</p></div>
+      <div><h1 className={ui.h1}>Incentive</h1><p className={ui.sub}>Create rules, preview, then add to payroll automatically</p></div>
       {msg && <div className="rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-700">{msg}</div>}
 
       <div className={ui.card + " space-y-3"}>
-        <div className="font-bold">Preview ar apply</div>
+        <div className="font-bold">Preview and apply</div>
         <div className="flex gap-2">
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={ui.field} />
           <button onClick={apply} disabled={busy || !prev?.items?.length} className={ui.btn + " flex items-center gap-1 whitespace-nowrap disabled:opacity-50"}>{busy ? <Loader2 className="animate-spin" size={14} /> : <Sparkles size={14} />} Payroll-e apply</button>
@@ -103,7 +103,7 @@ export default function IncentivesPage() {
                 ))}
               </div>
             ))}
-            {prev.items.length === 0 && <div className="text-sm text-slate-500">Ei mashe kono incentive hoyni (rule nai ba shorto puron hoyni)</div>}
+            {prev.items.length === 0 && <div className="text-sm text-slate-500">No incentives this month (no rule, or conditions not met)</div>}
           </div>
         )}
       </div>
@@ -116,7 +116,7 @@ export default function IncentivesPage() {
             <button onClick={() => toggle(r)} className={ui.btnGhost}>{r.isActive ? "Off" : "On"}</button>
           </div>
         ))}
-        {rules.length === 0 && <div className={ui.card + " text-center text-slate-500"}>Ekhono kono rule nai</div>}
+        {rules.length === 0 && <div className={ui.card + " text-center text-slate-500"}>No rules yet</div>}
       </div>
 
       <div className={ui.card + " space-y-3"}>
@@ -124,9 +124,9 @@ export default function IncentivesPage() {
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => <button key={p.label} onClick={() => setF({ ...f, ...p.v })} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{p.label}</button>)}
         </div>
-        <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Rule-er naam" className={ui.field} />
+        <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Rule name" className={ui.field} />
         <div className="grid grid-cols-2 gap-2">
-          <div><label className={ui.label}>Kar jonno (role)</label>
+          <div><label className={ui.label}>Applies to (role)</label>
             <select value={f.scopeRole} onChange={(e) => setF({ ...f, scopeRole: e.target.value })} className={ui.field}><option value="">Shob role</option>{Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           <div><label className={ui.label}>Ba ekjon staff</label>
             <select value={f.scopeStaffId} onChange={(e) => setF({ ...f, scopeStaffId: e.target.value })} className={ui.field}><option value="">Shobai</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name || s.email}</option>)}</select></div>
@@ -135,7 +135,7 @@ export default function IncentivesPage() {
           <div><label className={ui.label}>Kibhabe</label>
             <select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })} className={ui.field}>{Object.entries(MODE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           {f.mode !== "SLAB" && <div><label className={ui.label}>{amountLabel}</label><input type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} className={ui.field} /></div>}
-          {f.mode !== "SLAB" && <div><label className={ui.label}>{f.mode === "FLAT_IF" ? "Target (≥)" : "Threshold (er upore)"}</label><input type="number" value={f.threshold} onChange={(e) => setF({ ...f, threshold: e.target.value })} className={ui.field} /></div>}
+          {f.mode !== "SLAB" && <div><label className={ui.label}>{f.mode === "FLAT_IF" ? "Target (≥)" : "Threshold (above)"}</label><input type="number" value={f.threshold} onChange={(e) => setF({ ...f, threshold: e.target.value })} className={ui.field} /></div>}
         </div>
         {f.mode === "SLAB" && (
           <div><label className={ui.label}>Slab (protiti line-e min:amount)</label>

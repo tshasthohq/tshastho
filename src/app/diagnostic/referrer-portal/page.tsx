@@ -37,12 +37,12 @@ export default function ReferrerPortalAdmin() {
       {list.map((r) => (
         <div key={r.id} className="space-y-1 rounded-2xl bg-white p-3 shadow">
           <div className="flex items-center justify-between"><div><b>{r.name}</b> <span className="text-xs text-slate-500">{r.type}{r.phone ? ` · ${r.phone}` : ""}</span></div>
-            <span className={"rounded-full px-2 py-0.5 text-[10px] font-semibold " + (r.portalToken ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>{r.portalToken ? "Link active" : "Link nai"}</span></div>
+            <span className={"rounded-full px-2 py-0.5 text-[10px] font-semibold " + (r.portalToken ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>{r.portalToken ? "Link active" : "No link"}</span></div>
           <div className="flex flex-wrap gap-2 pt-1 text-xs">
             {!r.portalToken && <button className="rounded-full bg-teal-600 px-3 py-1 font-semibold text-white" onClick={() => act(r.id, "generate")}>Link toiri</button>}
             {r.portalToken && (
               <>
-                <button className="rounded-full border px-3 py-1" onClick={() => { navigator.clipboard?.writeText(link(r.portalToken)).catch(() => {}); setMsg("✅ Link copy hoyeche"); }}>Copy</button>
+                <button className="rounded-full border px-3 py-1" onClick={() => { navigator.clipboard?.writeText(link(r.portalToken)).catch(() => {}); setMsg("✅ Link copied"); }}>Copy</button>
                 {r.phone && <button className="rounded-full border border-emerald-500 px-3 py-1 text-emerald-700" onClick={() => window.open(`https://wa.me/${wa(r.phone)}?text=${encodeURIComponent(text(r))}`, "_blank")}>WhatsApp</button>}
                 <button className="rounded-full border px-3 py-1" onClick={() => act(r.id, "generate")}>Notun link (purono bondho)</button>
                 <button className="rounded-full border border-rose-400 px-3 py-1 text-rose-600" onClick={() => act(r.id, "revoke")}>Bondho</button>

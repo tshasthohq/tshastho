@@ -10,7 +10,7 @@ export async function mgrCtx(allowStaff = false): Promise<{ err?: NextResponse; 
   if (c.error) return { err: c.error };
   if (!c.staff) return { c, mgr: null };
   const mgr = staffCan(String(c.staff.role), c.staff.permissions, "hr.manage") ? c.staff : null;
-  if (!mgr && !allowStaff) return { err: NextResponse.json({ message: "Permission nai" }, { status: 403 }) };
+  if (!mgr && !allowStaff) return { err: NextResponse.json({ message: "No permission" }, { status: 403 }) };
   return { c, mgr };
 }
 

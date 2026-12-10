@@ -5,7 +5,7 @@ export async function getDiagnosticFor(user: { id: string; role: string }) {
     return prisma.diagnostic.findUnique({ where: { userId: user.id } });
   }
   if (user.role === 'DIAGNOSTIC_STAFF') {
-    const s = await prisma.diagnosticStaff.findUnique({
+    const s = await prisma.diagnosticStaff.findUnique({ relationLoadStrategy: "join",
       where: { userId: user.id },
       include: { diagnostic: true },
     });

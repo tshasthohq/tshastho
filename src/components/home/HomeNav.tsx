@@ -55,12 +55,12 @@ export default function HomeNav({ logo }: { logo?: string | null }) {
           <Link href="/contact" className={link}>{t("w.Contact", "Contact")}</Link>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Link href="/doctors" aria-label="Search" className="hidden lg:block p-2 text-blue-700"><Search size={20} /></Link>
+          <Link href="/doctors" aria-label={t("nav.search", "Search")} className="hidden lg:block p-2 text-blue-700"><Search size={20} /></Link>
           <span aria-hidden="true" className="hidden lg:block w-px h-6 bg-slate-200" />
           <LanguageSwitcher />
           <Link href="/login" className="max-md:hidden px-3 md:px-5 py-2 rounded-full md:bg-sky-50 text-sm font-bold text-blue-950">{t("nav.login")}</Link>
           <Link href="/register" className="max-md:hidden px-4 md:px-6 py-2.5 rounded-full bg-blue-600 text-white text-sm font-bold shadow-lg shadow-blue-600/30">{t("w.Register", "Register")}</Link>
-          <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)} className="md:hidden p-2 rounded-xl bg-slate-100">
+          <button type="button" aria-label={t("px.57f5f5ef", "Menu")} aria-expanded={open} onClick={() => setOpen(!open)} className="md:hidden p-2 rounded-xl bg-slate-100">
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>

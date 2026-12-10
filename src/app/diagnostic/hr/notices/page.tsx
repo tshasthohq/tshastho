@@ -38,7 +38,7 @@ export default function NoticeManage() {
       const r = await fetch("/api/diagnostic/hr/notices", { method: "POST", ...J, body: JSON.stringify(body) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || "Hoyni");
-      setF(empty); setMsg("Notice dewa hoyeche"); await load();
+      setF(empty); setMsg("Notice posted"); await load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
   async function patch(id: string, data: any) {
@@ -52,7 +52,7 @@ export default function NoticeManage() {
       <div className={ui.card + " space-y-3"}>
         <div className="font-bold">Notun notice</div>
         <input className={ui.field} placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-        <textarea className={ui.area} rows={4} placeholder="Notice-er bishoy" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+        <textarea className={ui.area} rows={4} placeholder="Notice subject" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         <div className="grid grid-cols-2 gap-2">
           {isOwner && (
             <div><label className={ui.label}>Branch</label>
@@ -84,12 +84,12 @@ export default function NoticeManage() {
             {n.isActive && <button onClick={() => patch(n.id, { isActive: false })} className={ui.btnGhost + " flex items-center gap-1"}><Archive size={14} /> Archive</button>}
           </div>
           <button onClick={() => setOpen(open === n.id ? null : n.id)} className="text-xs font-semibold text-blue-600">
-            Pore: {n.readCount}/{n.targetCount} {n.unreadNames.length > 0 ? "· pore ni dekhun" : ""}
+            Pore: {n.readCount}/{n.targetCount} {n.unreadNames.length > 0 ? "· have not read it" : ""}
           </button>
           {open === n.id && <div className="rounded-xl bg-slate-50 p-2 text-xs text-slate-600">{n.unreadNames.length ? "Pore ni: " + n.unreadNames.join(", ") : "Shobai porechhe"}</div>}
         </div>
       ))}
-      {list.length === 0 && <div className={ui.card + " text-center text-slate-400"}>Kono notice nai</div>}
+      {list.length === 0 && <div className={ui.card + " text-center text-slate-400"}>No notices</div>}
     </div>
   );
 }

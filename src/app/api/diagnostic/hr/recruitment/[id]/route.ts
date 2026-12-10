@@ -21,14 +21,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const did = c.diagnostic.id as string;
   const { id } = await params;
   const b: any = await req.json().catch(() => null);
-  if (!b || !b.entity || !b.action) return bad("Tothyo thik nai");
+  if (!b || !b.entity || !b.action) return bad("Invalid information");
   const log = (label: string, action: string, reason?: string) =>
     writeAudit(prisma, { diagnosticId: did, entity: "RECRUITMENT", entityId: id, entityLabel: label, action, user: c.user, reason } as any);
   const myBranch = mgr ? mgr.branchId || "__none__" : null;
 
   if (b.entity === "OPENING") {
     const op = await prisma.diagnosticJobOpening.findFirst({ where: { id, diagnosticId: did } });
-    if (!op) return bad("Paowa jayni", 404);
+    if (!op) return bad("Not found", 404);
     if (myBranch && op.branchId !== myBranch) return bad("Onno branch", 403);
     if (b.action === "STATUS") {
       if (!["OPEN", "ON_HOLD", "CLOSED"].includes(b.status)) return bad("Status thik nai");
@@ -50,12 +50,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       await log(op.title, "UPDATE", "edit");
       return NextResponse.json({ success: true });
     }
-    return bad("Action thik nai");
+    return bad("Invalid action");
   }
 
   if (b.entity === "INTERVIEW") {
     const iv = await prisma.diagnosticInterview.findFirst({ where: { id, diagnosticId: did }, include: { candidate: { include: { opening: { select: { branchId: true } } } } } });
-    if (!iv) return bad("Paowa jayni", 404);
+    if (!iv) return bad("Not found", 404);
     if (myBranch && iv.candidate.opening.branchId !== myBranch) return bad("Onno branch", 403);
     const data: any = {};
     if (b.status !== undefined) {
@@ -76,7 +76,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   if (b.entity !== "CANDIDATE") return bad("Entity thik nai");
   const cd = await prisma.diagnosticCandidate.findFirst({ where: { id, diagnosticId: did }, include: { opening: { select: { branchId: true } } } });
-  if (!cd) return bad("Paowa jayni", 404);
+  if (!cd) return bad("Not found", 404);
   if (myBranch && cd.opening.branchId !== myBranch) return bad("Onno branch", 403);
 
   if (b.action === "EDIT") {
@@ -89,7 +89,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (b.cvUrl !== undefined) data.cvUrl = S(b.cvUrl, 500) || null;
     if (b.note !== undefined) data.note = S(b.note, 500) || null;
     try { await prisma.diagnosticCandidate.update({ where: { id }, data }); }
-    catch (e: any) { return e?.code === "P2002" ? bad("Ei phone ei opening-e age-i ache", 409) : bad("Save hoyni", 500); }
+    catch (e: any) { return e?.code === "P2002" ? bad("This phone is already on this opening", 409) : bad("Save hoyni", 500); }
     await log(cd.name, "UPDATE", "edit");
     return NextResponse.json({ success: true });
   }
@@ -125,9 +125,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ success: true });
   }
   if (b.action === "LINK_STAFF") {
-    if (!b.staffId) return bad("Staff nirbachon korun");
+    if (!b.staffId) return bad("Select a staff member");
     const st = await prisma.diagnosticStaff.findFirst({ where: { id: b.staffId, diagnosticId: did }, select: { id: true } });
-    if (!st) return bad("Staff paowa jayni", 404);
+    if (!st) return bad("Staff not found", 404);
     if (!(await inScope(mgr, did, st.id))) return bad("Onno branch-er staff", 403);
     const joinDate = isD(b.joinDate) ? b.joinDate : cd.joinDate || dhakaDate();
     await prisma.diagnosticCandidate.update({ where: { id }, data: { stage: "HIRED", hiredStaffId: st.id, joinDate } });
@@ -146,7 +146,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     await log(cd.name, "UPDATE", "hired, linked staff " + st.id + ", onboarding " + fresh.length);
     return NextResponse.json({ success: true, onboarding: fresh.length });
   }
-  return bad("Action thik nai");
+  return bad("Invalid action");
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -160,12 +160,12 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   let label = "";
   if (entity === "opening") {
     const o = await prisma.diagnosticJobOpening.findFirst({ where: { id, diagnosticId: did } });
-    if (!o) return bad("Paowa jayni", 404);
+    if (!o) return bad("Not found", 404);
     label = o.title;
     await prisma.diagnosticJobOpening.delete({ where: { id } });
   } else if (entity === "candidate") {
     const o = await prisma.diagnosticCandidate.findFirst({ where: { id, diagnosticId: did } });
-    if (!o) return bad("Paowa jayni", 404);
+    if (!o) return bad("Not found", 404);
     label = o.name;
     await prisma.diagnosticCandidate.delete({ where: { id } });
   } else return bad("Entity thik nai");

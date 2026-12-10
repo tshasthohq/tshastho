@@ -44,7 +44,7 @@ export default function TemplatePanel({ testId, sex, onInsert }: { testId?: stri
         <option value="">— Template bachai koro —</option>
         {sorted.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.modality}){testId && x.testIds.includes(testId) ? " ★" : ""}</option>)}
       </select>
-      {tpls.length === 0 && <div className="text-xs text-slate-500">Kono template nai. Owner: Report Templates page theke Starter load koro.</div>}
+      {tpls.length === 0 && <div className="text-xs text-slate-500">No templates. Owner: load a Starter from the Report Templates page.</div>}
       {t && (
         <>
           <div className="max-h-72 space-y-2 overflow-auto">

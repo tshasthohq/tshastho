@@ -56,7 +56,7 @@ export default function CommissionOrderPay() {
   }
   async function pay() {
     if (!rid || !picked.length || bad) return;
-    if (held.length && !confirm(`${held.length} ta order-e patient-er taka ekhono baki. Tobuo commission dibe?`)) return;
+    if (held.length && !confirm(`${held.length} order(s) still have an unpaid patient balance. Pay commission anyway?`)) return;
     setBusy(true); setMsg("");
     const r = await fetch("/api/diagnostic/commission", {
       method: "POST",
@@ -71,7 +71,7 @@ export default function CommissionOrderPay() {
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setMsg("❌ " + (j.message || "Error"));
-    setMsg("✅ Payment hoyeche: " + money(total));
+    setMsg("✅ Payment recorded: " + money(total));
     setReference(""); setNote(""); load(rid);
   }
 
@@ -79,7 +79,7 @@ export default function CommissionOrderPay() {
     <div className="mx-auto max-w-5xl space-y-4 p-4">
       <div className="rounded-3xl bg-gradient-to-r from-blue-600 to-teal-500 p-5 text-white shadow">
         <h1 className="text-xl font-bold">Order-wise Commission Pay</h1>
-        <p className="text-sm opacity-90">Je order-er commission dite chao tick koro, ar taka dao</p>
+        <p className="text-sm opacity-90">Tick the orders whose commission you want to pay, then enter the amount</p>
       </div>
 
       <div className="rounded-2xl bg-white p-4 shadow">
@@ -102,7 +102,7 @@ export default function CommissionOrderPay() {
           <button onClick={all} className="rounded-xl bg-slate-100 px-3 py-1 text-sm">
             {picked.length === items.length && items.length ? "Sob uncheck" : "Sob select (purono age)"}
           </button>
-          {items.length === 0 && <p className="py-4 text-center text-sm text-slate-500">Kono baki commission nai 🎉</p>}
+          {items.length === 0 && <p className="py-4 text-center text-sm text-slate-500">No pending commission 🎉</p>}
           {items.map((i: any) => (
             <div key={i.id} className={"flex flex-wrap items-center gap-2 rounded-xl border p-2 text-sm " + (sel[i.id] !== undefined ? "border-teal-500 bg-teal-50" : "border-slate-200")}>
               <input type="checkbox" checked={sel[i.id] !== undefined} onChange={() => toggle(i)} className="h-5 w-5" />
@@ -129,7 +129,7 @@ export default function CommissionOrderPay() {
             <span className="text-xl font-bold text-teal-700">{money(total)}</span>
           </div>
           {held.length > 0 && <div className="rounded-xl bg-amber-50 p-2 text-xs text-amber-800">⚠ {held.length} ta order-e patient ekhono taka dayni.</div>}
-          {bad && <div className="rounded-xl bg-rose-50 p-2 text-xs text-rose-700">Kono amount 0 ba due-er beshi.</div>}
+          {bad && <div className="rounded-xl bg-rose-50 p-2 text-xs text-rose-700">No amount can be 0 or exceed the due.</div>}
           <div className="grid gap-2 sm:grid-cols-3">
             <select className={inp} value={method} onChange={(e) => setMethod(e.target.value)}>
               {["CASH", "BKASH", "NAGAD", "ROCKET", "BANK", "CHEQUE", "OTHER"].map((m) => <option key={m}>{m}</option>)}

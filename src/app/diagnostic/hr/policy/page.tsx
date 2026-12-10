@@ -55,7 +55,7 @@ export default function PolicyPage() {
   async function save() {
     setMsg("");
     const config = diff(orig, p);
-    if (!Object.keys(config).length) return setMsg("Kono poriborton nai");
+    if (!Object.keys(config).length) return setMsg("No changes");
     setBusy(true);
     const r = await fetch("/api/diagnostic/hr/policy", {
       ...J, method: "POST", headers: { "Content-Type": "application/json" },
@@ -64,7 +64,7 @@ export default function PolicyPage() {
     const d = await r.json();
     setBusy(false);
     if (!r.ok) return setMsg(d.message || "Hoyni");
-    setMsg(`Save hoyeche ✓ (${from} theke)`); setNote(""); load();
+    setMsg(`Saved ✓ (effective ${from})`); setNote(""); load();
   }
 
   const Num = ({ sec, k, label }: { sec: string; k: string; label: string }) => (
@@ -85,7 +85,7 @@ export default function PolicyPage() {
 
       <div className={ui.card + " space-y-3"}>
         <div className="grid grid-cols-2 gap-2">
-          <div><label className={ui.label}>Kar jonno</label>
+          <div><label className={ui.label}>Applies to</label>
             <select value={scope} onChange={(e) => { setScope(e.target.value); setScopeId(""); }} className={ui.field}>
               <option value="COMPANY">Puro company</option><option value="BRANCH">Ekta branch</option>
               <option value="ROLE">Ekta role</option><option value="STAFF">Ekjon staff</option>
@@ -110,8 +110,8 @@ export default function PolicyPage() {
               ))}
             </div>
             <div className="flex flex-wrap gap-4">
-              <Chk sec="attendance" k="requireSelfie" label="Selfie lagbe" />
-              <Chk sec="attendance" k="blockOutsideFence" label="Branch-er baire block" />
+              <Chk sec="attendance" k="requireSelfie" label="Selfie required" />
+              <Chk sec="attendance" k="blockOutsideFence" label="Block outside the branch" />
               <Chk sec="attendance" k="deviceLock" label="Onner phone block" />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -134,7 +134,7 @@ export default function PolicyPage() {
             <div className="font-bold">Overtime</div>
             <Chk sec="overtime" k="enabled" label="Overtime chalu" />
             <div className="grid grid-cols-2 gap-2">
-              <Num sec="overtime" k="afterMin" label="Shesh-er koto min pore" />
+              <Num sec="overtime" k="afterMin" label="Minutes after shift end" />
               <Num sec="overtime" k="multiplier" label="Rate gun (Labour Act 2x)" />
             </div>
           </div>
@@ -142,24 +142,24 @@ export default function PolicyPage() {
           <div className={ui.card + " space-y-3"}>
             <div className="font-bold">Payroll rule</div>
             <div className="grid grid-cols-2 gap-2">
-              <div><label className={ui.label}>Mash-er din</label>
+              <div><label className={ui.label}>Days in month</label>
                 <select value={p.payroll.daysBasis} onChange={(e) => set("payroll", "daysBasis", e.target.value)} className={ui.field}>
                   <option value="CALENDAR">Calendar (28-31)</option><option value="FIXED">Fixed</option></select></div>
-              <Num sec="payroll" k="fixedDays" label="Fixed din" />
-              <Num sec="payroll" k="lateDeductEvery" label="Koy late-e 1 din kata (0=off)" />
+              <Num sec="payroll" k="fixedDays" label="Fixed days" />
+              <Num sec="payroll" k="lateDeductEvery" label="Late arrivals per 1-day deduction (0=off)" />
             </div>
             <Chk sec="payroll" k="absentDeduct" label="Absent-e kete nibo" />
               <div className="pt-3 text-xs font-bold text-slate-500">PF (Provident fund)</div>
               <Chk sec="pf" k="enabled" label="PF kata chalu" />
-              <Chk sec="pf" k="onGross" label="Gross-er upor (off = shudhu basic-er upor)" />
-              <Num sec="pf" k="employeePct" label="Staff-er PF %" />
-              <Num sec="pf" k="employerPct" label="Malik-er PF % (shudhu hisab)" />
+              <Chk sec="pf" k="onGross" label="On gross (off = on basic only)" />
+              <Num sec="pf" k="employeePct" label="Employee PF %" />
+              <Num sec="pf" k="employerPct" label="Employer PF % (calculation only)" />
               <div className="pt-3 text-xs font-bold text-slate-500">Income tax</div>
               <Chk sec="tax" k="enabled" label="Tax kata chalu" />
               <Num sec="tax" k="exemptMonthly" label="Mashik tax-free (taka)" />
               <Num sec="tax" k="flatPct" label="Tax %" />
                 <div className="rounded-2xl border border-slate-200 p-3 space-y-2">
-                  <div className="text-xs font-semibold text-slate-600">Tax slab (slab dile flat % er bodole slab cholbe; khali rakhle flat %). Prothom slab 0% dile tax-free ongsho hoy.</div>
+                  <div className="text-xs font-semibold text-slate-600">Tax slabs (if slabs are set they replace the flat %; leave empty for flat %). A first slab at 0% makes that portion tax-free.</div>
                   {slabs.map((sl: any, i: number) => (
                     <div key={i} className="grid grid-cols-5 items-center gap-2">
                       <input className={ui.field + " col-span-2"} type="number" placeholder="Porjonto taka (khali = shesh slab)" value={sl.upTo ?? ""} onChange={(e) => setSlabs(slabs.map((x: any, j: number) => (j === i ? { ...x, upTo: e.target.value === "" ? null : Number(e.target.value) } : x)))} />
@@ -168,12 +168,12 @@ export default function PolicyPage() {
                     </div>
                   ))}
                   <button type="button" className={ui.btnGhost} onClick={() => setSlabs([...slabs, { upTo: null, pct: 0 }])}>+ Slab</button>
-                  <div className="text-[11px] text-slate-400">Example: 0 theke 30000 = 0%, 30000 theke 50000 = 5%, tarpor (khali) = 10%. Choto theke boro krome din.</div>
+                  <div className="text-[11px] text-slate-400">Example: 0 to 30000 = 0%, 30000 to 50000 = 5%, then (empty) = 10%. Enter from smallest to largest.</div>
                 </div>
               <div className="pt-3 text-xs font-bold text-slate-500">Gratuity</div>
               <Chk sec="gratuity" k="enabled" label="Gratuity hisab chalu" />
               <Num sec="gratuity" k="afterYears" label="Koto bochor por eligible" />
-              <Num sec="gratuity" k="daysPerYear" label="Prottek bochore koto din-er basic" />
+              <Num sec="gratuity" k="daysPerYear" label="Basic salary days per year of service" />
           <div className="pt-2 font-bold">KPI target (mashe, per staff)</div>
           <div className="grid grid-cols-2 gap-2">
             <Chk sec="kpi" k="staffCanView" label="Staff nijer performance dekhte parbe" />
@@ -189,7 +189,7 @@ export default function PolicyPage() {
           <div className="pt-2 font-bold">Approval (ke korte parbe)</div>
           <div className="grid grid-cols-2 gap-2">
             <div><label className={ui.label}>Advance deya (kon role)</label><select value={p.approval.advance} onChange={(e) => set("approval", "advance", e.target.value)} className={ui.field}><option value="OWNER">Shudhu owner</option><option value="MANAGER">Branch manager-o</option></select></div>
-                <Num sec="approval" k="advanceMgrMax" label="Manager sorbocho advance (taka, 0 = limit nai)" />
+                <Num sec="approval" k="advanceMgrMax" label="Max advance a manager can approve (taka, 0 = no limit)" />
                 <div><label className={ui.label}>Manual attendance edit</label><select value={p.approval.manualAttendance} onChange={(e) => set("approval", "manualAttendance", e.target.value)} className={ui.field}><option value="OWNER">Shudhu Owner</option><option value="MANAGER">Owner + Branch manager</option></select></div>
             <div><label className={ui.label}>Leave approve / reject</label><select value={p.approval.leave} onChange={(e) => set("approval", "leave", e.target.value)} className={ui.field}><option value="OWNER">Shudhu Owner</option><option value="MANAGER">Owner + Branch manager</option></select></div>
           </div>
@@ -214,7 +214,7 @@ export default function PolicyPage() {
                 {v.note && <div className="mt-1 text-slate-600">Note: {v.note}</div>}
               </div>
             ))}
-            {versions.length === 0 && <div className="text-xs text-slate-400">Ekhono kono custom policy nai, default cholche</div>}
+            {versions.length === 0 && <div className="text-xs text-slate-400">No custom policy yet; the default is in use</div>}
           </div>
         </>
       )}

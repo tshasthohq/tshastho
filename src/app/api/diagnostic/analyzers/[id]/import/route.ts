@@ -13,7 +13,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const id = (await params).id;
   const an = await prisma.diagnosticAnalyzer.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!an) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!an) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const p = z.object({ raw: z.string().min(3).max(200000) }).safeParse(await req.json().catch(() => ({})));
   if (!p.success) return NextResponse.json({ message: "Text din" }, { status: 400 });
   const raw = p.data.raw;

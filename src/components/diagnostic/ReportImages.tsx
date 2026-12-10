@@ -46,7 +46,7 @@ export default function ReportImages({ itemId }: { itemId: string }) {
     await fetch(`/api/diagnostic/lab/images?id=${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caption }) });
   }
   async function del(id: string) {
-    if (!confirm("Image muche felbo?")) return;
+    if (!confirm("Delete this image?")) return;
     await fetch(`/api/diagnostic/lab/images?id=${id}`, { method: "DELETE" });
     load();
   }

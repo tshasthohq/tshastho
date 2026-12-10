@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (c.error) return c.error;
   const id = (await params).id;
   const a = await prisma.diagnosticAnalyzer.findFirst({ where: { id, diagnosticId: c.diagnostic.id }, select: { id: true } });
-  if (!a) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!a) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const rows = await prisma.diagnosticAnalyzerMap.findMany({ where: { analyzerId: id }, orderBy: { instrumentCode: "asc" } });
   return NextResponse.json({ success: true, rows: rows.map((r) => ({ instrumentCode: r.instrumentCode, rowName: r.rowName, testCode: r.testCode, factor: Number(r.factor), isActive: r.isActive })) });
 }
@@ -24,9 +24,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (c.error) return c.error;
   const id = (await params).id;
   const a = await prisma.diagnosticAnalyzer.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
-  if (!a) return NextResponse.json({ message: "Paoa jayni" }, { status: 404 });
+  if (!a) return NextResponse.json({ message: "Not found" }, { status: 404 });
   const p = z.object({ rows: z.array(row).max(400) }).safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: p.error.issues[0]?.message || "Invalid data" }, { status: 400 });
   const codes = p.data.rows.map((r) => r.instrumentCode.toUpperCase());
   if (new Set(codes).size !== codes.length) return NextResponse.json({ message: "Ekই code duibar" }, { status: 400 });
   await prisma.$transaction(async (tx) => {

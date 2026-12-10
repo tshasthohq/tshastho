@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const c: any = await diagCtx(false);
   if (c.error) return c.error;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Data thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const r = await sendProviderSms(p.data.to, p.data.text);
   return NextResponse.json({ success: r.ok, mode: r.mode, message: r.message }, { status: r.ok || r.mode === "disabled" ? 200 : 502 });
 }

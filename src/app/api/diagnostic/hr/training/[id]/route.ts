@@ -10,7 +10,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const did = c.diagnostic.id as string;
   const t = await prisma.diagnosticTraining.findFirst({ where: { id, diagnosticId: did } });
-  if (!t) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+  if (!t) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (!(await inScope(mgr, did, t.staffId))) return NextResponse.json({ message: "Onno branch-er staff" }, { status: 403 });
   await prisma.diagnosticTraining.delete({ where: { id } });
   await writeAudit(prisma, { diagnosticId: did, entity: "TRAINING", entityId: id, entityLabel: t.title, action: "DELETE", user: c.user } as any);

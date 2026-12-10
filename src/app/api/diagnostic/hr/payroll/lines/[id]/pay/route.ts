@@ -23,7 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const d = p.data;
   const did = c.diagnostic.id;
   const line = await prisma.diagnosticPayrollLine.findFirst({ where: { id, diagnosticId: did } });
-  if (!line) return NextResponse.json({ message: "Line pawa jayni" }, { status: 404 });
+  if (!line) return NextResponse.json({ message: "Line not found" }, { status: 404 });
   const run = await prisma.diagnosticPayrollRun.findUnique({ where: { id: line.runId } });
   if (!run || run.status !== "LOCKED") return NextResponse.json({ message: "Payroll Lock na hole payment dewa jay na" }, { status: 409 });
   const due = n(line.netPay) - n(line.paidAmount);

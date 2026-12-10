@@ -15,7 +15,7 @@ export async function GET() {
         select: {
           id: true, bloodGroup: true, gender: true, district: true, upazila: true,
           lastDonationDate: true, totalDonations: true, verifiedDonations: true, giftClaimedAt: true, giftSentAt: true, showOnWall: true, isAvailable: true,
-          showPhone: true, verified: true, suspended: true, deferUntil: true,
+          showPhone: true, verified: true, suspended: true, deferUntil: true, nidUploadedAt: true,
         },
       }),
       prisma.bloodRequest.findMany({

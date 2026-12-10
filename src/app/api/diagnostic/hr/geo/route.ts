@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
   const d = p.data;
   const br = await prisma.diagnosticBranch.findFirst({ where: { id: d.branchId, diagnosticId: c.diagnostic.id } });
-  if (!br) return NextResponse.json({ message: "Branch pawa jayni" }, { status: 404 });
+  if (!br) return NextResponse.json({ message: "Branch not found" }, { status: 404 });
   const old = await prisma.diagnosticBranchGeo.findUnique({ where: { branchId: d.branchId } });
   const qrSecret = d.rotateQr || !old?.qrSecret ? crypto.randomBytes(16).toString("hex") : old.qrSecret;
   const row = await prisma.diagnosticBranchGeo.upsert({

@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const c = await diagCtx(true);
   if (c.error) return c.error;
   const p = schema.safeParse(await req.json().catch(() => ({})));
-  if (!p.success) return NextResponse.json({ message: "Category ar amount thik kore din" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Provide a valid category and amount" }, { status: 400 });
   const d = p.data;
   const e = await prisma.$transaction(async (tx) => {
     const row = await tx.diagnosticExpense.create({

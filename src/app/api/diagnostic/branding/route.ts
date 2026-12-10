@@ -10,12 +10,13 @@ export async function GET() {
   const d: any = c.diagnostic;
   return NextResponse.json({
     success: true,
-    center: { id: d.id, name: d.centerName, address: d.address, city: d.city, phone: d.phone, logo: d.logo || null },
+    center: { id: d.id, name: d.centerName, address: d.address, city: d.city, phone: d.phone, logo: d.logo || null, memoPolicy: (d.metadata as any)?.memoPolicy || null },
   });
 }
 
 const schema = z.object({
-  logo: z.string().trim().max(600).nullable(),
+  logo: z.string().trim().max(600).nullable().optional(),
+  memoPolicy: z.string().max(1200).nullable().optional(),
   reason: z.string().optional(),
 });
 
@@ -24,18 +25,43 @@ export async function PATCH(req: Request) {
   if (c.error) return c.error;
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ message: "Invalid data" }, { status: 400 });
-  const logo = parsed.data.logo || null;
-  if (logo && !/^https?:\/\//i.test(logo)) return NextResponse.json({ message: "Invalid logo URL" }, { status: 400 });
 
   const before: any = c.diagnostic;
-  await prisma.diagnostic.update({ where: { id: before.id }, data: { logo } as any });
-  const label = (v: string | null) => (v ? "set" : null);
-  if (label(before.logo || null) !== label(logo) || (before.logo || null) !== logo) {
+  const data: any = {};
+  const changes: any[] = [];
+  const out: any = { success: true };
+
+  if (parsed.data.logo !== undefined) {
+    const logo = parsed.data.logo || null;
+    if (logo && !/^https?:\/\//i.test(logo)) return NextResponse.json({ message: "Invalid logo URL" }, { status: 400 });
+    data.logo = logo;
+    out.logo = logo;
+    if ((before.logo || null) !== logo) {
+      changes.push({ field: "Center logo", from: before.logo ? "uploaded" : null, to: logo ? (before.logo ? "changed" : "uploaded") : "removed" });
+    }
+  }
+
+  if (parsed.data.memoPolicy !== undefined) {
+    const policy = (parsed.data.memoPolicy || "").trim() || null;
+    const meta: any = before.metadata && typeof before.metadata === "object" ? { ...before.metadata } : {};
+    const old = meta.memoPolicy || null;
+    if (policy) meta.memoPolicy = policy; else delete meta.memoPolicy;
+    data.metadata = meta;
+    out.memoPolicy = policy;
+    if (old !== policy) {
+      changes.push({ field: "Memo policy", from: old ? "custom" : "default", to: policy ? "updated" : "reset to default" });
+    }
+  }
+
+  if (Object.keys(data).length) {
+    await prisma.diagnostic.update({ where: { id: before.id }, data: data as any });
+  }
+  if (changes.length) {
     await writeAudit(prisma, {
       diagnosticId: before.id, entity: "CENTER", entityId: before.id, entityLabel: before.centerName,
       action: "UPDATE", reason: parsed.data.reason || null, user: c.user,
-      changes: [{ field: "Center logo", from: before.logo ? "uploaded" : null, to: logo ? (before.logo ? "changed" : "uploaded") : "removed" }],
+      changes,
     });
   }
-  return NextResponse.json({ success: true, logo });
+  return NextResponse.json(out);
 }

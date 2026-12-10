@@ -13,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const did = c.diagnostic.id as string;
   const { id } = await params;
   const item = await prisma.diagnosticInventoryItem.findFirst({ where: { id, diagnosticId: did } });
-  if (!item) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+  if (!item) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (c.staff && item.branchId && item.branchId !== c.staff.branchId) return NextResponse.json({ message: "Onno branch" }, { status: 403 });
   const [batches, moves, maps] = await Promise.all([
     prisma.diagnosticInventoryBatch.findMany({ where: { itemId: id, qtyLeft: { gt: 0 } }, orderBy: [{ expiryDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] }),
@@ -50,10 +50,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const did = c.diagnostic.id as string;
   const { id } = await params;
   const item = await prisma.diagnosticInventoryItem.findFirst({ where: { id, diagnosticId: did } });
-  if (!item) return NextResponse.json({ message: "Paowa jayni" }, { status: 404 });
+  if (!item) return NextResponse.json({ message: "Not found" }, { status: 404 });
   if (mgr && item.branchId && item.branchId !== mgr.branchId) return NextResponse.json({ message: "Onno branch" }, { status: 403 });
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success) return NextResponse.json({ message: "Tothyo thik nai" }, { status: 400 });
+  if (!p.success) return NextResponse.json({ message: "Invalid information" }, { status: 400 });
   const d: any = p.data;
   const data: any = {};
   for (const k of ["name", "category", "unit", "minLevel", "isActive"]) if (d[k] !== undefined) data[k] = d[k];

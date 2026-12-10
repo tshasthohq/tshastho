@@ -93,39 +93,39 @@ export default function AssetsPage() {
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={(tab === t ? ui.btn : ui.btnGhost) + " whitespace-nowrap"}>{t[0] + t.slice(1).toLowerCase()}</button>)}
       </div>
-      <input className={ui.field} placeholder="Name / code / serial khujun" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className={ui.field} placeholder="Search name / code / serial" value={q} onChange={(e) => setQ(e.target.value)} />
       {msg && <div className={ui.card + " text-sm text-rose-600"}>{msg}</div>}
 
       <div className="space-y-2">
-        {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>Kono asset nai</div>}
+        {rows.length === 0 && <div className={ui.card + " text-sm text-slate-500"}>No assets</div>}
         {rows.map((a) => (
           <div key={a.id} className={ui.card + " space-y-2"}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="font-semibold">{a.name} <span className="text-xs text-slate-400">{a.code}</span></div>
                 <div className="text-xs text-slate-500">{a.category}{a.serial ? " · SN " + a.serial : ""}{a.note ? " · " + a.note : ""}</div>
-                {a.holder && <div className="text-sm text-sky-700">{a.holder.name} er kache ({a.holder.since} theke)</div>}
+                {a.holder && <div className="text-sm text-sky-700">{a.holder.name} has it (since {a.holder.since})</div>}
               </div>
               <span className={"shrink-0 text-[11px] px-2 py-0.5 rounded-full " + (STYLE[a.status] || "bg-slate-100")}>{a.status}</span>
             </div>
             {a.status === "AVAILABLE" && (
               <div className="flex gap-2">
                 <select className={ui.field} value={pick[a.id] || ""} onChange={(e) => setPick({ ...pick, [a.id]: e.target.value })}>
-                  <option value="">Staff-ke din...</option>
+                  <option value="">Assign to staff...</option>
                   {staff.map((s) => <option key={s.id} value={s.id}>{s.name || s.user?.name || s.id}</option>)}
                 </select>
-                <button disabled={busy || !pick[a.id]} className={ui.btn} onClick={() => act(a.id, { action: "ASSIGN", staffId: pick[a.id] }, "Assign hoyeche")}>Assign</button>
+                <button disabled={busy || !pick[a.id]} className={ui.btn} onClick={() => act(a.id, { action: "ASSIGN", staffId: pick[a.id] }, "Assigned")}>Assign</button>
                 <button disabled={busy} className={ui.btnGhost} onClick={() => confirm("Retire korben?") && act(a.id, { action: "RETIRE" })}>Retire</button>
               </div>
             )}
             {a.status === "ASSIGNED" && (
               <div className="flex gap-2">
-                <button disabled={busy} className={ui.btn} onClick={() => act(a.id, { action: "RETURN", condition: window.prompt("Obostha (optional):") || undefined }, "Ferot nowa hoyeche")}>Ferot nin</button>
+                <button disabled={busy} className={ui.btn} onClick={() => act(a.id, { action: "RETURN", condition: window.prompt("Condition (optional):") || undefined }, "Returned")}>Return</button>
                 <button disabled={busy} className={ui.btnGhost} onClick={() => confirm("Haraye geche?") && act(a.id, { action: "LOST" })}>Lost</button>
               </div>
             )}
             {(a.status === "LOST" || a.status === "RETIRED") && (
-              <button disabled={busy} className={ui.btnGhost} onClick={() => act(a.id, { action: "RESTORE" }, "Restore hoyeche")}>Restore</button>
+              <button disabled={busy} className={ui.btnGhost} onClick={() => act(a.id, { action: "RESTORE" }, "Restored")}>Restore</button>
             )}
           </div>
         ))}

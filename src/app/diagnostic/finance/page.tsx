@@ -13,7 +13,7 @@ const add = (s: string, k: number) => {
 };
 const money = (v: number) => (v < 0 ? "-" : "") + "৳" + Math.round(Math.abs(v)).toLocaleString("en-US");
 const PRESETS: [string, string][] = [
-  ["today", "Aj"], ["yesterday", "Gotokal"], ["7d", "7 din"], ["15d", "15 din"], ["month", "Ei mash"],
+  ["today", "Today"], ["yesterday", "Yesterday"], ["7d", "7 days"], ["15d", "15 days"], ["month", "This month"],
   ["lastmonth", "Gato mash"], ["3m", "3 mash"], ["6m", "6 mash"], ["year", "Ei bochhor"], ["custom", "Custom"],
 ];
 function rangeFor(k: string, t: string): [string, string] {
@@ -31,7 +31,7 @@ function rangeFor(k: string, t: string): [string, string] {
 }
 
 function Delta({ cur, prev, bad, dark }: { cur: number; prev: number; bad?: boolean; dark?: boolean }) {
-  if (!prev) return <span className={"text-[11px] " + (dark ? "opacity-70" : "text-slate-400")}>ager period-e nai</span>;
+  if (!prev) return <span className={"text-[11px] " + (dark ? "opacity-70" : "text-slate-400")}>none in previous period</span>;
   const pct = ((cur - prev) / Math.abs(prev)) * 100;
   const up = pct >= 0;
   const good = bad ? !up : up;
@@ -111,7 +111,7 @@ export default function FinancePage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-lg font-semibold">Finance Center</div>
-            <div className="text-sm opacity-90">{d ? d.range.from + " theke " + d.range.to + " (" + d.range.days + " din)" : "Hishab load hocche..."}</div>
+            <div className="text-sm opacity-90">{d ? d.range.from + " to " + d.range.to + " (" + d.range.days + " days)" : "Loading figures..."}</div>
           </div>
           <div className="flex gap-2 print:hidden">
             <button className="rounded-2xl bg-white/20 p-2" onClick={csv} title="CSV"><Download size={16} /></button>
@@ -155,7 +155,7 @@ export default function FinancePage() {
 
           <div className={ui.card + " space-y-3"}>
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold">Income vs Expense ({d.mode === "day" ? "din-e din" : d.mode === "week" ? "shoptahe shoptahe" : "mash-e mash"})</div>
+              <div className="text-sm font-semibold">Income vs Expense ({d.mode === "day" ? "day by day" : d.mode === "week" ? "week by week" : "month by month"})</div>
               <div className="flex gap-3 text-[11px] text-slate-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-teal-500" />Income</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-rose-400" />Expense</span></div>
             </div>
             {(() => {
@@ -178,7 +178,7 @@ export default function FinancePage() {
 
           <div className={ui.card + " space-y-2"}>
             <div className="text-sm font-semibold">Kon method-e taka ashlo</div>
-            {d.methods.length === 0 && <div className="text-xs text-slate-400">Kono income nai</div>}
+            {d.methods.length === 0 && <div className="text-xs text-slate-400">No income</div>}
             {(() => {
               const tot = d.methods.reduce((s: number, m: any) => s + m.in, 0) || 1;
               return d.methods.map((m: any) => (
@@ -202,7 +202,7 @@ export default function FinancePage() {
 
           <div className={ui.card + " space-y-2"}>
             <div className="text-sm font-semibold">Khoroch kothay gelo</div>
-            {d.categories.length === 0 && <div className="text-xs text-slate-400">Kono khoroch nai</div>}
+            {d.categories.length === 0 && <div className="text-xs text-slate-400">No expenses</div>}
             {(() => {
               const tot = d.categories.reduce((s: number, c: any) => s + c.amount, 0) || 1;
               return d.categories.map((c: any) => (
@@ -217,7 +217,7 @@ export default function FinancePage() {
 
           {k.inventory > 0 && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              Ei period-e inventory stock-in mullo: <b>{money(k.inventory)}</b>. Eta net profit-e ghora hoyni (supplier-er payment expense-e likhle double hoye jabe).
+              Inventory stock-in value in this period: <b>{money(k.inventory)}</b>. This is not included in net profit (it would be double-counted if supplier payments are logged as expenses).
             </div>
           )}
         </>
