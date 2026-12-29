@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { doctorTitleName } from "@/lib/doctor-name";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Save, Stethoscope, User, Search, X } from "lucide-react";
@@ -106,7 +107,7 @@ export default function NewReferralPage() {
                 <Stethoscope className="text-white" size={18} />
               </div>
               <div className="flex-1">
-                <div className="font-medium text-slate-800">{tr("px.ff9676a8", "Dr.")}{" "}{selectedDoctor.displayName || selectedDoctor.user?.name}</div>
+                <div className="font-medium text-slate-800">{doctorTitleName(selectedDoctor)}</div>
                 <div className="text-xs text-slate-500">{selectedDoctor.specialty}</div>
               </div>
               <button type="button" onClick={() => setSelectedDoctor(null)} className="text-xs text-blue-600 font-medium">{tr("px.64fbd995", "Change")}</button>
@@ -216,7 +217,7 @@ export default function NewReferralPage() {
                       <Stethoscope className="text-blue-600" size={14} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{tr("px.ff9676a8", "Dr.")}{" "}{d.displayName || d.user?.name}</div>
+                      <div className="text-sm font-medium truncate">{doctorTitleName(d)}</div>
                       <div className="text-xs text-slate-500 truncate">{d.specialty}</div>
                     </div>
                   </button>

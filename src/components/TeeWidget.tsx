@@ -417,24 +417,24 @@ function TeeWidgetInner({ isPharmacy = false, raised = false }: { isPharmacy?: b
         @keyframes tee-pop{0%{transform:scale(.7) translateY(8px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
         @media(max-width:640px){.tee-btn{width:148px;height:188px;bottom:0}.tee-bubble{right:118px;bottom:158px;max-width:158px;font-size:12px}}
         .tee-panel{position:fixed;right:14px;bottom:272px;width:min(372px,calc(100vw - 32px));
-          height:min(560px,calc(100vh - 300px));background:#fff;border-radius:22px;z-index:9999;
+          height:min(560px,calc(100vh - 300px));background:#fff;color:#0f172a;border-radius:22px;z-index:9999;
           box-shadow:0 18px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden;
           font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-        .tee-head{background:linear-gradient(120deg,#0875ce,#06a7b4 55%,#20bd82);color:#fff;
+        .tee-head{background:linear-gradient(120deg,#065a9e,#047481 55%,#0b7a55);color:#fff;text-shadow:0 1px 2px rgba(0,40,60,.45)} .tee-head b{color:#fff} .tee-head small{color:#fff;opacity:1!important;font-size:13px;font-weight:650;line-height:1.35;letter-spacing:.1px}
           padding:12px 16px;display:flex;align-items:center;gap:12px}
         .tee-head img{width:56px;height:68px;flex:0 0 auto;object-fit:contain;object-position:bottom center;
           filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
         .tee-msgs{flex:1;overflow:auto;padding:14px;background:#f7fbf9}
         .tee-msg{max-width:85%;padding:10px 12px;border-radius:14px;margin:8px 0;line-height:1.45;white-space:pre-wrap;font-size:14px}
-        .tee-bot{background:#e7f6ee;border-bottom-left-radius:4px}
-        .tee-user{background:#dbeafe;margin-left:auto;border-bottom-right-radius:4px}
+        .tee-bot{background:#e7f6ee;color:#0f2e1f;border-bottom-left-radius:4px}
+        .tee-user{background:#dbeafe;color:#0b2a4a;margin-left:auto;border-bottom-right-radius:4px}
         .tee-actions{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid #e5eee9}
         .tee-actions button{border:1px solid #16a34a;color:#15803d;background:#fff;border-radius:999px;padding:7px 11px;cursor:pointer;font-size:13px}
         .tee-input{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e5eee9}
-        .tee-input input{flex:1;border:1px solid #cbd5e1;border-radius:999px;padding:10px 13px;min-width:0}
+        .tee-input input{color:#0f172a;background:#fff;flex:1;border:1px solid #cbd5e1;border-radius:999px;padding:10px 13px;min-width:0}
         .tee-input button{border:0;border-radius:50%;width:42px;height:42px;background:#16a34a;color:#fff;cursor:pointer;flex:0 0 42px}
         .tee-go{display:block;margin-top:8px;border:0;border-radius:999px;background:#16a34a;color:#fff;padding:8px 16px;font-weight:600;font-size:13px;cursor:pointer}
-        .tee-note{font-size:11px;color:#64748b;padding:0 14px 10px}
+        .tee-note{font-size:12px;font-weight:600;color:#334155;line-height:1.45;padding:0 14px 10px}
         .tee-3d{position:fixed;inset:0;background:rgba(6,30,50,.55);z-index:10000;display:grid;place-items:center;padding:18px}
         .tee-3d-card{background:#fff;border-radius:24px;width:min(560px,100%);overflow:hidden}
         .tee-3d-card model-viewer{width:100%;height:min(520px,62vh);background:linear-gradient(#fff,#f4fbff)}
@@ -475,7 +475,7 @@ function TeeWidgetInner({ isPharmacy = false, raised = false }: { isPharmacy?: b
             <img src={pose} alt="Tee" width={56} height={68} decoding="async" />
             <div>
               <b style={{ fontSize: 17 }}>Tee</b>
-              <small style={{ display: "block", opacity: 0.92 }}>{tr("Tshastho AI · আমি সাহায্য করতে আছি", "Tshastho AI · I'm here to help")}</small>
+              <small style={{ display: "block", opacity: 1, fontSize: 13, fontWeight: 650 }}>{tr("Tshastho AI · আমি সাহায্য করতে আছি", "Tshastho AI · I'm here to help")}</small>
             </div>
             <button
               onClick={() => setShow3d(true)}

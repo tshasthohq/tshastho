@@ -10,7 +10,7 @@ export async function GET() {
   const d: any = c.diagnostic;
   return NextResponse.json({
     success: true,
-    center: { id: d.id, name: d.centerName, address: d.address, city: d.city, phone: d.phone, logo: d.logo || null, memoPolicy: (d.metadata as any)?.memoPolicy, reportPrefs: (d.metadata as any)?.reportPrefs || null, memoPrefs: (d.metadata as any)?.memoPrefs || null || null },
+    center: { id: d.id, name: d.centerName, address: d.address, city: d.city, phone: d.phone, logo: d.logo || null, tagline: (d.metadata as any)?.tagline || "", memoPolicy: (d.metadata as any)?.memoPolicy, reportPrefs: (d.metadata as any)?.reportPrefs || null, memoPrefs: (d.metadata as any)?.memoPrefs || null || null },
   });
 }
 
@@ -23,6 +23,8 @@ const schema = z.object({
   memoLogo: z.boolean().optional(),
   memoHolo: z.boolean().optional(),
   memoRooms: z.record(z.string(), z.string().max(30)).optional(),
+  centerName: z.string().trim().min(2).max(120).optional(),
+  tagline: z.string().trim().max(160).optional(),
   reason: z.string().optional(),
 });
 
@@ -89,6 +91,16 @@ export async function PATCH(req: Request) {
     }
   }
 
+  if (parsed.data.centerName !== undefined && parsed.data.centerName !== before.centerName) {
+    data.centerName = parsed.data.centerName; out.name = parsed.data.centerName;
+    changes.push({ field: "Center name", from: before.centerName, to: parsed.data.centerName });
+  }
+  if (parsed.data.tagline !== undefined) {
+    const meta: any = data.metadata || (before.metadata && typeof before.metadata === "object" ? { ...before.metadata } : {});
+    if (parsed.data.tagline) meta.tagline = parsed.data.tagline; else delete meta.tagline;
+    data.metadata = meta; out.tagline = parsed.data.tagline;
+    changes.push({ field: "Tagline", from: (before.metadata as any)?.tagline || null, to: parsed.data.tagline || null });
+  }
   if (Object.keys(data).length) {
     await prisma.diagnostic.update({ where: { id: before.id }, data: data as any });
   }

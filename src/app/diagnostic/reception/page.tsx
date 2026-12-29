@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
 import ReferrerPicker from "@/components/diagnostic/ReferrerPicker";
-import { Search, X, Plus, UserPlus, Stethoscope, Briefcase, Wallet, FlaskConical, User, CheckCircle2, Package, Receipt, Phone, CalendarCheck } from "lucide-react";
+import { Search, X, Plus, UserPlus, Stethoscope, Briefcase, Wallet, FlaskConical, User, CheckCircle2, Package, Receipt, Phone, CalendarCheck, ChevronDown, Clock3 } from "lucide-react";
 
 type Patient = { id: string; patientNo: string; name: string; phone: string | null; age: number | null; ageUnit: string; gender: string | null };
 type Test = { id: string; code: string; name: string; price: string; isActive: boolean; department: { name: string } | null };
@@ -13,7 +13,7 @@ type Ref = { id: string; name: string; type: string; degree: string | null };
 
 const money = (v: any) => `৳${Math.round(Number(v) || 0).toLocaleString("en-IN")}`;
 const METHODS = [["CASH", "Cash"], ["BKASH", "bKash"], ["NAGAD", "Nagad"], ["CARD", "Card"], ["BANK", "Bank"], ["OTHER", "Other"]];
-const CARD = "rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_10px_40px_-12px_rgba(15,23,42,.10)]";
+const CARD = "min-w-0 max-w-full overflow-hidden rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_10px_40px_-12px_rgba(15,23,42,.10)]";
 const SEARCH = "h-11 w-full rounded-full border border-slate-200 bg-slate-50 pl-11 pr-4 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 [color-scheme:light]";
 
 function Step({ n, icon: Icon, title, hint, done, right }: { n: number; icon: any; title: string; hint?: string; done?: boolean; right?: React.ReactNode }) {
@@ -68,6 +68,10 @@ export default function Reception() {
   const [isNew, setIsNew] = useState(false);
   const [np, setNp] = useState({ name: "", phone: "", age: "", ageUnit: "Y", gender: "", address: "" });
   const [tq, setTq] = useState("");
+  const [showAllTests, setShowAllTests] = useState(false);
+  const [dept, setDept] = useState("ALL");
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  useEffect(() => { try { setRecentIds(JSON.parse(localStorage.getItem("tshastho-recent-tests") || "[]")); } catch {} }, []);
   const [cart, setCart] = useState<Test[]>([]);
   const [pkgs, setPkgs] = useState<any[]>([]);
   useEffect(() => {
@@ -182,12 +186,34 @@ export default function Reception() {
     return () => clearTimeout(t);
   }, [pq, user, patient]);
 
+  const departments = useMemo(() => Array.from(new Set(tests.map((t) => t.department?.name).filter(Boolean))) as string[], [tests]);
   const results = useMemo(() => {
     const q = tq.trim().toLowerCase();
     const inCart = new Set(cart.map((c) => c.id));
-    if (!q) return tests.filter((t) => !inCart.has(t.id)).slice(0, 12);
-    return tests.filter((t) => !inCart.has(t.id) && (t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q))).slice(0, 12);
-  }, [tq, tests, cart]);
+    // Perfect no-scroll rule: page-e active test list always khola thakbe na.
+    // Search / department / "All tests" tap korlei list khulbe, tao box-er
+    // bhitore scroll hobe (max height), puro page lomba hobe na.
+    if (!q && !showAllTests && dept === "ALL") return [];
+    return tests
+      .filter((t) => !inCart.has(t.id))
+      .filter((t) => dept === "ALL" || t.department?.name === dept)
+      .filter((t) => !q || t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q) || (t.department?.name || "").toLowerCase().includes(q))
+      .slice(0, 60);
+  }, [tq, tests, cart, showAllTests, dept]);
+  const quickTests = useMemo(() => {
+    const inCart = new Set(cart.map((c) => c.id));
+    const popular = ["CBC", "ESR", "CRP", "FBS", "RBS", "HBA1C", "CREAT", "SGPT", "TSH", "URINE", "USG", "ECG", "X-RAY", "BLOOD GROUP"];
+    const recent = recentIds.map((id) => tests.find((t) => t.id === id)).filter(Boolean) as Test[];
+    const pop = popular.map((k) => tests.find((t) => t.code.toUpperCase().includes(k) || t.name.toUpperCase().includes(k))).filter(Boolean) as Test[];
+    const seen = new Set<string>(); const out: Test[] = [];
+    for (const t of [...recent, ...pop]) { if (!inCart.has(t.id) && !seen.has(t.id)) { seen.add(t.id); out.push(t); } }
+    return out.slice(0, 10);
+  }, [tests, cart, recentIds]);
+  const addTest = (t: Test) => {
+    setCart((c) => (c.some((x) => x.id === t.id) ? c : [...c, t]));
+    setTq("");
+    setRecentIds((prev) => { const next = [t.id, ...prev.filter((id) => id !== t.id)].slice(0, 12); try { localStorage.setItem("tshastho-recent-tests", JSON.stringify(next)); } catch {} return next; });
+  };
 
   const agents = refs.filter((r) => r.type !== "DOCTOR");
 
@@ -219,6 +245,7 @@ export default function Reception() {
     if (cart.length === 0) return setMsg("Select at least one test");
     if (Number(discount || 0) > subtotal) return setMsg("Discount cannot exceed the subtotal");
     if (paidN > total) return setMsg("Paid amount cannot exceed the total");
+    if (!patient && np.phone.trim() && !/^(?:\+?880|0)1[3-9]\d{8}$/.test(np.phone.replace(/[\s\-()]/g, ""))) return setMsg("Sothik mobile number din (01 diye 11 digit)");
     setSaving(true);
     const body: any = {
       testIds: cart.map((t) => t.id),
@@ -249,7 +276,7 @@ export default function Reception() {
     setSaving(false);
   };
 
-  if (loading || !user) return <p className="p-6 text-slate-500">Loading...</p>;
+  if (loading || !user) return <div className="flex items-center gap-2 p-6 font-bold text-slate-700" role="status"><span className="h-5 w-5 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />Load hocche — ektu opekkha korun…</div>;
 
   const patientDone = !!patient || (isNew && np.name.trim().length >= 2);
   const corp = corps.find((x: any) => x.id === corporateId);
@@ -267,12 +294,12 @@ export default function Reception() {
   );
 
   return (
-    <div className="space-y-5 pb-28 min-[900px]:pb-6">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a2a78] via-[#0d3fa8] to-[#1383c9] px-6 py-7 text-white shadow-[0_20px_50px_-15px_rgba(10,42,120,.6)] min-[900px]:px-8">
+    <div className="space-y-4 pb-28 min-[900px]:pb-6">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a2a78] via-[#0d3fa8] to-[#1383c9] px-5 py-4 text-white shadow-[0_20px_50px_-15px_rgba(10,42,120,.6)] min-[900px]:px-8">
         <Receipt size={160} strokeWidth={0.8} className="pointer-events-none absolute -bottom-6 right-6 text-white/10" />
         <div className="relative">
           <p className="text-[11px] font-black uppercase tracking-[.2em] text-cyan-200">Diagnostic Panel</p>
-          <h1 className="mt-1 text-[30px] font-black tracking-tight">New Order</h1>
+          <h1 className="mt-1 text-[24px] font-black tracking-tight">New Order</h1>
           <p className="mt-1 text-sm text-blue-100">Patient, tests, doctor and payment, all in one place.</p>
         </div>
       </div>
@@ -284,8 +311,8 @@ export default function Reception() {
         </div>
       )}
 
-      <div className="grid gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_380px] min-[900px]:items-start">
-        <div className="space-y-5">
+      <div className="grid gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_380px] min-[900px]:items-start">
+        <div className="min-w-0 space-y-4">
           <div className={CARD}>
             <Step n={1} icon={User} title="Patient" hint="Search an existing patient or add a new one" done={patientDone} />
             {patient ? (
@@ -303,7 +330,7 @@ export default function Reception() {
               <div className="space-y-3">
                 <div><label className={ui.label}>Name *</label><input className={ui.field} value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} /></div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><label className={ui.label}>Phone</label><input className={ui.field} value={np.phone} onChange={(e) => setNp({ ...np, phone: e.target.value })} /></div>
+                  <div><label className={ui.label}>Phone</label><input className={ui.field} inputMode="tel" autoComplete="tel" placeholder="01712345678" value={np.phone} onChange={(e) => setNp({ ...np, phone: e.target.value })} /></div>
                   <div><label className={ui.label}>Gender</label>
                     <select className={ui.field} value={np.gender} onChange={(e) => setNp({ ...np, gender: e.target.value })}>
                       <option value="">--</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option>
@@ -323,7 +350,7 @@ export default function Reception() {
               <div className="space-y-2">
                 <div className="relative">
                   <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input className={SEARCH} placeholder="Phone, name or Patient ID..." value={pq} onChange={(e) => setPq(e.target.value)} />
+                  <input autoFocus className={SEARCH} placeholder="Phone, name or Patient ID..." value={pq} onChange={(e) => setPq(e.target.value)} />
                 </div>
                 {found.map((p) => (
                   <button key={p.id} onClick={() => { setPatient(p); setFound([]); }} className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-300 hover:bg-blue-50/40">
@@ -341,8 +368,24 @@ export default function Reception() {
               right={cart.length > 0 ? <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-blue-700">{money(subtotal)}</span> : undefined} />
             <div className="relative">
               <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input className={SEARCH} placeholder="Test name or code (CBC, MRI...)" value={tq} onChange={(e) => setTq(e.target.value)} />
+              <input className={SEARCH} placeholder="Test name or code (CBC, MRI...)" value={tq} onChange={(e) => setTq(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && results[0]) { e.preventDefault(); addTest(results[0]); } if (e.key === "Escape") setTq(""); }} />
+              {tq && <button type="button" aria-label="Clear test search" onClick={() => setTq("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100"><X size={15} /></button>}
             </div>
+            {/* Quick add: ek line chip, page lomba kore na */}
+            {!tq.trim() && quickTests.length > 0 && (
+              <div className="mt-3 min-w-0 max-w-full">
+                <p className="mb-1.5 flex items-center gap-1 text-[11px] font-black uppercase tracking-wide text-slate-400"><Clock3 size={12} /> Quick add</p>
+                <div className="flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1 [touch-action:pan-x] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {quickTests.map((t) => (
+                    <button key={t.id} type="button" onClick={() => addTest(t)} title={`${t.name} · ${money(t.price)}`}
+                      className="shrink-0 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-100">
+                      + {t.code} <span className="font-semibold text-blue-400">{money(t.price)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {pkgs.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {pkgs.map((p: any) => (
@@ -352,19 +395,40 @@ export default function Reception() {
                 ))}
               </div>
             )}
-            {testsState === "loading" && <div className="mt-2 space-y-2" aria-label="Tests loading">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
+            {testsState === "loading" && <div className="mt-2 space-y-2" aria-label="Tests loading">{[0, 1, 2].map((i) => <div key={i} className="h-11 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
             {testsState === "error" && <p className="mt-2 text-xs font-semibold text-rose-600">Tests load hoyni. <button type="button" onClick={loadTests} className="underline">Abar try korun</button></p>}
             {testsState === "ready" && tests.length === 0 && <p className="mt-2 text-xs text-slate-500">Kono active test nai — Test Catalog-e price diye activate korun.</p>}
-            {testsState === "ready" && tests.length > 0 && tq.trim() && results.length === 0 && <p className="mt-2 text-xs text-slate-500">Ei name/code-e active test pawa jayni.</p>}
-            <div className="mt-2 space-y-2">
-              {results.map((t) => (
-                <button key={t.id} onClick={() => { setCart([...cart, t]); setTq(""); }}
-                  className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-300 hover:bg-blue-50/40">
-                  <div><p className="text-sm font-bold text-slate-900">{t.name}</p><p className="text-xs text-slate-500">{t.code} • {t.department?.name || ""}</p></div>
-                  <div className="flex items-center gap-2"><span className="text-sm font-black text-slate-900">{money(t.price)}</span><span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white"><Plus size={15} /></span></div>
+            {testsState === "ready" && tests.length > 0 && (
+              <div className="mt-3 flex items-center gap-2">
+                <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto overscroll-x-contain pb-1 [touch-action:pan-x] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {["ALL", ...departments].map((d) => (
+                    <button key={d} type="button" onClick={() => setDept(d)}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black transition ${dept === d ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>{d === "ALL" ? "All dept" : d}</button>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setShowAllTests((v) => !v)} aria-expanded={showAllTests}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-50 px-3 py-1.5 text-[11px] font-black text-teal-700 transition hover:bg-teal-100">
+                  {showAllTests ? "List bondho" : `All tests (${tests.length})`}
+                  <ChevronDown size={13} className={`transition-transform ${showAllTests ? "rotate-180" : ""}`} />
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
+            {testsState === "ready" && tests.length > 0 && !tq.trim() && !showAllTests && dept === "ALL" && (
+              <p className="mt-1 text-xs text-slate-400">{tests.length} active test ache — upore search, quick chip, department ba “All tests” theke select korun. List page lomba korbe na.</p>
+            )}
+            {testsState === "ready" && tests.length > 0 && tq.trim() && results.length === 0 && <p className="mt-2 text-xs text-slate-500">Ei name/code-e active test pawa jayni.</p>}
+            {results.length > 0 && (
+              <div className="mt-2 max-h-[min(340px,50dvh)] space-y-1.5 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [touch-action:pan-y]">
+                {results.map((t) => (
+                  <button key={t.id} onClick={() => addTest(t)}
+                    className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-blue-300 hover:bg-blue-50/40">
+                    <div className="min-w-0"><p className="truncate text-sm font-bold text-slate-900">{t.name}</p><p className="text-[11px] text-slate-500">{t.code} • {t.department?.name || ""}</p></div>
+                    <div className="flex shrink-0 items-center gap-2"><span className="text-sm font-black text-slate-900">{money(t.price)}</span><span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white"><Plus size={15} /></span></div>
+                  </button>
+                ))}
+                {results.length >= 60 && <p className="py-1 text-center text-[11px] font-semibold text-slate-400">Aro test ache — name/code likhe search korun</p>}
+              </div>
+            )}
             {cart.length > 0 && (
               <div className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/50">
                 {cart.map((t, i) => (
@@ -395,10 +459,9 @@ export default function Reception() {
               <label className="text-xs font-bold text-slate-700">Agent (optional)</label>
               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Not printed on memo</span>
             </div>
-            <select className={ui.field + " mt-1.5"} value={agentId} onChange={(e) => setAgentId(e.target.value)}>
-              <option value="">No agent</option>
-              {agents.map((r) => <option key={r.id} value={r.id}>{r.name} • {r.type}</option>)}
-            </select>
+            <div className="mt-1.5">
+              <ReferrerPicker type="AGENT" placeholder="Search agent by name..." value={agentId} onChange={(id: any) => setAgentId(id)} />
+            </div>
             <QuickAdd type="AGENT" onAdded={(r) => { setRefs((x) => [...x, r]); setAgentId(r.id); }} />
           </div>
         </div>
@@ -431,7 +494,7 @@ export default function Reception() {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/60 bg-white/90 p-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl min-[900px]:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-40 border-t border-slate-100 bg-white/95 p-3 shadow-[0_-8px_30px_rgba(15,23,42,0.10)] backdrop-blur-xl min-[900px]:hidden">
         <div className="mx-auto max-w-2xl">
           {msg && <p className="mb-2 rounded-xl bg-red-50 p-2 text-xs font-semibold text-red-600">{msg}</p>}
           <div className="mb-2 flex justify-between text-xs text-slate-600">

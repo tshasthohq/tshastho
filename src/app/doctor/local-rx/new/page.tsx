@@ -2,6 +2,8 @@
 import { useT } from "@/i18n/doctor-extra";
 
 import { useEffect, useRef, useState, Suspense } from "react";
+import RxSettingsEditor from "@/components/doctor/RxSettingsEditor";
+import { RX_DEFAULTS, fetchDoctorRxSettings } from "@/lib/rx-settings";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { postLocalRx, cachedGet } from "@/lib/offline/doctor-rx";
@@ -78,6 +80,8 @@ function NewLocalRxForm() {
   const [showNew, setShowNew] = useState(false);
   const [newPatient, setNewPatient] = useState({ name: "", phone: "", age: "", gender: "" });
   const [saving, setSaving] = useState(false);
+  const [rxSettings, setRxSettings] = useState<any>(null);
+  useEffect(() => { fetchDoctorRxSettings().then((d:any)=>{ setRxSettings(d); setForm((f:any)=> f.advice ? f : { ...f, advice: d.lang === "en" ? d.adviceEn : d.adviceBn }); }); }, []);
   const [message, setMessage] = useState("");
   const [warnings, setWarnings] = useState<any[]>([]);
   const [showWarning, setShowWarning] = useState(false);
@@ -205,7 +209,7 @@ function NewLocalRxForm() {
     }
     setSaving(true); setMessage("");
     try {
-      const res = await postLocalRx({ localPatientId: selectedPatient.id, chamberId: selectedChamberId || undefined, ...form, items: valid });
+      const res = await postLocalRx({ localPatientId: selectedPatient.id, chamberId: selectedChamberId || undefined, ...form, rxSettings: rxSettings || RX_DEFAULTS, items: valid });
       const data = await res.json();
       if (res.ok) {
         if (data.queued) { alert(T("Offline: Rx ei device-e save hoyeche. Internet ashle auto sync hobe.")); router.push("/doctor/local-rx"); }
@@ -387,7 +391,7 @@ function NewLocalRxForm() {
 
         <div className={card + " space-y-4"}>
           <h2 className="font-bold text-slate-800">{T("Advice & Follow-up")}</h2>
-          <div><label className={lbl}>{T("Advice")}</label><textarea rows={3} className={inp} placeholder={T("e.g. Drink plenty of water, avoid cold drinks...")} value={form.advice} onChange={(e) => setForm({ ...form, advice: e.target.value })} /></div>
+          {rxSettings ? <RxSettingsEditor value={rxSettings} onChange={setRxSettings} advice={form.advice} setAdvice={(v)=>setForm({...form,advice:v})} /> : <div className="rounded-2xl border border-teal-200 dark:border-teal-800 bg-teal-50/60 dark:bg-slate-900 p-4 animate-pulse" aria-busy="true"><div className="h-6 w-64 rounded bg-slate-200 dark:bg-slate-700" /><div className="h-10 mt-3 rounded-xl bg-slate-200 dark:bg-slate-700" /><div className="text-xs font-bold text-slate-600 dark:text-slate-300 mt-2">সেভ করা Rx সেটিংস লোড হচ্ছে…</div></div>}<div><label className={lbl}>{T("Advice")}</label><textarea rows={3} className={inp} placeholder={T("e.g. Drink plenty of water, avoid cold drinks...")} value={form.advice} onChange={(e) => setForm({ ...form, advice: e.target.value })} /></div>
           <div>
             <label className={lbl}>{T("Follow-up Date")}</label>
             <input type="date" className={inp} value={form.followUpDate} onChange={(e) => setForm({ ...form, followUpDate: e.target.value })} />

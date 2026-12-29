@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { doctorTitleName } from "@/lib/doctor-name";
+import { specialtyLabel } from "@/lib/doctor-seo";
 import { useParams, useRouter } from "next/navigation";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuth } from "@/hooks/useAuth";
 import DoctorProfileDesktop from "@/components/doctors/DoctorProfileDesktop";
 import DoctorProfileMobile from "@/components/doctors/DoctorProfileMobile";
 import { Star, X } from "lucide-react";
+import Link from "next/link";
 
 export default function DoctorDetailPage() {
   const params = useParams();
@@ -239,6 +242,19 @@ export default function DoctorDetailPage() {
   };
 
   const canReview = doctor?.isBookable === true;
+  // Tab title in toggle language (cookie fallback + re-apply, v6).
+  useEffect(() => {
+    if (!doctor) return;
+    const apply = () => {
+      const cookieBn = document.cookie.split(";").some((c) => c.trim() === "tshastho_lang=bn");
+      const isBn = bn || cookieBn;
+      const spec = doctor.specialty ? specialtyLabel(doctor.specialty, isBn) : "";
+      document.title = [doctorTitleName(doctor, isBn), spec, "Tshastho"].filter(Boolean).join(" | ");
+    };
+    apply();
+    const timers = [300, 1000, 2500].map((ms) => setTimeout(apply, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [doctor?.id, doctor?.specialty, bn]); // eslint-disable-line
   // Profile component-gulo ekhon doctor.isClaimedReal diye claimed-kintu-
   // KYC-unapproved vs unclaimed copy nijei BN/EN-e dekhay; age page theke
   // DOM-e BN copy bosano hoto, jeta EN mode-eo BN duplicate dekhaito.
@@ -265,9 +281,40 @@ export default function DoctorDetailPage() {
   }, [canReview, doctor?.isClaimedReal, bn]);
 
 
-  if (loading) return <div className="p-6 text-center text-slate-500">{tr("dp.loading", "Loading...")}</div>;
-  if (!doctor) return <div className="p-6 text-center text-slate-500">{tr("dp.notfound", "Doctor not found")}</div>;
+  if (loading) return <div className="p-6 pb-36 text-center text-slate-500 dark:text-slate-400">{tr("dp.loading", "Loading...")}</div>;
+  if (!doctor) return (
+    <main className="mx-auto w-full max-w-3xl px-4 pt-10 pb-36 [color-scheme:light] dark:[color-scheme:dark]">
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center shadow-sm">
+        <h1 className="text-2xl font-extrabold break-words text-slate-900 dark:text-slate-50">
+          {bn ? "এই ডাক্তারের প্রোফাইল পাওয়া যায়নি" : tr("dp.notfound", "Doctor not found")}
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+          {bn
+            ? "লিংকটি ভুল হতে পারে, অথবা প্রোফাইলটি আর তালিকায় নেই। সব ডাক্তারের তালিকা থেকে আবার খুঁজুন — নিজের জেলা বেছে নিলে কাছের ডাক্তার আগে দেখানো হবে। জরুরি অবস্থায় 999-এ কল করুন।"
+            : "The link may be wrong, or this profile is no longer listed. Search again from the full doctor list — choose your district and nearby doctors will be shown first. In an emergency, call 999."}
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link href="/doctors" className="inline-flex h-11 items-center rounded-full bg-teal-700 px-6 font-bold text-white shadow-sm transition hover:bg-teal-800">
+            {bn ? "সব ডাক্তার দেখুন" : "See all doctors"}
+          </Link>
+          <Link href="/doctors/district" className="inline-flex h-11 items-center rounded-full border border-teal-200 dark:border-teal-800 bg-white dark:bg-slate-900 px-6 font-bold text-teal-700 dark:text-teal-300 shadow-sm transition hover:border-teal-400">
+            {bn ? "জেলা অনুযায়ী ডাক্তার" : "Doctors by district"}
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
 
+  // v6: profile components render doctor.specialty raw — pass the
+  // canonical toggle-language label (ENT slash alias -> Bangla in BN
+  // mode) instead of patching components outside this package.
+  const displayDoctor = {
+    ...doctor,
+    specialty: doctor.specialty ? specialtyLabel(doctor.specialty, bn) : doctor.specialty,
+    specialties: Array.isArray(doctor.specialties)
+      ? doctor.specialties.map((s: any) => typeof s === "string" ? specialtyLabel(s, bn) : { ...s, name: s?.name ? specialtyLabel(s.name, bn) : s?.name })
+      : doctor.specialties,
+  };
   // Honest rating: no real reviews -> no numeric rating to show.
   const avgRating = Number(doctor.totalReviews || 0) > 0 ? Number(doctor.averageRating || 0).toFixed(1) : "";
   // Only claimed + KYC-approved (bookable) doctors take new reviews;
@@ -292,7 +339,7 @@ export default function DoctorDetailPage() {
       </div>
     )}
     <div className="hidden min-[960px]:block">
-      <DoctorProfileDesktop doctor={doctor} avgRating={avgRating} reviews={reviews} next7Days={next7Days} selectedDate={selectedDate} setSelectedDate={setSelectedDate}
+      <DoctorProfileDesktop doctor={displayDoctor} avgRating={avgRating} reviews={reviews} next7Days={next7Days} selectedDate={selectedDate} setSelectedDate={setSelectedDate}
         slots={slots} slotsLoading={slotsLoading} selectedSlot={selectedSlot} setSelectedSlot={setSelectedSlot} setSlotFilter={setSlotFilter}
         consultMode={consultMode} setConsultMode={setConsultMode} bookingType={bookingType} setBookingType={setBookingType}
         paymentMethod={paymentMethod} setPaymentMethod={setPaymentMethod} booking={booking} handleBook={handleBook} message={message}
@@ -300,7 +347,7 @@ export default function DoctorDetailPage() {
     </div>
     <div className="min-[960px]:hidden">
       <ScrollToHash />
-      <DoctorProfileMobile doctor={doctor} avgRating={avgRating} reviews={reviews} next7Days={next7Days} selectedDate={selectedDate} setSelectedDate={setSelectedDate}
+      <DoctorProfileMobile doctor={displayDoctor} avgRating={avgRating} reviews={reviews} next7Days={next7Days} selectedDate={selectedDate} setSelectedDate={setSelectedDate}
         slots={slots} slotsLoading={slotsLoading} selectedSlot={selectedSlot} setSelectedSlot={setSelectedSlot} setSlotFilter={setSlotFilter}
         consultMode={consultMode} setConsultMode={setConsultMode} bookingType={bookingType} setBookingType={setBookingType}
         paymentMethod={paymentMethod} setPaymentMethod={setPaymentMethod} booking={booking} handleBook={handleBook} message={message}
@@ -313,7 +360,7 @@ export default function DoctorDetailPage() {
             <button onClick={() => setShowReviewModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
               <X size={20} />
             </button>
-            <h3 className="text-xl font-bold text-slate-800 mb-4">{bn ? `${doctor.displayName || doctor.user?.name}-কে রেটিং দিন` : `Rate ${doctor.displayName || doctor.user?.name}`}</h3>
+            <h3 className="text-xl font-bold text-slate-800 mb-4">{bn ? `${doctorTitleName(doctor, true)}-কে রেটিং দিন` : `Rate ${doctorTitleName(doctor)}`}</h3>
             
             <form onSubmit={handleSubmitReview} className="space-y-4">
               <div>

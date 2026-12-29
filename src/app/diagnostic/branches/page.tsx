@@ -49,7 +49,7 @@ export default function DiagnosticBranchesPage() {
         {msg && <span className="text-sm font-semibold text-blue-700">{msg}</span>}
       </div>
       <div className={CARD + " overflow-x-auto"}>
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[620px] text-sm">
           <thead><tr className="text-left text-xs text-slate-500"><th className="py-2">Branch</th>{cols.map(([l]) => <th key={l} className="py-2 text-right">{l}</th>)}<th /></tr></thead>
           <tbody>
             {rows.map((r) => (

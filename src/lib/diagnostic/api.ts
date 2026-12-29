@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/guards";
 import { getDiagnosticFor } from "@/lib/diagnostic/context";
 import { prisma } from "@/lib/prisma";
-import { staffCan } from "@/lib/diagnostic/perms";
+import { staffCan, staffDepartments, canAccessDept } from "@/lib/diagnostic/perms";
 
 // write=true hole shudhu owner, na hole owner + staff
 export async function diagCtx(write = false, perm?: string | string[]) {
@@ -32,4 +32,14 @@ export async function diagCtx(write = false, perm?: string | string[]) {
     }
   }
   return { error: null, diagnostic, user: auth.user!, staff };
+}
+
+// v14: staff department scope (khali = sob). Owner sob dekhbe.
+export function deptScope(c: any): string[] {
+  if (!c?.staff) return [];
+  return staffDepartments(c.staff.permissions);
+}
+export function deptAllowed(c: any, dept: string): boolean {
+  if (!c?.staff) return true;
+  return canAccessDept(c.staff.permissions, dept);
 }

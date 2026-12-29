@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { diagCtx } from "@/lib/diagnostic/api";
 import { calcCommissions } from "@/lib/diagnostic/commission";
 import { writeAudit } from "@/lib/diagnostic/audit";
+import { bdPhone, PHONE_MSG } from "@/lib/diagnostic/phone";
 
 const schema = z.object({
   patientId: z.string().optional(),
@@ -39,13 +40,19 @@ export async function GET(req: Request) {
   const q = (sp.get("q") || "").trim();
   const dueOnly = sp.get("due") === "1";
   const all = sp.get("all") === "1";
-
+  const okDay = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  let fromD = okDay(sp.get("from")) ? sp.get("from")! : "";
+  let toD = okDay(sp.get("to")) ? sp.get("to")! : "";
+  if (fromD && toD && fromD > toD) [fromD, toD] = [toD, fromD];
   const start = new Date(new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10) + "T00:00:00+06:00");
+  const dateWhere = fromD && toD
+    ? { createdAt: { gte: new Date(`${fromD}T00:00:00+06:00`), lte: new Date(`${toD}T23:59:59.999+06:00`) } }
+    : null;
 
   const orders = await prisma.diagnosticOrder.findMany({ relationLoadStrategy: "join",
     where: {
       diagnosticId: c.diagnostic.id,
-      ...(all || q || dueOnly ? {} : { createdAt: { gte: start } }),
+      ...(all || q || dueOnly ? {} : dateWhere ?? { createdAt: { gte: start } }),
       ...(dueOnly ? { due: { gt: 0 }, status: { not: "CANCELLED" }, corporateId: null } : {}),
       ...(q
         ? {
@@ -59,14 +66,15 @@ export async function GET(req: Request) {
     },
     include: { patient: { select: { name: true, phone: true, patientNo: true } }, _count: { select: { items: true } }, items: { select: { status: true } } }, // item statuses -> page derives Completed / Partially completed (order.status is never updated by lab transitions)
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: dateWhere ? 500 : 100,
   });
 
-  const sum = (k: "total" | "paid" | "due") => orders.reduce((s, o) => s + Number(o[k]), 0);
+  const live = orders.filter((o) => o.status !== "CANCELLED");
+  const sum = (k: "total" | "paid" | "due") => Math.round(live.reduce((s, o) => s + Number(o[k]), 0) * 100) / 100;
   return NextResponse.json({
     success: true,
     orders,
-    totals: { count: orders.length, total: sum("total"), paid: sum("paid"), due: sum("due") },
+    totals: { count: live.length, cancelled: orders.length - live.length, total: sum("total"), paid: sum("paid"), due: sum("due") },
   });
 }
 
@@ -79,6 +87,9 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ message: "Please provide valid patient and test details" }, { status: 400 });
   const d = parsed.data;
   if (!d.patientId && !d.patient) return NextResponse.json({ message: "Patient select ba notun patient din" }, { status: 400 });
+  const phone = d.patient ? bdPhone(d.patient.phone) : null;
+  if (phone === undefined) return NextResponse.json({ message: PHONE_MSG }, { status: 400 });
+  if (d.patient) d.patient.phone = phone ?? undefined;
 
   // Test gulo database theke (client er price trust kora hobe na)
   const ids = Array.from(new Set(d.testIds));

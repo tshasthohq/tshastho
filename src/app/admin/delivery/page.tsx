@@ -71,7 +71,7 @@ const NEXT_ACTION: Record<string, { to: string; label: string } | undefined> = {
 };
 
 const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 placeholder:text-slate-500 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
+  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 placeholder:text-slate-600 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
 const labelCls = "mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600";
 const btnBase = "min-h-[44px] rounded-xl px-4 text-sm font-bold transition active:scale-95 disabled:opacity-50";
 
@@ -112,7 +112,7 @@ function Stat({ label, value, tone, Icon }: { label: string; value: string | num
 function Empty({ Icon, title, text }: { Icon: IconType; title: string; text: string }) {
   return (
     <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
         <Icon size={22} />
       </div>
       <p className="text-base font-black text-slate-800">{title}</p>
@@ -291,7 +291,7 @@ export default function AdminDeliveryPage() {
               <span className="block text-sm text-slate-600">Rider cash and pharmacy payouts</span>
             </span>
           </span>
-          <span className="text-xl text-slate-400">›</span>
+          <span className="text-xl text-slate-600">›</span>
         </Link>
         {error && <div className="mt-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
 
@@ -398,7 +398,7 @@ export default function AdminDeliveryPage() {
                       <div className="flex gap-3">
                         <Store size={18} className="mt-0.5 shrink-0 text-indigo-600" />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Pickup</p>
+                          <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Pickup</p>
                           <p className="font-bold text-slate-900">{j.order?.pharmacy?.shopName || "—"}</p>
                           <p className="text-slate-700">{j.order?.pharmacy?.address || ""}</p>
                         </div>
@@ -406,7 +406,7 @@ export default function AdminDeliveryPage() {
                       <div className="flex gap-3">
                         <MapPin size={18} className="mt-0.5 shrink-0 text-rose-600" />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Drop</p>
+                          <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Drop</p>
                           <p className="font-bold text-slate-900">{drop}</p>
                           {j.order?.deliveryPhone && (
                             <a href={`tel:${j.order.deliveryPhone}`} className="mt-0.5 inline-flex items-center gap-1 font-bold text-indigo-700">
@@ -419,7 +419,7 @@ export default function AdminDeliveryPage() {
                         <div className="flex gap-3">
                           <Bike size={18} className="mt-0.5 shrink-0 text-emerald-600" />
                           <div>
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Rider</p>
+                            <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Rider</p>
                             <p className="font-bold text-slate-900">{j.rider.name}</p>
                             <a href={`tel:${j.rider.phone}`} className="font-semibold text-indigo-700">{j.rider.phone}</a>
                           </div>
@@ -637,7 +637,7 @@ export default function AdminDeliveryPage() {
                     <span className="font-bold">Tshastho keeps</span><b>{money(keep)}</b>
                   </div>
                 </div>
-                <p className="text-xs text-slate-500">Applies to new jobs only.</p>
+                <p className="text-xs text-slate-600">Applies to new jobs only.</p>
               </div>
 
               <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">

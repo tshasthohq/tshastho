@@ -31,26 +31,28 @@ function loadUser(): Promise<AuthUser | null> {
   if (cached && Date.now() - cached.at < CLIENT_TTL) return Promise.resolve(cached.user);
   if (inflight) return inflight;
   inflight = (async () => {
-    try {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 8000);
-      let res: Response;
+    // v16 session loss fix: slow compile/network timeout-e login-e pathabe na.
+    // Sudhu 401/403 holei logged-out; onno fail-e retry, tarpor purano user-i thakbe.
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        res = await fetch("/api/auth/me", { credentials: "include", signal: ctl.signal });
-      } finally {
-        clearTimeout(timer);
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 20000);
+        let res: Response;
+        try {
+          res = await fetch("/api/auth/me", { credentials: "include", signal: ctl.signal });
+        } finally { clearTimeout(timer); }
+        if (res.status === 401 || res.status === 403) { publish(null); return null; }
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        const u: AuthUser | null = data.user ?? null;
+        publish(u);
+        return u;
+      } catch {
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
       }
-      if (!res.ok) { publish(null); return null; }
-      const data = await res.json();
-      const u: AuthUser | null = data.user ?? null;
-      publish(u);
-      return u;
-    } catch {
-      publish(null); return null; // not logged in
-    } finally {
-      inflight = null;
     }
-  })();
+    return cached?.user ?? null; // session ache kina jana jayni — logout dhore nibe na
+  })().finally(() => { inflight = null; });
   return inflight;
 }
 

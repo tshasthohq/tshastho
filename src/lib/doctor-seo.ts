@@ -11,6 +11,12 @@
 // Fee rule (mirrors /api/appointments/book, minus per-slot override):
 //   online = onlineFee || consultationFee
 //   inPerson = primary chamber defaultFee || offlineFee || consultationFee
+import { doctorTitleName } from "./doctor-name";
+import {
+  DISTRICTS, canonicalDistrictSlug, districtBySlug, districtNameVariants,
+  doctorDistrictSlug,
+} from "./doctor-location";
+
 export const SITE_BASE = "https://tshastho.com";
 export const HOTLINE = process.env.NEXT_PUBLIC_HOTLINE || "01737326555";
 
@@ -53,7 +59,9 @@ export function isJunkDoctorName(d: any): boolean {
 }
 
 export function doctorDisplayName(d: any): string {
-  return "Dr. " + cleanDoctorName(d?.user?.name || d?.fullName || d?.displayName);
+  // Designation prefix: Prof./Assoc. Prof./Asst. Prof. Dr. Name,
+  // designation na thakle sudhu Dr. Name (doctor-name.ts helper).
+  return doctorTitleName(d);
 }
 
 export function slugify(s: string | null | undefined): string {
@@ -92,8 +100,8 @@ const SPECIALTIES: Record<string, [string, string, ...string[]]> = {
   diabetology: ["Diabetology", "ডায়াবেটিস", "diabetologist", "diabetes specialist", "diabetes"],
   psychiatry: ["Psychiatry", "মানসিক রোগ", "psychiatrist", "mental health"],
   ophthalmology: ["Ophthalmology", "চক্ষু রোগ", "ophthalmologist", "eye specialist", "eye"],
-  ent: ["ENT", "নাক-কান-গলা (ENT)", "ear nose throat", "ent specialist", "otolaryngology"],
-  dentistry: ["Dentistry", "দন্ত চিকিৎসা", "dental", "dentist", "dental surgeon", "dental surgery"],
+  ent: ["ENT", "নাক-কান-গলা (ENT)", "ear nose throat", "ear nose and throat", "ent specialist", "otolaryngology", "otorhinolaryngology", "ent and head neck surgery", "ent head neck surgery", "ent head and neck surgery", "ent / head & neck surgery", "ent/head and neck surgery", "head neck surgery", "head and neck surgery", "ent surgeon", "ear nose and throat surgery"],
+  dentistry: ["Dentistry", "দন্ত চিকিৎসা", "dental", "dentist", "dental surgeon", "dental surgery", "dental and maxillofacial surgery", "dental maxillofacial surgery", "dental / maxillofacial surgery", "oral and maxillofacial", "oral and dental surgery", "dental specialist"],
   "general-surgery": ["General Surgery", "জেনারেল সার্জারি", "surgery", "surgeon", "general surgeon"],
   oncology: ["Oncology", "ক্যান্সার (অনকোলজি)", "oncologist", "cancer specialist"],
   pulmonology: ["Pulmonology", "বক্ষব্যাধি (ফুসফুস)", "respiratory medicine", "pulmonologist", "chest specialist", "chest medicine"],
@@ -173,13 +181,81 @@ const JUNK_SPECIALTY = new Set([
 
 export interface CanonicalTerm { slug: string; label: string; bn: string; junk: boolean }
 
+// Bangla specialty terms patients actually type ("হৃদরোগ", "শিশু ডাক্তার",
+// "গাইনী") -> canonical slug. Built from the BN labels above (label,
+// label-without-parenthetical, parenthetical) plus curated keywords.
+const SPECIALTY_BN_KEYWORDS: Record<string, string> = {
+  "হৃদরোগ": "cardiology", "হার্ট": "cardiology", "শিশু": "pediatrics",
+  "গাইনী": "gynecology", "গাইনি": "gynecology", "প্রসূতি": "gynecology",
+  "চর্ম": "dermatology", "চোখ": "ophthalmology", "চক্ষু": "ophthalmology",
+  "দাঁত": "dentistry", "দন্ত": "dentistry", "হাড়": "orthopedics",
+  "কিডনি": "nephrology", "লিভার": "hepatology", "ডায়াবেটিস": "diabetology",
+  "মানসিক": "psychiatry", "ক্যান্সার": "oncology", "ফুসফুস": "pulmonology",
+  "বক্ষব্যাধি": "pulmonology", "স্নায়ু": "neurology", "নাক-কান-গলা": "ent",
+  "হরমোন": "endocrinology", "মেডিসিন": "medicine", "সার্জারি": "general-surgery",
+  "ইউরোলজি": "urology", "নবজাতক": "neonatology", "বন্ধ্যাত্ব": "infertility",
+  "অ্যালার্জি": "allergy", "পুষ্টি": "nutrition", "ফিজিওথেরাপি": "physiotherapy",
+  "হোমিওপ্যাথি": "homeopathy", "আয়ুর্বেদ": "ayurveda",
+};
+const SPECIALTY_BN_ALIAS = new Map<string, string>();
+for (const [slug, [, bn]] of Object.entries(SPECIALTIES)) {
+  for (const part of [bn, bn.replace(/\([^)]*\)/g, "").trim(),
+                      ...(bn.match(/\(([^)]*)\)/)?.slice(1) || [])]) {
+    const k = part.replace(/\s+/g, " ").trim();
+    if (k && /[\u0980-\u09ff]/.test(k) && !SPECIALTY_BN_ALIAS.has(k)) {
+      SPECIALTY_BN_ALIAS.set(k, slug);
+    }
+  }
+}
+for (const [k, slug] of Object.entries(SPECIALTY_BN_KEYWORDS)) {
+  if (!SPECIALTY_BN_ALIAS.has(k)) SPECIALTY_BN_ALIAS.set(k, slug);
+}
+
+/**
+ * Specialty named inside free text (search q: "হৃদরোগের ডাক্তার ঢাকা",
+ * "cardiologist in dhaka"): longest Bangla keyword / English alias on a
+ * word boundary wins. Null when the text names no known specialty.
+ */
+export function findSpecialtyInText(
+  text: string | null | undefined
+): { slug: string; matched: string } | null {
+  const raw = String(text || "");
+  if (!raw.trim()) return null;
+  let best: { slug: string; matched: string } | null = null;
+  for (const [bn, slug] of SPECIALTY_BN_ALIAS) {
+    if (raw.includes(bn) && (!best || bn.length > best.matched.length)) {
+      best = { slug, matched: bn };
+    }
+  }
+  if (best) return best;
+  const key = ` ${normKey(raw)} `;
+  for (const [alias, slug] of SPECIALTY_ALIAS) {
+    if (alias.length >= 4 && key.includes(` ${alias} `) &&
+        (!best || alias.length > best.matched.length)) {
+      best = { slug, matched: alias };
+    }
+  }
+  return best;
+}
+
 export function canonicalSpecialty(raw: string | null | undefined): CanonicalTerm {
+  const bnSlug = SPECIALTY_BN_ALIAS.get(String(raw || "").replace(/\s+/g, " ").trim());
+  if (bnSlug) {
+    const [label, bn] = SPECIALTIES[bnSlug];
+    return { slug: bnSlug, label, bn, junk: false };
+  }
   const key = normKey(raw);
   const junk =
     !key || key.length < 3 || JUNK_SPECIALTY.has(key) ||
     /\b(test|demo|dummy|sample|fake|lorem)\b/.test(key) ||
     !/[a-z]/.test(key) || /^(.)\1+$/.test(key.replace(/ /g, ""));
-  const slug = SPECIALTY_ALIAS.get(key);
+  // Slash/& variants: "ENT / Head & Neck Surgery" -> key
+  // "ent head and neck surgery"; also try dropping "and" and
+  // collapsing repeated words so punctuation never makes a known
+  // specialty junk/English-only.
+  const slug = SPECIALTY_ALIAS.get(key)
+    || SPECIALTY_ALIAS.get(key.replace(/\band\b/g, " ").replace(/\s+/g, " ").trim())
+    || SPECIALTY_ALIAS.get(key.split(" ").filter((w, i, a) => a.indexOf(w) === i).join(" "));
   if (slug) {
     const [label, bn] = SPECIALTIES[slug];
     return { slug, label, bn, junk: false };
@@ -195,50 +271,78 @@ export function canonicalSpecialty(raw: string | null | undefined): CanonicalTer
 export function specialtyVariants(slug: string): string[] {
   const entry = SPECIALTIES[slug];
   if (!entry) return [];
-  const [label, , ...aliases] = entry;
-  return Array.from(new Set([label, slug.replace(/-/g, " "), ...aliases]));
+  const [label, bn, ...aliases] = entry;
+  return Array.from(new Set([
+    label, slug.replace(/-/g, " "), ...aliases, bn,
+    bn.replace(/\([^)]*\)/g, "").trim(),
+  ].filter(Boolean)));
 }
 
-// Canonical districts (old/new spellings merge to one slug).
-const DISTRICT_ALIAS: Record<string, [string, string]> = {
-  chittagong: ["chattogram", "Chattogram"], barisal: ["barishal", "Barishal"],
-  comilla: ["cumilla", "Cumilla"], bogra: ["bogura", "Bogura"],
-  jessore: ["jashore", "Jashore"], "cox bazar": ["coxs-bazar", "Cox's Bazar"],
-  "coxs bazar": ["coxs-bazar", "Cox's Bazar"], "cox s bazar": ["coxs-bazar", "Cox's Bazar"],
-};
-const DISTRICT_BN: Record<string, string> = {
-  dhaka: "ঢাকা", chattogram: "চট্টগ্রাম", khulna: "খুলনা", rajshahi: "রাজশাহী",
-  sylhet: "সিলেট", barishal: "বরিশাল", rangpur: "রংপুর", mymensingh: "ময়মনসিংহ",
-  cumilla: "কুমিল্লা", narayanganj: "নারায়ণগঞ্জ", gazipur: "গাজীপুর",
-  bogura: "বগুড়া", jashore: "যশোর", "coxs-bazar": "কক্সবাজার", tangail: "টাঙ্গাইল",
-  pabna: "পাবনা", dinajpur: "দিনাজপুর", kushtia: "কুষ্টিয়া", faridpur: "ফরিদপুর",
-  noakhali: "নোয়াখালী", feni: "ফেনী", brahmanbaria: "ব্রাহ্মণবাড়িয়া",
-  jhenaidah: "ঝিনাইদহ", sirajganj: "সিরাজগঞ্জ", jamalpur: "জামালপুর",
-  naogaon: "নওগাঁ", satkhira: "সাতক্ষীরা", sherpur: "শেরপুর",
-};
+// Canonical districts: all 64, from doctor-location.ts (single source).
+// Old/new spellings and Bangla names merge to one slug ("Bogra"/"বগুড়া"
+// -> bogura, "Chittagong"/"চট্টগ্রাম" -> chattogram).
+export const DISTRICT_BN: Record<string, string> = Object.fromEntries(
+  DISTRICTS.map((d) => [d.slug, d.bn])
+);
 
 export function canonicalDistrict(raw: string | null | undefined): CanonicalTerm {
+  const knownSlug = canonicalDistrictSlug(raw);
+  if (knownSlug) {
+    const d = districtBySlug(knownSlug)!;
+    return { slug: d.slug, label: d.en, bn: d.bn, junk: false };
+  }
+  // Unknown value: keep the historical contract (plausible place names
+  // like an area "Dhanmondi" stay non-junk with a slugified slug, so
+  // title/place code keeps working; junk words stay junk). Only the 64
+  // above are real districts — doctorDistrictTerm enforces that.
   const key = normKey(raw);
   const junk =
     !key || key.length < 3 || JUNK_SPECIALTY.has(key) ||
     /\b(test|demo|dummy|sample|fake|lorem|division|not specified|unknown)\b/.test(key) || !/[a-z]/.test(key);
-  const alias = DISTRICT_ALIAS[key];
-  const slug = alias ? alias[0] : slugify(raw);
-  const label = alias ? alias[1] : String(raw || "").trim().replace(/\s+/g, " ");
+  const slug = slugify(raw);
+  const label = String(raw || "").trim().replace(/\s+/g, " ");
   return { slug, label, bn: DISTRICT_BN[slug] || label, junk: junk || !slug };
 }
 
 export function districtVariants(slug: string): string[] {
-  const out = new Set<string>([slug.replace(/-/g, " ")]);
-  for (const [k, [s, label]] of Object.entries(DISTRICT_ALIAS)) {
-    if (s === slug) { out.add(k); out.add(label); }
-  }
-  return Array.from(out);
+  const known = districtNameVariants(slug);
+  if (known.length) return known;
+  return [String(slug || "").replace(/-/g, " ")].filter(Boolean);
 }
 
 export function specialtyBn(specialty: string | null | undefined): string {
   if (!specialty) return "";
   return canonicalSpecialty(specialty).bn;
+}
+/**
+ * ONE specialty display label for listing cards, district/specialty
+ * landing pages and the specialty index. Bangla mode -> canonical
+ * Bangla label (never the raw English alias); English -> canonical
+ * English label. Unknown/junk raw text is returned unchanged so real
+ * data is never hidden. bilingual=true appends the English label in
+ * parentheses ONLY when it is not already inside the Bangla label
+ * (kills "নাক-কান-গলা (ENT) (ENT)").
+ */
+export function specialtyLabel(
+  specialty: string | null | undefined,
+  bn: boolean,
+  opts: { bilingual?: boolean } = {},
+): string {
+  const raw = String(specialty || "").trim();
+  if (!raw) return "";
+  const term = canonicalSpecialty(raw);
+  if (term.junk) return raw;
+  if (!bn) return term.label;
+  if (opts.bilingual && term.bn !== term.label && !term.bn.includes(`(${term.label})`) && !term.bn.includes(term.label)) {
+    return `${term.bn} (${term.label})`;
+  }
+  return term.bn;
+}
+/** Locale numerals: Bangla mode -> ০-৯, otherwise Latin. One helper
+ *  for counts/fees/ratings so no page mixes numeral systems. */
+export function localeNumerals(v: string | number, bn: boolean): string {
+  const s = String(v);
+  return bn ? s.replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]) : s;
 }
 export function districtBn(district: string | null | undefined): string {
   if (!district) return "";
@@ -257,25 +361,15 @@ export function districtBn(district: string | null | undefined): string {
  * pull the doctor into extra district pages.
  */
 export function doctorDistrictTerm(d: any): CanonicalTerm | null {
-  const own = canonicalDistrict(d?.district);
-  if (!own.junk && own.slug) return own;
-  const chambers: any[] = (Array.isArray(d?.chambers) ? d.chambers : [])
-    .filter((c: any) => c?.isActive !== false);
-  const ordered = [
-    ...chambers.filter((c: any) => c?.isPrimary),
-    ...chambers.filter((c: any) => !c?.isPrimary),
-  ];
-  for (const c of ordered) {
-    const term = canonicalDistrict(c?.city || c?.district || c?.area);
-    if (!term.junk && term.slug) return term;
-  }
-  return null;
+  // v4: exactly doctorDistrictSlug() — the one canonical derivation
+  // shared by API tiering, city filter, landing and counts.
+  const derived = doctorDistrictSlug(d);
+  return derived ? canonicalDistrict(derived) : null;
 }
 
 /** True when the district above came from a chamber, not the profile. */
 export function districtIsChamberFallback(d: any): boolean {
-  const own = canonicalDistrict(d?.district);
-  return (own.junk || !own.slug) && !!doctorDistrictTerm(d);
+  return !canonicalDistrictSlug(d?.district) && !!doctorDistrictTerm(d);
 }
 
 export type DoctorLandingKind = "specialty" | "district";
@@ -443,7 +537,9 @@ export function doctorPlace(d: any): { segment: string; label: string; area: str
   const area = String(primary?.area || primary?.city || "").trim();
   const district = doctorDistrictTerm(d);
   const areaTerm = area ? canonicalDistrict(area) : null;
-  const areaUsable = !!area && !(areaTerm && areaTerm.junk);
+  const areaUsable =
+    !!area && area.length >= 2 &&
+    !/\b(test|demo|dummy|sample|fake|lorem|unknown|not specified)\b/i.test(area);
   const areaIsDistrict =
     !!district && !!areaTerm &&
     (areaTerm.slug === district.slug || normKey(area) === normKey(district.label));
@@ -515,7 +611,7 @@ export function doctorDescription(d: any): string {
   const bookable = isBookableDoctor(d);
   const fees = resolveDoctorFees(d);
   const bits: string[] = [];
-  const specText = spec.junk ? "ডাক্তার" : `${spec.bn}${spec.bn !== spec.label ? ` (${spec.label})` : ""} বিশেষজ্ঞ`;
+  const specText = spec.junk ? "ডাক্তার" : `${specialtyLabel(spec.label, true, { bilingual: true })} বিশেষজ্ঞ`;
   bits.push(
     `${name}${d?.degrees ? ` (${String(d.degrees).trim()})` : ""} — ${specText}${place.segment ? `, ${place.segment}` : ""}।`
   );

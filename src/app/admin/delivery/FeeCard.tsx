@@ -95,7 +95,7 @@ export default function FeeCard() {
         </div>
       )}
       {msg && <p className={`text-sm font-semibold ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.text}</p>}
-      <p className="text-xs text-slate-500">Applies to new orders only. Orders already placed keep their fee. A change can take up to 15 seconds to reach every server.</p>
+      <p className="text-xs text-slate-600">Applies to new orders only. Orders already placed keep their fee. A change can take up to 15 seconds to reach every server.</p>
     </div>
   );
 }

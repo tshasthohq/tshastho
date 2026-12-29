@@ -10,7 +10,7 @@ const dt = (x: any) => new Date(x).toLocaleDateString("en-GB");
 
 export default function CommissionStatement() {
   const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER"]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10); // Dhaka date
   const [rid, setRid] = useState("");
   const [from, setFrom] = useState(today.slice(0, 8) + "01");
   const [to, setTo] = useState(today);
@@ -39,7 +39,7 @@ export default function CommissionStatement() {
   const t = data?.totals || {};
   const payouts: any[] = (pay?.payouts || []).filter((p: any) => !p.voidedAt && p.paidAt.slice(0, 10) >= from && p.paidAt.slice(0, 10) <= to);
 
-  if (loading || !user) return null;
+  if (loading || !user) return <div className="flex items-center justify-center gap-2 p-10" role="status"><p className="diag-loading-note"><span className="h-6 w-6 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />Load hocche — ektu opekkha korun…</p></div>;
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="print:hidden">

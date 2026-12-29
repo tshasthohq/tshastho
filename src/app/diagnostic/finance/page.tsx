@@ -57,8 +57,8 @@ function Kpi({ label, v, p, bad, hero, onClick }: { label: string; v: number; p?
 
 export default function FinancePage() {
   const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER"]);
-  const init = rangeFor("month", todayD());
-  const [preset, setPreset] = useState("month");
+  const init = rangeFor("today", todayD());
+  const [preset, setPreset] = useState("today");
   const [from, setFrom] = useState(init[0]);
   const [to, setTo] = useState(init[1]);
   const [d, setD] = useState<any>(null);
@@ -103,19 +103,20 @@ export default function FinancePage() {
     a.click();
   }
 
-  if (loading || !user) return <div className="flex justify-center p-10"><Loader2 className="animate-spin text-slate-400" /></div>;
+  if (loading || !user) return <div className="flex items-center justify-center gap-2 p-10 font-bold text-slate-700" role="status"><Loader2 className="animate-spin" />Load hocche — ektu opekkha korun…</div>;
   const k = d?.cur, p = d?.prev;
 
   return (
     <div className="space-y-5">
       <Link href="/diagnostic" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 print:hidden"><ArrowLeft size={14} /> Dashboard</Link>
-      <PageHead title="Finance Center" sub={d ? d.range.from + " to " + d.range.to + " (" + d.range.days + " days)" : "Loading figures..."} icon={Wallet}>
+      <PageHead title="Finance Center" sub={d ? d.range.from + " to " + d.range.to + " (" + d.range.days + " days)" : "Load hocche — ektu opekkha korun…"} icon={Wallet}>
         <div className="flex gap-2 print:hidden">
           <button className="rounded-full border border-white/40 bg-white/15 p-2.5 backdrop-blur" onClick={csv} title="CSV"><Download size={16} /></button>
           <button className="rounded-full border border-white/40 bg-white/15 p-2.5 backdrop-blur" onClick={() => window.print()} title="Print"><Printer size={16} /></button>
         </div>
       </PageHead>
 
+      {!d && <div className="rounded-3xl border border-slate-200 bg-white p-6" role="status"><p className="diag-loading-note"><Loader2 className="animate-spin" /> Hisab load hocche — ektu opekkha korun…</p></div>}
       <div className="flex gap-2 overflow-x-auto pb-1 print:hidden">
         {PRESETS.map(([key, label]) => (
           <button key={key} onClick={() => pick(key)} className={(preset === key ? ui.btn : ui.btnGhost) + " !rounded-full whitespace-nowrap"}>{label}</button>
@@ -135,9 +136,9 @@ export default function FinancePage() {
         <>
           <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-3 min-[900px]:gap-4">
             <Kpi hero label="Net profit (income + rent - refund - expense - commission)" v={k.net} p={p.net} />
-            <Kpi label="Income (collection)" v={k.collection} p={p.collection} onClick={() => openDrill("income", "Income")} />
+            <Kpi label="Income (mot collection, refund bad deya na)" v={k.collection} p={p.collection} onClick={() => openDrill("income", "Income")} />
             <Kpi label="Refunds" v={k.refunds} p={p.refunds} bad onClick={() => openDrill("refund", "Refunds")} />
-            <Kpi label="Expense (entry)" v={k.expense} p={p.expense} bad onClick={() => openDrill("expense", "Shob expense")} />
+            <Kpi label="Expense entry (commission chara)" v={k.expense} p={p.expense} bad onClick={() => openDrill("expense", "Shob expense")} />
             <Kpi label="Commission earned (doctor/agent)" v={k.commissionEarned || 0} p={p.commissionEarned || 0} bad />
             <Kpi label="Total khoroch (expense + commission)" v={k.totalExpense ?? (k.expense + (k.commissionEarned || 0))} p={p.totalExpense ?? (p.expense + (p.commissionEarned || 0))} bad />
             <Kpi label="Doctor rent income" v={(k as any).doctorRent || 0} p={(p as any).doctorRent || 0} />
@@ -153,8 +154,8 @@ export default function FinancePage() {
 
           <div className={CARD + " space-y-3"}>
             <div className="flex items-center justify-between">
-              <div className="text-sm font-black text-slate-800">Income vs Expense ({d.mode === "day" ? "day by day" : d.mode === "week" ? "week by week" : "month by month"})</div>
-              <div className="flex gap-3 text-[11px] text-slate-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-teal-500" />Income</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-rose-400" />Expense</span></div>
+              <div className="text-sm font-black text-slate-800">Daily net collection vs expense (refund bad diye) ({d.mode === "day" ? "day by day" : d.mode === "week" ? "week by week" : "month by month"})</div>
+              <div className="flex gap-3 text-[11px] text-slate-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-teal-500" />Net collection</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-rose-400" />Expense</span></div>
             </div>
             {(() => {
               const max = Math.max(1, ...d.trend.map((x: any) => Math.max(x.income, x.expense)));

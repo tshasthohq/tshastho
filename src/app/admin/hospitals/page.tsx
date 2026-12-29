@@ -105,9 +105,9 @@ export default function AdminHospitalsPage() {
       </div>
 
       {msg && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{msg}</p>}
-      {loading && <p className="mt-6 text-sm text-slate-500">Loading...</p>}
+      {loading && <p className="mt-6 text-sm text-slate-600">Loading...</p>}
       {!loading && shown.length === 0 && !msg && (
-        <p className="mt-6 text-sm text-slate-500">No hospitals in {tab}. {tab !== 'ALL' && 'ALL tab-e sob hospital dekhabe (DRAFT shoho).'}</p>
+        <p className="mt-6 text-sm text-slate-600">No hospitals in {tab}. {tab !== 'ALL' && 'ALL tab-e sob hospital dekhabe (DRAFT shoho).'}</p>
       )}
 
       <div className="mt-4 space-y-3">
@@ -123,7 +123,7 @@ export default function AdminHospitalsPage() {
                       <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Listing</span>
                     )}
                   </h2>
-                  {h.nameBn && <p className="text-sm text-slate-500">{h.nameBn}</p>}
+                  {h.nameBn && <p className="text-sm text-slate-600">{h.nameBn}</p>}
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">{h.type}</span>
               </div>

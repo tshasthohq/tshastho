@@ -18,14 +18,18 @@ export default function CommissionOrderPay() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const to = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const [listLoading, setListLoading] = useState(true);
+  const to = new Date(Date.now() + 6 * 3600 * 1000 + 86400000).toISOString().slice(0, 10); // Dhaka date +1
 
   async function load(id: string) {
+    setListLoading(true);
     setRid(id); setSel({}); setRows([]);
+    try {
     const r = await fetch(`/api/diagnostic/commission/orders?status=due&from=2020-01-01&to=${to}&referrerId=${id}`);
     const j = await r.json().catch(() => ({}));
     if (j.referrers) setRefs(j.referrers);
     if (id) setRows(j.rows || []);
+    } finally { setListLoading(false); }
   }
   useEffect(() => { load(""); }, []); // eslint-disable-line
 
@@ -77,7 +81,7 @@ export default function CommissionOrderPay() {
     setReference(""); setNote(""); load(rid);
   }
 
-  if (loading || !user) return <div className="flex justify-center p-10"><Loader2 className="animate-spin text-slate-400" /></div>;
+  if (loading || !user) return <div className="flex items-center justify-center gap-2 p-10 font-bold text-slate-700" role="status"><Loader2 className="animate-spin" />Load hocche — ektu opekkha korun…</div>;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -101,7 +105,7 @@ export default function CommissionOrderPay() {
           <button onClick={all} className="rounded-full bg-slate-100 px-4 py-1.5 text-sm font-semibold">
             {picked.length === items.length && items.length ? "Sob uncheck" : "Sob select (purono age)"}
           </button>
-          {items.length === 0 && <p className="py-4 text-center text-sm text-slate-500">No pending commission 🎉</p>}
+          {listLoading ? <p className="diag-loading-note justify-center py-4" role="status"><Loader2 className="animate-spin" /> Commission load hocche — ektu opekkha korun…</p> : items.length === 0 && <p className="py-4 text-center text-sm text-slate-500">No pending commission 🎉</p>}
           {items.map((i: any) => (
             <div key={i.id} className={"flex flex-wrap items-center gap-2 rounded-2xl border p-3 text-sm " + (sel[i.id] !== undefined ? "border-teal-500 bg-teal-50" : "border-slate-200")}>
               <input type="checkbox" checked={sel[i.id] !== undefined} onChange={() => toggle(i)} className="h-5 w-5" />

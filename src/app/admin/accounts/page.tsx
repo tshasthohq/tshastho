@@ -86,7 +86,7 @@ export default function Page() {
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div>
             <h1 className="font-extrabold text-lg">👑 Super Admin — Account Control</h1>
-            <p className="text-[11px] text-slate-500">Doctor · Blood Bank · Donor · Hospital · Ambulance · Home Care · Pharmacy · Diagnostic</p>
+            <p className="text-[11px] text-slate-600">Doctor · Blood Bank · Donor · Hospital · Ambulance · Home Care · Pharmacy · Diagnostic</p>
           </div>
           <Link href="/admin" className="text-sm font-bold text-teal-700">← Admin Home</Link>
         </div>
@@ -95,7 +95,7 @@ export default function Page() {
       <main className="max-w-6xl mx-auto px-4 py-5 space-y-4">
         <div className="bg-gradient-to-r from-teal-700 to-emerald-600 text-white rounded-2xl p-4">
           <p className="font-bold">Delete / Suspend / Restrict / Hold / Abar Run — sob ek page theke</p>
-          <p className="text-xs text-white/85 mt-1">
+          <p className="text-xs text-white mt-1">
             Run chara sob action-e karon badhyotamulok, audit log-e thakbe. Delete-e DELETE likhe confirm korte hobe.
             Order/report jora account direct delete hobe na — Suspend kore rakhte hobe, data noshto hobe na.
           </p>
@@ -123,10 +123,10 @@ export default function Page() {
         </div>
 
         {!d ? (
-          <p className="p-8 text-center text-slate-500">Loading…</p>
+          <p className="p-8 text-center text-slate-600">Loading…</p>
         ) : (
           <>
-            <p className="text-xs text-slate-500 font-bold">
+            <p className="text-xs text-slate-600 font-bold">
               Mot {d.total} account
               {Object.entries(d.counts || {}).map(([k, v]: any) => ` · ${k}: ${v}`).join("")}
             </p>
@@ -140,7 +140,7 @@ export default function Page() {
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${STATE_STYLE[i.state] || "bg-slate-100"}`}>{i.state}</span>
                       {i.verified && <span className="text-[10px] text-emerald-600 font-bold">✓ Verified</span>}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">{i.subtitle}</div>
+                    <div className="text-xs text-slate-600 mt-1">{i.subtitle}</div>
                     {i.extra && <div className="text-xs text-slate-600">{i.extra}</div>}
                     {i.reason && <div className="text-xs text-red-600 mt-0.5">Karon: {i.reason}</div>}
                   </div>
@@ -167,13 +167,13 @@ export default function Page() {
                 </div>
               ))}
               {(d.items || []).length === 0 && (
-                <p className="bg-white border rounded-2xl p-8 text-center text-slate-500">Kono account pawa jayni</p>
+                <p className="bg-white border rounded-2xl p-8 text-center text-slate-600">Kono account pawa jayni</p>
               )}
             </div>
 
             <div className="flex items-center justify-between">
               <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-4 py-2 bg-white border rounded-xl font-bold disabled:opacity-40">← Ager</button>
-              <span className="text-xs font-bold text-slate-500">Page {page}</span>
+              <span className="text-xs font-bold text-slate-600">Page {page}</span>
               <button disabled={page * (d.take || 50) >= d.total} onClick={() => setPage(page + 1)} className="px-4 py-2 bg-white border rounded-xl font-bold disabled:opacity-40">Porer →</button>
             </div>
 
@@ -185,7 +185,7 @@ export default function Page() {
                     <div key={a.id} className="flex justify-between gap-3 border-b last:border-0 pb-1.5">
                       <span><b>{a.action.replace("ADMIN_ACCOUNT_", "")}</b> · {a.details?.label || a.resource}
                         {a.details?.reason ? ` — ${a.details.reason}` : ""}{a.user ? ` · korechen: ${a.user.name || a.user.email}` : ""}</span>
-                      <span className="text-slate-400 whitespace-nowrap">
+                      <span className="text-slate-600 whitespace-nowrap">
                         {new Date(a.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}
                       </span>
                     </div>
@@ -203,7 +203,7 @@ export default function Page() {
             <h2 className="font-extrabold text-lg capitalize">
               {modal.action} — {modal.item.title}
             </h2>
-            <p className="text-xs text-slate-500">{modal.item.type} · {modal.item.subtitle} · Ekhon: {modal.item.state}</p>
+            <p className="text-xs text-slate-600">{modal.item.type} · {modal.item.subtitle} · Ekhon: {modal.item.state}</p>
             {modal.action === "delete" && (
               <p className="bg-red-50 text-red-700 text-xs font-bold rounded-xl p-3">
                 ⚠️ Delete fera jabe na. {modal.item.kind === "donor" ? "Shudhu donor profile delete hobe, user account thakbe." : ""}

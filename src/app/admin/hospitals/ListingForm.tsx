@@ -170,7 +170,7 @@ export default function ListingForm({ id }: { id?: string }) {
   if (loading) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-6">
-        <p className="text-sm text-slate-500">Loading…</p>
+        <p className="text-sm text-slate-600">Loading…</p>
       </main>
     );
   }
@@ -240,7 +240,7 @@ export default function ListingForm({ id }: { id?: string }) {
           {embed ? (
             <iframe title="Map preview" src={embed} className="h-56 w-full rounded-2xl border border-blue-100" loading="lazy" />
           ) : (
-            <p className="text-xs text-slate-500">Map preview appears once a pin is set. Short links (maps.app.goo.gl) cannot be read — open the link, then copy the full address-bar URL.</p>
+            <p className="text-xs text-slate-600">Map preview appears once a pin is set. Short links (maps.app.goo.gl) cannot be read — open the link, then copy the full address-bar URL.</p>
           )}
         </section>
 

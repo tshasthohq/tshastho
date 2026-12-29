@@ -36,6 +36,7 @@ const schema = z.object({
   followUpDate: z.string().optional(),
   followUpNotes: z.string().optional(),
   notes: z.string().optional(),
+  rxSettings: z.any().optional(),
   fee: z.coerce.number().min(0).default(0),
   items: z.array(itemSchema).min(1),
 });
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
   const patientId = url.searchParams.get('patientId');
   const limit = Math.min(Number(url.searchParams.get('limit') || 100), 500);
 
-  const where: any = { doctorId: doctor.id };
+  const where: any = { doctorId: doctor.id, NOT: { notes: { startsWith: '__ARCHIVED__' } } };
   if (patientId) where.localPatientId = patientId;
 
   const prescriptions = await prisma.localPrescription.findMany({
@@ -110,7 +111,7 @@ export async function POST(req: Request) {
         advice: data.advice || null,
         followUpDate: data.followUpDate || null,
         followUpNotes: data.followUpNotes || null,
-        notes: data.notes || null,
+        notes: data.rxSettings ? '__RX__'+JSON.stringify({rx:data.rxSettings,caseHistory:data.rxSettings.caseHistory||'',notes:data.notes||''}) : (data.notes || null),
         fee: data.fee,
         items: data.items as any,
       },
@@ -157,4 +158,17 @@ export async function POST(req: Request) {
     console.error('[LOCAL_RX]', error);
     return errorResponse(ErrorCodes.INTERNAL_ERROR, error.message || 'Failed', 500);
   }
+}
+
+export async function DELETE(req: Request) {
+  const auth = await requireRole(['DOCTOR', 'SUPER_ADMIN', 'DOCTOR_STAFF']);
+  if (auth.error) return auth.error;
+  const doctor = await getDoctor(auth.user!);
+  if (!doctor) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Doctor not found', 404);
+  const id = new URL(req.url).searchParams.get('id');
+  if (!id) return errorResponse(ErrorCodes.VALIDATION_ERROR, 'id required', 400);
+  const existing = await prisma.localPrescription.findFirst({ where: { id, doctorId: doctor.id }, select: { id: true, notes: true } });
+  if (!existing) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Prescription not found', 404);
+  await prisma.localPrescription.update({ where: { id }, data: { notes: '__ARCHIVED__' + (existing.notes || '') } });
+  return NextResponse.json({ success: true, archived: true });
 }

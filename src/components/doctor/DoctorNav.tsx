@@ -3,13 +3,25 @@ import { useT } from "@/i18n/doctor-extra";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Bell, LayoutDashboard, Calendar, Video, MessageSquare, MapPin, Users, FilePlus, FileText, Award, UserPlus, Clock, Building, UserCheck, ShieldAlert, Footprints, DollarSign, CreditCard, QrCode, User, Menu, X, LogOut, CheckCircle, XCircle, Star, Settings, Wallet, Crown, ClipboardList } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
+// Singleton: DoctorNav ekadhik jaygay mount holeo (layout + page) logout
+// dialog sudhu ekta instance-i render korbe — double stacked dialog bondho.
+let logoutDialogOwner: symbol | null = null;
+
 export default function DoctorNav() {
+  const instanceId = useRef(Symbol("doctor-nav"));
+  const [isLogoutOwner, setIsLogoutOwner] = useState(false);
+  useEffect(() => {
+    if (!logoutDialogOwner) { logoutDialogOwner = instanceId.current; setIsLogoutOwner(true); }
+    const open = () => { if (logoutDialogOwner === instanceId.current) setConfirmLogout(true); };
+    window.addEventListener("tshastho:doctor-logout", open);
+    return () => { window.removeEventListener("tshastho:doctor-logout", open); if (logoutDialogOwner === instanceId.current) logoutDialogOwner = null; };
+  }, []);
   const T = useT();
   const { t: tr } = useLanguage();
   const pathname = usePathname();
@@ -42,6 +54,8 @@ export default function DoctorNav() {
         { name: "New Prescription", href: "/doctor/prescriptions/new", icon: FilePlus },
         { name: "Online Rx", href: "/doctor/prescriptions", icon: FileText },
         { name: "Rx Templates", href: "/doctor/prescription-templates", icon: FileText },
+        { name: "Rx Settings", href: "/doctor/prescriptions/settings", icon: Settings },
+        { name: "Reports", href: "/doctor/reports", icon: ClipboardList },
       ]
     },
     {
@@ -103,10 +117,9 @@ export default function DoctorNav() {
            staffLinks.push({ name: "Telemedicine", href: "/doctor/telemedicine", icon: Video });
           staffLinks.push({ name: "Reception", href: "/doctor/reception", icon: UserPlus });
          }
-         staffLinks.push({ name: 'Logout', href: '/login', icon: LogOut });
          return { title: 'Staff Settings', links: staffLinks };
        }
-       let links = cat.links.filter((l: any) => ['New Prescription', 'Online Rx', 'Rx Templates'].includes(l.name));
+       let links = cat.links.filter((l: any) => ['New Prescription', 'Online Rx', 'Rx Templates', 'Rx Settings', 'Reports'].includes(l.name));
        if (!perms.canCreateLocalRx) links = [];
        return { ...cat, links };
     }
@@ -187,7 +200,7 @@ export default function DoctorNav() {
               )}
             </Link>
             <button
-              onClick={() => setConfirmLogout(true)}
+              onClick={() => { setIsMenuOpen(false); window.dispatchEvent(new Event("tshastho:doctor-logout")); }}
               className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition"
               title={tr("px.e43d612e", "Logout")}
             >
@@ -326,7 +339,7 @@ export default function DoctorNav() {
         </div>
       )}
 
-      {confirmLogout && (
+      {isLogoutOwner && confirmLogout && (
         <div className="fixed inset-0 z-[10060] grid place-items-center bg-slate-900/50 backdrop-blur-sm px-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl text-center">
             <div className="mx-auto w-14 h-14 rounded-2xl bg-red-50 text-red-500 grid place-items-center"><LogOut size={26} /></div>
@@ -335,11 +348,11 @@ export default function DoctorNav() {
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button onClick={() => setConfirmLogout(false)} className="rounded-2xl border border-slate-200 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">না, থাকি</button>
               <button
-                onClick={async () => {
+                onClick={async (e) => { const btn=e.currentTarget as HTMLButtonElement; if(btn.disabled) return; btn.disabled=true;
                   try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
                   document.cookie = "tshastho_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
                   document.cookie = "userRole=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
-                  router.push('/login');
+                  setConfirmLogout(false); window.location.href = '/login';
                 }}
                 className="rounded-2xl bg-red-500 py-3 text-sm font-bold text-white hover:bg-red-600 shadow-lg shadow-red-200"
               >হ্যাঁ, Logout</button>

@@ -7,7 +7,7 @@ const card =
   "rounded-3xl border border-white/70 bg-white/95 backdrop-blur-xl shadow-[0_8px_30px_rgba(30,64,175,0.08)]";
 const input =
   "w-full rounded-2xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500";
-const lbl = "text-xs font-medium text-slate-500";
+const lbl = "text-xs font-medium text-slate-600";
 
 function PlanForm({ plan, onDone }: { plan?: any; onDone: () => void }) {
   const [f, setF] = useState({
@@ -169,14 +169,14 @@ export default function AdminPlansPage() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-semibold text-slate-900">
-                  {p.name} <span className="text-xs font-normal text-slate-500">{p.code}</span>
-                  {!p.isActive && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">inactive</span>}
+                  {p.name} <span className="text-xs font-normal text-slate-600">{p.code}</span>
+                  {!p.isActive && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">inactive</span>}
                 </p>
-                <p className="text-xs text-slate-500">{p.description}</p>
+                <p className="text-xs text-slate-600">{p.description}</p>
                 <p className="mt-1 text-sm text-slate-800">
                   ৳{p.priceMonthly.toLocaleString("en-US")}/month · ৳{p.priceYearly.toLocaleString("en-US")}/year
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   Branches {lim(p.maxBranches)} · Doctors {lim(p.maxDoctors)} · Staff {lim(p.maxStaff)} · {p.subscribers} hospitals
                 </p>
               </div>

@@ -53,6 +53,7 @@ export default function HrPage() {
   useEffect(() => { if (user) fetch("/api/diagnostic/hr/geo", J).then((r) => r.json()).then((b) => Array.isArray(b) && setBranches(b)); }, [user]);
   useEffect(() => { if (user) loadToday(); }, [user, loadToday]);
   useEffect(() => { if (user) { loadLeave(); loadExpiry(); } }, [user, loadLeave, loadExpiry]);
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(""), 6000); return () => clearTimeout(t); }, [msg]);
 
   function openEdit(r: Row) {
     setEdit(r); setMsg("");
@@ -72,7 +73,7 @@ export default function HrPage() {
     const d = await r.json();
     setBusy(false);
     if (!r.ok) return setMsg(d.message || "Hoyni");
-    setEdit(null); loadToday();
+    setEdit(null); await loadToday(); setMsg("Attendance save hoyeche ✓");
   }
   async function decide(id: string, action: "APPROVE" | "REJECT") {
     setBusy(true);
@@ -81,11 +82,11 @@ export default function HrPage() {
     });
     const d = await r.json();
     setBusy(false);
-    if (!r.ok) return alert(d.message || "Hoyni");
-    setRejectId(""); setNote(""); loadLeave(); loadToday();
+    if (!r.ok) return setMsg(d.message || "Hoyni");
+    setRejectId(""); setNote(""); await Promise.all([loadLeave(), loadToday()]); setMsg(action === "APPROVE" ? "Leave approve hoyeche ✓" : "Leave reject hoyeche");
   }
 
-  if (loading || !user) return <div className="p-8 text-center text-slate-500">Loading...</div>;
+  if (loading || !user) return <div className="flex items-center justify-center gap-2 p-8 font-bold text-slate-700" role="status"><span className="h-5 w-5 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />Load hocche — ektu opekkha korun…</div>;
 
   const chip = "rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:border-blue-300 hover:text-blue-700";
   const chipMain = "rounded-full bg-gradient-to-r from-blue-600 to-teal-500 px-3.5 py-1.5 text-xs font-bold text-white shadow";
@@ -93,6 +94,7 @@ export default function HrPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHead title="Staff HR" sub="Attendance, leave and expiry alerts" icon={Users} />
+      {msg && <div role="status" className="fixed inset-x-4 top-4 z-[9999] mx-auto max-w-md rounded-2xl bg-emerald-600 p-3.5 text-center text-sm font-bold text-white shadow-2xl">{msg}</div>}
 
       <div className={CARD + " !p-4"}>
         <div className="flex flex-wrap gap-2">

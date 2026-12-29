@@ -5,6 +5,7 @@ import { Star, Award, Briefcase, MapPin, Phone, Clock, MessageSquare, Calendar, 
 import { useLanguage } from "@/i18n/LanguageProvider";
 import DesktopNav from "./DesktopNav";
 import { Art } from "./art";
+import { doctorTitleName, doctorDegreesLine } from "@/lib/doctor-name";
 
 const card = "bg-white rounded-[22px] border border-slate-100 shadow-[0_8px_30px_rgba(30,64,175,0.08)]";
 const h3 = "flex items-center gap-2.5 text-[17px] font-extrabold text-slate-900";
@@ -34,7 +35,7 @@ export default function DoctorProfileDesktop(c: any) {
   const shownChamber = chambers.find((x) => x.id === chamberId) || mainChamber;
   const online = consultMode === "ONLINE";
   const totalReviews = doctor.totalReviews || 0;
-  const degrees = doctor.degrees ? String(doctor.degrees).split(/[,;]+/).map((x: string) => x.trim()).filter(Boolean) : [];
+  const degrees = doctorDegreesLine(doctor) ? String(doctorDegreesLine(doctor)).split(/[,;]+/).map((x: string) => x.trim()).filter(Boolean) : [];
   const services = doctor.services ? String(doctor.services).split(",").map((x: string) => x.trim()).filter(Boolean) : [];
   const insurances = doctor.insurances ? String(doctor.insurances).split(",").map((x: string) => x.trim()).filter(Boolean) : [];
   const subs = doctor.subSpecialties ? String(doctor.subSpecialties).split(",").map((x: string) => x.trim()).filter(Boolean) : [];
@@ -90,7 +91,7 @@ export default function DoctorProfileDesktop(c: any) {
                 <div className="min-w-0 flex-1 pt-1">
                   {verified && <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-emerald-600 text-white text-sm font-bold"><CheckCircle size={15} />{L("Verified Doctor", "যাচাইকৃত ডাক্তার")}</span>}
                   {!claimed && <span className="inline-flex items-center h-8 px-3 rounded-full bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wide">{L("Directory listing", "ডিরেক্টরি তালিকা")}</span>}
-                  <h1 className="mt-2 text-[34px] xl:text-[40px] leading-tight font-black text-slate-900 flex items-center gap-2.5 flex-wrap">{bn ? "ডা." : "Dr."} {name}{verified && <BadgeCheck size={30} className="text-blue-600 shrink-0" />}</h1>
+                  <h1 className="mt-2 text-[34px] xl:text-[40px] leading-tight font-black text-slate-900 flex items-center gap-2.5 flex-wrap">{doctorTitleName(doctor, bn)}{verified && <BadgeCheck size={30} className="text-blue-600 shrink-0" />}</h1>
                   <p className="text-xl font-extrabold text-blue-600 mt-0.5">{doctor.specialty}</p>
                   {degrees.length > 0 && <p className="mt-2 text-sm font-semibold text-slate-700">{degrees.join(", ")}</p>}
                   {doctor.hospitalAffiliation && <p className="mt-1 text-sm text-slate-600 flex items-center gap-1.5"><Building2 size={14} />{doctor.hospitalAffiliation}</p>}

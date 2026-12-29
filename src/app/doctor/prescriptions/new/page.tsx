@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import RxSettingsEditor from "@/components/doctor/RxSettingsEditor";
+import { RX_DEFAULTS, fetchDoctorRxSettings } from "@/lib/rx-settings";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { Suspense } from "react";
@@ -67,6 +69,8 @@ function NewPrescriptionForm() {
   const [patientAllergies, setPatientAllergies] = useState<any[]>([]);
   
   const [saving, setSaving] = useState(false);
+  const [rxSettings, setRxSettings] = useState<any>(null);
+  useEffect(() => { fetchDoctorRxSettings().then((d:any)=>{ setRxSettings(d); setForm((f:any)=> f.advice ? f : { ...f, advice: d.lang === "en" ? d.adviceEn : d.adviceBn }); }); }, []);
   const [message, setMessage] = useState("");
   
   const [form, setForm] = useState({
@@ -283,6 +287,7 @@ function NewPrescriptionForm() {
         patientId: selectedPatient.id,
         appointmentId: prefillAppointmentId || undefined,
         ...form,
+        rxSettings: rxSettings || RX_DEFAULTS,
         items: items.filter(i => i.medicineName.trim()),
       }),
     });
@@ -608,7 +613,7 @@ function NewPrescriptionForm() {
           <div className="space-y-5">
             <div>
               <label className="text-xs font-bold text-slate-600 mb-1 block">{tr("px.8295b736", "Advice")}</label>
-              <textarea value={form.advice} onChange={(e) => setForm({ ...form, advice: e.target.value })}
+              {rxSettings ? <RxSettingsEditor value={rxSettings} onChange={setRxSettings} advice={form.advice} setAdvice={(v)=>setForm({...form,advice:v})} /> : <div className="rounded-2xl border border-teal-200 dark:border-teal-800 bg-teal-50/60 dark:bg-slate-900 p-4 animate-pulse" aria-busy="true"><div className="h-6 w-64 rounded bg-slate-200 dark:bg-slate-700" /><div className="h-10 mt-3 rounded-xl bg-slate-200 dark:bg-slate-700" /><div className="text-xs font-bold text-slate-600 dark:text-slate-300 mt-2">সেভ করা Rx সেটিংস লোড হচ্ছে…</div></div>}<textarea value={form.advice} onChange={(e) => setForm({ ...form, advice: e.target.value })}
                 rows={2} placeholder={tr("px.d499a51b", "e.g. Drink plenty of water, avoid cold drinks...")} 
                 className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none resize-none" />
             </div>

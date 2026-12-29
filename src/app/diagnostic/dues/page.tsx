@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
+import RangeBar, { rangeFor, bdYmd } from "@/components/diagnostic/dashboard/RangeBar";
 import { HandCoins, Search, MessageCircle, Send, CreditCard, Loader2, ListChecks, Clock, AlertTriangle } from "lucide-react";
 
 const taka = (n: any) => `৳${Math.round(Number(n)).toLocaleString("en-US")}`;
@@ -13,6 +14,8 @@ export default function Dues() {
   const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF"]);
   const [rows, setRows] = useState<any[]>([]);
   const [bk, setBk] = useState("all");
+  const [[fromD, toD], setRange] = useState<[string, string]>(() => rangeFor("today"));
+  const [preset, setPreset] = useState("all");
   const [q, setQ] = useState("");
   const [st, setSt] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
@@ -29,10 +32,11 @@ export default function Dues() {
     const now = Date.now();
     return rows
       .map((o) => ({ ...o, days: Math.floor((now - new Date(o.createdAt).getTime()) / 86400000) }))
+      .filter((o) => preset === "all" || (bdYmd(o.createdAt) >= fromD && bdYmd(o.createdAt) <= toD))
       .filter((o) => (bk === "all" ? true : bk === "0-7" ? o.days <= 7 : bk === "8-30" ? o.days > 7 && o.days <= 30 : o.days > 30))
       .filter((o) => !q || (o.patient?.name || "").toLowerCase().includes(q.toLowerCase()) || (o.patient?.phone || "").includes(q) || o.orderNo.includes(q))
       .sort((a, b) => b.days - a.days);
-  }, [rows, bk, q]);
+  }, [rows, bk, q, preset, fromD, toD]);
   const total = list.reduce((s, o) => s + Number(o.due), 0);
   const aged = useMemo(() => { const now = Date.now(); return rows.filter((o) => Math.floor((now - new Date(o.createdAt).getTime()) / 86400000) > 30).length; }, [rows]);
 
@@ -63,6 +67,7 @@ export default function Dues() {
           <p className="mt-1 text-sm text-blue-100">{list.length} ta order · mot baki {taka(total)}</p>
         </div>
       </div>
+      <RangeBar initial="all" from={fromD} to={toD} allowAll onChange={(f, t, p) => { setPreset(p || "custom"); if (f && t) setRange([f, t]); }} />
 
       <div className="grid grid-cols-3 gap-3 min-[900px]:gap-4">
         {tiles.map((t) => (

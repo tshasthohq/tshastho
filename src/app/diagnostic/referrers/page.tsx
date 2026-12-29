@@ -10,11 +10,14 @@ import { Plus, X, Pencil, History, Stethoscope, Briefcase, Search, Users, CheckC
 type R = {
   id: string; name: string; type: string; phone: string | null; degree: string | null; specialty: string | null;
   notes?: string | null; commissionMode?: string; commissionValue?: string; isActive: boolean;
+  designation?: string | null; licenseNumber?: string | null; district?: string | null; chamber?: string | null;
+  directoryStatus?: string | null; directoryNote?: string | null; platformDoctorId?: string | null;
 };
 
 const EMPTY: Record<string, any> = {
   type: "DOCTOR", name: "", phone: "", degree: "", specialty: "", notes: "",
   commissionMode: "TEST_DEFAULT", commissionValue: "0", isActive: true, reason: "",
+  designation: "", licenseNumber: "", district: "", chamber: "", platformDoctorId: "", platformName: "",
 };
 
 const ruleText = (r: R) =>
@@ -40,6 +43,11 @@ export default function Referrers() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [fetching, setFetching] = useState(true);
+  const [cands, setCands] = useState<any[]>([]);
+  const searchPlatform = async (term: string) => {
+    if (term.trim().length < 2) { setCands([]); return; }
+    try { const r = await fetch(`/api/diagnostic/referrers?type=DOCTOR&limit=8&platform=1&q=${encodeURIComponent(term.trim())}`, { credentials: "include" }); const d = await r.json(); setCands(d.candidates || []); } catch { setCands([]); }
+  };
   useEffect(() => { const t = setTimeout(() => { setDq(q.trim()); setPage(1); }, 250); return () => clearTimeout(t); }, [q]);
 
   const load = useCallback(async () => {
@@ -58,7 +66,8 @@ export default function Referrers() {
     setEditId(r.id);
     setForm({
       type: r.type, name: r.name, phone: r.phone || "", degree: r.degree || "", designation: (r as any).designation || "", specialty: r.specialty || "",
-      notes: r.notes || "", commissionMode: r.commissionMode || "TEST_DEFAULT",
+      notes: r.notes || "", licenseNumber: r.licenseNumber || "", district: r.district || "", chamber: r.chamber || "", platformDoctorId: r.platformDoctorId || "", platformName: r.platformDoctorId ? r.name : "",
+      commissionMode: r.commissionMode || "TEST_DEFAULT",
       commissionValue: String(Number(r.commissionValue || 0)), isActive: r.isActive, reason: "",
     });
     setMsg(""); setOpen(true);
@@ -75,7 +84,7 @@ export default function Referrers() {
     });
     const d = await res.json();
     setSaving(false);
-    if (res.ok) { setOpen(false); load(); } else setMsg(d.message || "Failed");
+    if (res.ok) { setOpen(false); if (d.directory) window.alert(d.directory); load(); } else setMsg(d.message || "Failed");
   };
 
   if (loading || !user) return <div className="flex justify-center p-10"><Loader2 className="animate-spin text-slate-400" /></div>;
@@ -148,6 +157,10 @@ export default function Referrers() {
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {ruleText(r) && <span className={ui.pill + " bg-blue-50 text-blue-700"}>{ruleText(r)}</span>}
                   <span className={ui.pill + (r.isActive ? " bg-emerald-50 text-emerald-700" : " bg-slate-100 text-slate-500")}>{r.isActive ? "ACTIVE" : "INACTIVE"}</span>
+                  {r.type === "DOCTOR" && r.directoryStatus === "PENDING_VERIFICATION" && <span className={ui.pill + " bg-amber-100 text-amber-800"}>DIRECTORY VERIFICATION PENDING</span>}
+                  {r.type === "DOCTOR" && (r.directoryStatus === "APPROVED" || r.directoryStatus === "EXISTING") && <span className={ui.pill + " bg-emerald-100 text-emerald-800"}>TSHASHTO DIRECTORY-TE ACHE</span>}
+                  {r.type === "DOCTOR" && r.platformDoctorId && <span className={ui.pill + " bg-teal-100 text-teal-800"}>🔗 REPORT LINKED</span>}
+                  {r.type === "DOCTOR" && r.directoryStatus === "REJECTED" && <span className={ui.pill + " bg-red-100 text-red-700"}>DIRECTORY REJECTED{r.directoryNote ? `: ${r.directoryNote}` : ""}</span>}
                 </div>
               </div>
             </div>
@@ -184,13 +197,31 @@ export default function Referrers() {
               <div><label className={ui.label}>Phone</label><input className={ui.field} value={form.phone} onChange={(e) => set("phone", e.target.value)} /></div>
             </div>
             <div><label className={ui.label}>Naam *</label><input required className={ui.field} value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
-            {form.type === "DOCTOR" && (
+            {form.type === "DOCTOR" && (<>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className={ui.label}>Designation</label><input className={ui.field} list="desig-list" value={(form as any).designation || ""} onChange={(e) => (set as any)("designation", e.target.value)} placeholder="e.g. Asst. Prof." /><datalist id="desig-list">{["Prof.", "Assoc. Prof.", "Asst. Prof.", "Consultant", "Registrar", "Medical Officer"].map((x) => <option key={x} value={x} />)}</datalist></div>
                 <div><label className={ui.label}>Degree</label><input className={ui.field} value={form.degree} onChange={(e) => set("degree", e.target.value)} placeholder="MBBS, FCPS" /></div>
                 <div><label className={ui.label}>Specialty</label><input className={ui.field} value={form.specialty} onChange={(e) => set("specialty", e.target.value)} /></div>
+                <div><label className={ui.label}>BMDC / License No</label><input className={ui.field} value={form.licenseNumber || ""} onChange={(e) => set("licenseNumber", e.target.value)} placeholder="Directory verification-er jonno" /></div>
+                <div><label className={ui.label}>District</label><input className={ui.field} value={form.district || ""} onChange={(e) => set("district", e.target.value)} /></div>
+                <div><label className={ui.label}>Chamber / Hospital</label><input className={ui.field} value={form.chamber || ""} onChange={(e) => set("chamber", e.target.value)} /></div>
               </div>
-            )}
+              <div className="rounded-2xl border border-teal-200 bg-teal-50/60 p-3">
+                <label className={ui.label}>🔗 Tshastho doctor account link (report likhar jonno)</label>
+                {form.platformDoctorId ? (
+                  <div className="flex items-center justify-between gap-2 text-sm font-bold text-teal-900"><span>✅ Linked: {form.platformName || form.name}</span><button type="button" className="text-xs text-red-600 underline" onClick={() => { set("platformDoctorId", ""); set("platformName", ""); }}>Unlink</button></div>
+                ) : (<>
+                  <input className={ui.field} placeholder="Doctor-er naam ba BMDC license likhe search korun" onChange={(e) => searchPlatform(e.target.value)} />
+                  {cands.map((c) => (
+                    <button key={c.id} type="button" className="mt-1.5 block w-full rounded-xl bg-white p-2.5 text-left text-sm shadow-sm hover:bg-teal-50"
+                      onClick={() => { set("platformDoctorId", c.id); set("platformName", c.name); set("name", c.name); if (c.degree) set("degree", c.degree); if (c.specialty) set("specialty", c.specialty); if (c.license) set("licenseNumber", c.license); if (c.designation) set("designation", c.designation); setCands([]); }}>
+                      <b>{c.name}</b> <span className="text-xs text-slate-500">{[c.specialty, c.license].filter(Boolean).join(" · ")}</span>
+                    </button>))}
+                  <p className="mt-1 text-[11px] text-teal-800">Link korle ei doctor nijer account theke apnar centre-er Echo/ECG/USG/X-Ray/CT/MRI report likhte o verify korte parben.</p>
+                </>)}
+              </div>
+              <p className="rounded-xl bg-teal-50 p-2.5 text-xs font-semibold text-teal-900">New doctor add korle Tshastho doctor directory verification-e jabe. Super admin approve korle public doctor page-e dekhabe; tar age na.</p>
+            </>)}
             <div className="rounded-2xl bg-blue-50/60 p-3">
               <p className="mb-2 text-xs font-black text-blue-800">Commission rule</p>
               <div className="grid grid-cols-2 gap-3">

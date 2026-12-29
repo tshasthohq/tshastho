@@ -13,10 +13,11 @@ const add = (s: string, k: number) => {
   return d.toISOString().slice(0, 10);
 };
 const money = (v: number) => (v < 0 ? "-" : "") + "৳" + Math.round(Math.abs(v)).toLocaleString("en-US");
-const PRESETS: [string, string][] = [["today", "Today"], ["7d", "7 days"], ["15d", "15 days"], ["month", "This month"], ["lastmonth", "Last month"], ["3m", "3 months"], ["year", "This year"], ["custom", "Custom"]];
+const PRESETS: [string, string][] = [["today", "Today"], ["yesterday", "Yesterday"], ["7d", "7 days"], ["15d", "15 days"], ["month", "This month"], ["lastmonth", "Last month"], ["3m", "3 months"], ["year", "This year"], ["custom", "Custom"]];
 function rangeFor(k: string, t: string): [string, string] {
   switch (k) {
     case "today": return [t, t];
+    case "yesterday": return [add(t, -1), add(t, -1)];
     case "7d": return [add(t, -6), t];
     case "15d": return [add(t, -14), t];
     case "lastmonth": { const e = add(t.slice(0, 8) + "01", -1); return [e.slice(0, 8) + "01", e]; }

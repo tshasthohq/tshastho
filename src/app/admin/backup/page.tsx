@@ -16,7 +16,7 @@ export default function AdminBackupPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
+  if (loading) return <div className="p-6 text-center text-slate-600">Loading...</div>;
 
   return (
     <div className="p-4 max-w-3xl mx-auto">
@@ -31,15 +31,15 @@ export default function AdminBackupPage() {
           <h2 className="text-sm font-bold text-slate-800 mb-3">Database Health</h2>
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-slate-50 p-3 rounded-xl text-center">
-              <div className="text-xs text-slate-500">Users</div>
+              <div className="text-xs text-slate-600">Users</div>
               <div className="text-xl font-bold text-slate-800">{data.health.users}</div>
             </div>
             <div className="bg-slate-50 p-3 rounded-xl text-center">
-              <div className="text-xs text-slate-500">Orders</div>
+              <div className="text-xs text-slate-600">Orders</div>
               <div className="text-xl font-bold text-slate-800">{data.health.orders}</div>
             </div>
             <div className="bg-slate-50 p-3 rounded-xl text-center">
-              <div className="text-xs text-slate-500">Medicines</div>
+              <div className="text-xs text-slate-600">Medicines</div>
               <div className="text-xl font-bold text-slate-800">{data.health.medicines}</div>
             </div>
           </div>
@@ -55,11 +55,11 @@ export default function AdminBackupPage() {
               <CheckCircle className="text-green-600" size={14} />
               <span className="font-mono text-xs">{data.backup.latest.name}</span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500">
+            <div className="flex items-center gap-2 text-xs text-slate-600">
               <Clock size={12} />
               {new Date(data.backup.latest.time).toLocaleString()}
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-600">
               Size: {data.backup.latest.sizeMB} MB
             </div>
           </div>

@@ -55,16 +55,16 @@ export default function AdminPaymentsPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-2">
+          <div className="flex items-center gap-2 text-slate-600 text-xs mb-2">
             <CheckCircle size={14} /> Completed Total
           </div>
           <div className="text-xl font-bold text-slate-800">
             ৳ {Number(totalCompleted).toFixed(2)}
           </div>
-          <div className="text-xs text-slate-500">{countCompleted} transactions</div>
+          <div className="text-xs text-slate-600">{countCompleted} transactions</div>
         </div>
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-2">
+          <div className="flex items-center gap-2 text-slate-600 text-xs mb-2">
             <Clock size={14} /> Pending
           </div>
           <div className="text-xl font-bold text-slate-800">
@@ -72,7 +72,7 @@ export default function AdminPaymentsPage() {
           </div>
         </div>
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-2">
+          <div className="flex items-center gap-2 text-slate-600 text-xs mb-2">
             <XCircle size={14} /> Refunded
           </div>
           <div className="text-xl font-bold text-slate-800">
@@ -80,7 +80,7 @@ export default function AdminPaymentsPage() {
           </div>
         </div>
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-2">
+          <div className="flex items-center gap-2 text-slate-600 text-xs mb-2">
             <TrendingUp size={14} /> Total Records
           </div>
           <div className="text-xl font-bold text-slate-800">{payments.length}</div>
@@ -106,9 +106,9 @@ export default function AdminPaymentsPage() {
 
       {/* Payments Table */}
       {loading ? (
-        <div className="p-6 text-center text-slate-500">Loading...</div>
+        <div className="p-6 text-center text-slate-600">Loading...</div>
       ) : payments.length === 0 ? (
-        <div className="p-6 text-center text-slate-500 bg-white rounded-2xl">
+        <div className="p-6 text-center text-slate-600 bg-white rounded-2xl">
           No payments found
         </div>
       ) : (
@@ -131,7 +131,7 @@ export default function AdminPaymentsPage() {
                     <td className="p-3 font-mono text-xs">{p.paymentNumber}</td>
                     <td className="p-3">
                       <div className="font-medium">{p.user?.name || "Unknown"}</div>
-                      <div className="text-xs text-slate-500">{p.user?.email}</div>
+                      <div className="text-xs text-slate-600">{p.user?.email}</div>
                     </td>
                     <td className="p-3 font-bold">৳ {Number(p.amount).toFixed(2)}</td>
                     <td className="p-3">{p.method}</td>
@@ -140,7 +140,7 @@ export default function AdminPaymentsPage() {
                         {p.status}
                       </span>
                     </td>
-                    <td className="p-3 text-xs text-slate-500">
+                    <td className="p-3 text-xs text-slate-600">
                       {new Date(p.createdAt).toLocaleDateString()}
                     </td>
                   </tr>

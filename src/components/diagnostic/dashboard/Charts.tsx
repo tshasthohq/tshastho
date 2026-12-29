@@ -35,11 +35,11 @@ export type Mode = "bar" | "line" | "area";
 
 export function MainChart({ labels, a, b, mode }: { labels: string[]; a: number[]; b: number[]; mode: Mode }) {
   const [hov, setHov] = useState<number | null>(null);
-  const W = 560, H = 330, L = 52, R = 12, T = 14, B = 34;
+  const W = 560, H = 330, L = 64, R = 12, T = 14, B = 34;
   const iw = W - L - R, ih = H - T - B, n = labels.length;
   const rawMax = Math.max(1, ...a, ...b);
   const mag = Math.pow(10, Math.floor(Math.log10(rawMax)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag / 4).find((s) => s * 4 >= rawMax) ?? rawMax / 4;
+  const step = [1, 2, 5, 10].map((m) => m * mag / 4).find((s) => s * 4 >= rawMax) ?? rawMax / 4; // 2.5K jeno 25K na pore
   const max = step * 4;
   const y = (v: number) => T + ih - (Math.max(0, v) / max) * ih;
   const x = (i: number) => L + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
@@ -58,7 +58,7 @@ export function MainChart({ labels, a, b, mode }: { labels: string[]; a: number[
         {[0, 1, 2, 3, 4].map((k) => (
           <g key={k}>
             <line x1={L} x2={W - R} y1={y(step * k)} y2={y(step * k)} stroke="#e2e8f0" strokeDasharray={k ? "4 4" : undefined} />
-            <text x={L - 8} y={y(step * k) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">{compact(step * k)}</text>
+            <text x={L - 8} y={y(step * k) + 4} textAnchor="end" fontSize="12" fontWeight="700" fill="#475569">{compact(step * k)}</text>
           </g>
         ))}
         {labels.map((l, i) => (i % every === 0 ? <text key={i} x={mode === "bar" ? bx(i) : x(i)} y={H - 10} textAnchor="middle" fontSize="11" fill="#94a3b8">{l}</text> : null))}

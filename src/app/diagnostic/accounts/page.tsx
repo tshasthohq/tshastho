@@ -93,7 +93,7 @@ export default function AccountsPage() {
     { l: "Due (this range)", v: k.rangeDue, ic: Hourglass, c: "from-orange-400 to-orange-500", bg: "from-orange-50 to-white" },
     { l: "Commission earned", v: k.commissionEarned, ic: Coins, c: "from-yellow-400 to-amber-500", bg: "from-yellow-50 to-white" },
   ] : [];
-  const presets: [string, string, string][] = [["Today", shift(0), shift(0)], ["Yesterday", shift(-1), shift(-1)], ["7 days", shift(-6), shift(0)], ["This month", shift(0).slice(0, 8) + "01", shift(0)]];
+  const presets: [string, string, string][] = [["Today", shift(0), shift(0)], ["Yesterday", shift(-1), shift(-1)], ["7 days", shift(-6), shift(0)], ["Monthly", shift(0).slice(0, 8) + "01", shift(0)], ["Yearly", shift(0).slice(0, 4) + "-01-01", shift(0)]];
 
   return (
     <div className="space-y-5">

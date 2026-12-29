@@ -4,8 +4,8 @@ import { doctorLabel } from "@/lib/diagnostic/doctor-label";
 import { useEffect, useRef, useState } from "react";
 import { Search, X, Stethoscope, Plus } from "lucide-react";
 
-type Ref = { id: string; name: string; type?: string; phone?: string | null; degree?: string | null; specialty?: string | null };
-type Cand = { id: string; name: string; degree: string; specialty: string; license: string };
+type Ref = { id: string; name: string; type?: string; phone?: string | null; degree?: string | null; specialty?: string | null; designation?: string | null };
+type Cand = { id: string; name: string; degree: string; specialty: string; license: string; designation?: string | null; district?: string | null; chamber?: string | null };
 
 export default function ReferrerPicker({
   value, onChange, type = "DOCTOR", placeholder = "Search doctor by name...",
@@ -39,7 +39,7 @@ export default function ReferrerPicker({
     setBusy(true);
     const t = setTimeout(() => {
       const term = q.trim();
-      const u = `/api/diagnostic/referrers?type=${type}&limit=15&q=${encodeURIComponent(term)}${term.length >= 2 ? "&platform=1" : ""}`;
+      const u = `/api/diagnostic/referrers?type=${type}&limit=15&q=${encodeURIComponent(term)}${type === "DOCTOR" && term.length >= 2 ? "&platform=1" : ""}`;
       fetch(u, { credentials: "include" }).then((r) => r.json()).then((d) => {
         if (my !== seq.current) return;
         let rows: Ref[] = d.success ? d.referrers : [];
@@ -50,7 +50,7 @@ export default function ReferrerPicker({
         setCands((d.candidates || []).filter((c: Cand) => !have.has(c.name.trim().toLowerCase())));
         setHi(0); setBusy(false);
       }).catch(() => setBusy(false));
-    }, q ? 200 : 0);
+    }, q ? 120 : 0);
     return () => clearTimeout(t);
   }, [q, open, type]);
 
@@ -68,7 +68,7 @@ export default function ReferrerPicker({
     try {
       const r = await fetch("/api/diagnostic/referrers", {
         method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-        body: JSON.stringify({ name: c.name, type, degree: c.degree || undefined, specialty: c.specialty || undefined }),
+        body: JSON.stringify({ name: c.name, type, degree: c.degree || undefined, specialty: c.specialty || undefined, designation: c.designation || undefined, platformDoctorId: c.id, licenseNumber: c.license || undefined, district: c.district || undefined, chamber: c.chamber || undefined }),
       });
       const d = await r.json();
       if (r.ok && d.referrer) pick(d.referrer); else setErr(d.message || "Could not add this doctor");
@@ -112,15 +112,15 @@ export default function ReferrerPicker({
             else if (e.key === "Escape") setOpen(false);
           }}
           placeholder={placeholder}
-          className="w-full bg-transparent text-sm outline-none"
+          className="w-full bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:text-slate-500"
         />
         {busy && <span className="text-xs text-slate-400">...</span>}
       </div>
       {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
       {open && (
         <div className="absolute z-30 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">
-          {total === 0 && !busy && <p className="p-3 text-sm text-slate-500">{q.trim() ? "No doctor found. You can add a new one below." : "Type a doctor's name"}</p>}
-          {list.length > 0 && <p className="px-3 pt-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Your referrers</p>}
+          {total === 0 && !busy && <p className="p-3 text-sm text-slate-500">{q.trim() ? (type === "DOCTOR" ? "No doctor found. You can add a new one below." : "No agent found. You can add a new one below.") : (type === "DOCTOR" ? "Type a doctor's name" : "Type an agent's name")}</p>}
+          {list.length > 0 && <p className="px-3 pt-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">{type === "DOCTOR" ? "Your referrers" : "Your agents"}</p>}
           {list.map((r, i) => (
             <button type="button" key={r.id} onMouseEnter={() => setHi(i)} onClick={() => pick(r)}
               className={`block w-full px-3 py-2 text-left ${i === hi ? "bg-teal-50" : ""}`}>

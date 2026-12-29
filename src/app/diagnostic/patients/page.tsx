@@ -88,7 +88,7 @@ export default function PatientsPage() {
         {err && <div className="mb-3 flex items-center gap-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"><AlertCircle size={17} />{err}<button onClick={load} className="ml-auto rounded-full bg-rose-600 px-4 py-1.5 text-xs font-bold text-white">Retry</button></div>}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-[13px]">
+          <table className="w-full min-w-[620px] text-left text-[13px]">
             <thead><tr className="text-[11px] font-black uppercase tracking-wider text-slate-400">
               <th className="pb-3 pl-2">Patient</th><th className="pb-3">Contact</th><th className="pb-3">Age / Gender</th><th className="pb-3 text-center">Visits</th><th className="pb-3">Last Visit</th>
               {owner && <th className="pb-3 text-right">Billed</th>}{owner && <th className="pb-3 text-right">Due</th>}<th className="pb-3 pr-2" />

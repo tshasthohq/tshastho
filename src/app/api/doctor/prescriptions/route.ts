@@ -17,6 +17,7 @@ const prescriptionSchema = z.object({
   advice: z.string().optional(),
   followUpDate: z.string().optional(),
   followUpNotes: z.string().optional(),
+  rxSettings: z.any().optional(),
   items: z.array(z.object({
     medicineName: z.string().min(1),
     strength: z.string().optional(),
@@ -44,7 +45,7 @@ export async function GET() {
 
   try {
     const prescriptions = await prisma.prescription.findMany({
-      where: { doctorId: user.id },
+      where: { doctorId: user.id, archivedAt: null },
       orderBy: { createdAt: 'desc' },
       include: {
         patient: { select: { name: true, phone: true } },
@@ -94,7 +95,7 @@ export async function POST(req: Request) {
         followUpNotes: data.followUpNotes || null,
         // generic/company/price have no column on PrescriptionItem yet;
         // keep them in metadata so print/verify can show full details.
-        metadata: { itemsMeta: data.items.map((i) => ({ generic: i.generic || null, company: i.company || null, price: i.price || null, dosageForm: i.dosageForm || null })) },
+        metadata: { rx: data.rxSettings || null, caseHistory: data.rxSettings?.caseHistory || null, itemsMeta: data.items.map((i) => ({ generic: i.generic || null, company: i.company || null, price: i.price || null, dosageForm: i.dosageForm || null })) },
         items: {
           create: data.items.map(item => ({
             medicineName: item.medicineName,
@@ -131,4 +132,17 @@ export async function POST(req: Request) {
     console.error('[CREATE_PRESCRIPTION_ERROR]', error);
     return errorResponse(ErrorCodes.INTERNAL_ERROR, 'Failed to create prescription', 500);
   }
+}
+
+export async function DELETE(req: Request) {
+  const auth = await requireRole(['DOCTOR', 'SUPER_ADMIN', 'DOCTOR_STAFF']);
+  if (auth.error) return auth.error;
+  const user = auth.user!;
+  const id = new URL(req.url).searchParams.get('id');
+  if (!id) return errorResponse(ErrorCodes.VALIDATION_ERROR, 'id required', 400);
+  const existing = await prisma.prescription.findFirst({ where: { id, doctorId: user.id }, select: { id: true, metadata: true } });
+  if (!existing) return errorResponse(ErrorCodes.RESOURCE_NOT_FOUND, 'Prescription not found', 404);
+  // Soft archive (medical record retained, removed from lists) — dummy/test cleanup safe.
+  await prisma.prescription.update({ where: { id }, data: { archivedAt: new Date(), metadata: { ...((existing.metadata as any) || {}), archivedByDoctor: true } } });
+  return NextResponse.json({ success: true, archived: true });
 }

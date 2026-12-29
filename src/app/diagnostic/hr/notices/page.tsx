@@ -7,7 +7,7 @@ import { ui } from "@/lib/diagnostic/ui";
 import { PageHead, CARD } from "@/components/diagnostic/dashboard/PageKit";
 import { ArrowLeft, Loader2, Pin, AlertTriangle, Archive, Megaphone } from "lucide-react";
 
-const ROLES = ["MANAGER", "RECEPTIONIST", "TECHNICIAN", "PATHOLOGIST", "RADIOLOGIST", "ACCOUNTANT", "SAMPLE_COLLECTOR"];
+const ROLES = ["ADMIN", "MANAGER", "RECEPTIONIST", "TECHNICIAN", "PATHOLOGIST", "RADIOLOGIST", "ACCOUNTANT", "SAMPLE_COLLECTOR"];
 const J = { credentials: "include" as const, headers: { "Content-Type": "application/json" } };
 const empty = { title: "", body: "", important: false, pinned: false, branchId: "", role: "", expiresOn: "" };
 
@@ -20,11 +20,13 @@ export default function NoticeManage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [listLoading, setListLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/diagnostic/hr/notices", { credentials: "include" });
+    setListLoading(true);
+    try { const r = await fetch("/api/diagnostic/hr/notices", { credentials: "include" });
     const j = await r.json();
-    if (r.ok) setList(j.notices); else setMsg(j.message || "Hoyni");
+    if (r.ok) setList(j.notices); else setMsg(j.message || "Hoyni"); } finally { setListLoading(false); }
   }, []);
   useEffect(() => {
     if (!user) return;
@@ -46,7 +48,7 @@ export default function NoticeManage() {
     await fetch("/api/diagnostic/hr/notices", { method: "PATCH", ...J, body: JSON.stringify({ id, ...data }) });
     await load();
   }
-  if (loading || !user) return <div className="p-8 text-center text-slate-500">Loading...</div>;
+  if (loading || !user) return <div className="flex items-center justify-center gap-2 p-8 font-bold text-slate-700" role="status"><span className="h-5 w-5 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />Load hocche — ektu opekkha korun…</div>;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHead title="Notice" sub="Staff-der jonno notice post ar read status" icon={Megaphone}>
@@ -92,7 +94,7 @@ export default function NoticeManage() {
           {open === n.id && <div className="rounded-xl bg-slate-50 p-2 text-xs text-slate-600">{n.unreadNames.length ? "Pore ni: " + n.unreadNames.join(", ") : "Shobai porechhe"}</div>}
         </div>
       ))}
-      {list.length === 0 && <div className={CARD + " text-center text-slate-400"}>No notices</div>}
+      {listLoading && list.length === 0 ? <div className={CARD + " text-center"} role="status"><p className="diag-loading-note justify-center"><span className="h-6 w-6 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" /> Notice load hocche — ektu opekkha korun…</p></div> : list.length === 0 && <div className={CARD + " text-center text-slate-400"}>No notices</div>}
     </div>
   );
 }

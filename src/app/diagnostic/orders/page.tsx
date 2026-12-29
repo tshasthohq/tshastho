@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, Plus, Receipt, CircleDollarSign, Coins, Hourglass, Printer, Eye, HandCoins, X, Phone, FlaskConical, TrendingUp, Wallet, Gauge } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import RangeBar, { rangeFor } from "@/components/diagnostic/dashboard/RangeBar";
 
 const money = (v: any) => `৳${Math.round(Number(v) || 0).toLocaleString("en-IN")}`;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -76,7 +77,9 @@ export default function Orders() {
   const [loadErr, setLoadErr] = useState("");
   const [q, setQ] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
-  const [allTime, setAllTime] = useState(false);
+  const [[fromD, toD], setRange] = useState<[string, string]>(() => rangeFor("today"));
+  const [preset, setPreset] = useState("today");
+  const allTime = preset === "all";
   const [status, setStatus] = useState("ALL");
   const [payFor, setPayFor] = useState<any>(null);
   const [amount, setAmount] = useState("");
@@ -90,7 +93,7 @@ export default function Orders() {
   const abortRef = useRef<AbortController | null>(null);
   // Search and due-only look across all time (as the old server search did), so they use
   // the "all" cache; plain browsing uses the selected Today / All-time cache.
-  const scopeKey = allTime || dueOnly || q.trim() ? "all" : "today";
+  const scopeKey = dueOnly || q.trim() ? "all" : allTime ? "all" : `range:${fromD}:${toD}`;
   const orders = cache[scopeKey];
   const ready = orders !== undefined;
 
@@ -100,13 +103,14 @@ export default function Orders() {
     abortRef.current?.abort();
     const ac = new AbortController(); abortRef.current = ac;
     try {
-      const r = await fetch(`/api/diagnostic/orders${key === "all" ? "?all=1" : ""}`, { credentials: "include", signal: ac.signal });
+      const qs = key === "all" ? "?all=1" : `?from=${fromD}&to=${toD}`;
+      const r = await fetch(`/api/diagnostic/orders${qs}`, { credentials: "include", signal: ac.signal });
       const d = await r.json();
       if (seq !== seqRef.current) return; // a newer scope load superseded this one
       if (d.success) { setCache((c) => ({ ...c, [key]: d.orders })); setLoadErr(""); }
       else setLoadErr(d.message || "Orders load hoyni");
     } catch (e: any) { if (e?.name !== "AbortError" && seq === seqRef.current) setLoadErr("Orders load hoyni — connection check kore retry korun"); }
-  }, [cache]);
+  }, [cache, fromD, toD]);
 
   useEffect(() => { if (user) load(scopeKey); }, [user, scopeKey, load]);
 
@@ -126,7 +130,7 @@ export default function Orders() {
     } else setMsg(d.message || "Failed");
   };
   const openPay = useCallback((o: any) => { setPayFor(o); setAmount(String(Number(o.due))); setMethod("CASH"); setMsg(""); }, []);
-  useEffect(() => { setLimit(50); }, [q, status, dueOnly, allTime]);
+  useEffect(() => { setLimit(50); }, [q, status, dueOnly, allTime, fromD, toD]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -147,12 +151,15 @@ export default function Orders() {
         String(o.patient?.name || "").toLowerCase().includes(needle) ||
         (digits.length >= 3 && String(o.patient?.phone || "").replace(/\D/g, "").includes(digits))));
   }, [withStatus, q, dueOnly]);
-  const totals = useMemo(() => ({
-    count: scoped.length,
-    total: scoped.reduce((s, o) => s + (Number(o.total) || 0), 0),
-    paid: scoped.reduce((s, o) => s + (Number(o.paid) || 0), 0),
-    due: scoped.reduce((s, o) => s + (Number(o.due) || 0), 0),
-  }), [scoped]);
+  const totals = useMemo(() => {
+    const live = scoped.filter((o) => !["CANCELLED", "VOID", "VOIDED"].includes(String(o.status)));
+    return {
+      count: live.length,
+      total: live.reduce((s, o) => s + (Number(o.total) || 0), 0),
+      paid: live.reduce((s, o) => s + (Number(o.paid) || 0), 0),
+      due: live.reduce((s, o) => s + (Number(o.due) || 0), 0),
+    };
+  }, [scoped]);
   const statuses = useMemo(() => ["ALL", ...Array.from(new Set(scoped.map((o) => o._derived.status)))], [scoped]);
   const statusCounts = useMemo(() => { const m: Record<string, number> = {}; for (const o of scoped) m[o._derived.status] = (m[o._derived.status] || 0) + 1; return m; }, [scoped]);
   const shown = useMemo(() => (status === "ALL" ? scoped : scoped.filter((o) => o._derived.status === status)), [scoped, status]);
@@ -164,16 +171,16 @@ export default function Orders() {
     completed: scoped.filter((o) => o._derived.status === "COMPLETED" || o._derived.status === "DELIVERED").length,
     partial: scoped.filter((o) => o._derived.status === "PARTIALLY_COMPLETED").length,
   }), [scoped, totals]);
-  const capped = (orders?.length ?? 0) >= 100;
+  const capped = (orders?.length ?? 0) >= (scopeKey.startsWith("range:") ? 500 : 100);
   const scopeLabel = q.trim() ? `search results${dueOnly ? " with dues" : ""} · all time${capped ? " · latest 100 loaded" : ""}`
     : dueOnly ? `orders with dues · all time${capped ? " · latest 100 loaded" : ""}`
-    : allTime ? `all time${capped ? " · latest 100 loaded" : ""}` : "today";
+    : allTime ? `all time${capped ? " · latest 100 loaded" : ""}` : preset === "today" ? "today" : `${fromD} → ${toD}`;
 
   if (loading || !user) return <div className="space-y-5"><div className="h-36 animate-pulse rounded-3xl bg-gradient-to-r from-blue-100 to-cyan-50" /><div className="rounded-3xl border border-slate-100 bg-white p-5"><OrdersSkeleton /></div></div>;
 
   const tiles = [
     { l: "Orders", v: String(totals.count), ic: Receipt, c: "from-violet-500 to-purple-600", bg: "from-violet-50 to-white" },
-    { l: "Total Billed", v: money(totals.total), ic: CircleDollarSign, c: "from-blue-500 to-blue-600", bg: "from-blue-50 to-white" },
+    { l: "Total Billed", v: money(totals.total), ic: CircleDollarSign, c: "from-blue-500 to-blue-600", bg: "from-blue-50 to-white", href: `/diagnostic/total-bill?from=${fromD}&to=${toD}` },
     { l: "Paid", v: money(totals.paid), ic: Coins, c: "from-emerald-500 to-green-600", bg: "from-emerald-50 to-white" },
     { l: "Due", v: money(totals.due), ic: Hourglass, c: "from-orange-400 to-orange-500", bg: "from-orange-50 to-white" },
   ];
@@ -202,26 +209,25 @@ export default function Orders() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 min-[900px]:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.l} className={`flex items-center gap-3 rounded-3xl border border-white bg-gradient-to-br ${t.bg} p-4 shadow-[0_10px_40px_-12px_rgba(15,23,42,.12)]`}>
-            <span className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${t.c}`}><t.ic size={24} /></span>
-            <div className="min-w-0"><p className="truncate text-[13px] font-bold text-slate-700">{t.l}</p>{ready ? <><p className="truncate text-[22px] font-black leading-tight text-slate-900">{t.v}</p><p className="truncate text-[11px] text-slate-500">{scopeLabel}</p></> : <p className="mt-1 h-[22px] w-20 animate-pulse rounded-full bg-slate-200" aria-label="Loading" />}</div>
-          </div>
-        ))}
+        {tiles.map((t: any) => {
+          const inner = (<>
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg min-[900px]:h-[52px] min-[900px]:w-[52px] ${t.c}`}><t.ic size={24} /></span>
+            <div className="min-w-0 flex-1"><p className="text-[13px] font-bold leading-tight text-slate-700">{t.l}{t.href ? " ›" : ""}</p>{ready ? <><p className="break-words text-[19px] font-black leading-tight text-slate-900 min-[900px]:text-[22px]">{t.v}</p><p className="text-[11px] leading-snug text-slate-500">{scopeLabel}</p></> : <p className="mt-1 h-[22px] w-20 animate-pulse rounded-full bg-slate-200" aria-label="Loading" />}</div>
+          </>);
+          const cls = `flex items-center gap-3 rounded-3xl border border-white bg-gradient-to-br ${t.bg} p-3.5 shadow-[0_10px_40px_-12px_rgba(15,23,42,.12)] min-[900px]:p-4`;
+          return t.href ? <Link key={t.l} href={t.href} className={`${cls} transition hover:-translate-y-0.5`}>{inner}</Link> : <div key={t.l} className={cls}>{inner}</div>;
+        })}
       </div>
 
+      <RangeBar initial="today" from={fromD} to={toD} allowAll busy={!ready}
+        onChange={(f, t, p) => { setPreset(p || "custom"); if (f && t) setRange([f, t]); }} />
       <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_10px_40px_-12px_rgba(15,23,42,.10)]">
         <div className="sticky top-3 z-30 mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-100 bg-white/95 p-3 shadow-[0_16px_45px_-18px_rgba(15,23,42,.25)] backdrop-blur">
           <div className="relative min-w-[240px] flex-1">
             <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Memo no, patient name or phone (searches all time)" className="h-11 w-full rounded-full border border-slate-200 bg-slate-50 pl-11 pr-20 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 [color-scheme:light]" />
+            <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Memo no, patient name or phone" className="h-11 w-full rounded-full border border-slate-200 bg-slate-50 pl-11 pr-20 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 [color-scheme:light]" />
             {q ? <button type="button" aria-label="Clear search" onClick={() => { setQ(""); searchRef.current?.focus(); }} className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-slate-200/80 text-slate-600 transition hover:bg-slate-300"><X size={14} /></button>
               : <kbd className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-black text-slate-400">/</kbd>}
-          </div>
-          <div className="flex rounded-full bg-slate-50 p-1">
-            {[[false, "Today"], [true, "All time"]].map(([k, l]: any) => (
-              <button key={l} onClick={() => setAllTime(k)} className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${allTime === k ? "bg-blue-600 text-white shadow" : "text-slate-600"}`}>{l}</button>
-            ))}
           </div>
           <button onClick={() => setDueOnly(!dueOnly)} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${dueOnly ? "border-amber-300 bg-amber-50 text-amber-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}><Hourglass size={14} />Only with dues</button>
         </div>

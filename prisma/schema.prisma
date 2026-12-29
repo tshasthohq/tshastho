@@ -190,6 +190,7 @@ model Doctor {
   claimStatus          DoctorClaimStatus        @default(CLAIMED)
   fullName             String?
   degrees              String?
+  designation          String?
   district             String?
   source               String?
   signatureUrl         String?                  @unique
@@ -3975,6 +3976,7 @@ model BloodRequestResponse {
 // ==========================================
 
 enum DiagnosticStaffRole {
+  ADMIN
   MANAGER
   RECEPTIONIST
   TECHNICIAN
@@ -4359,8 +4361,17 @@ model DiagnosticReferrer {
   commissionPayouts DiagnosticCommissionPayout[]
 
   portalToken String? @unique
+  platformDoctorId String?
+  directoryStatus String @default("NOT_SENT")
+  directoryNote String?
+  directorySubmittedAt DateTime?
+  directoryReviewedAt DateTime?
+  licenseNumber String?
+  district String?
+  chamber String?
 
   @@index([diagnosticId, type])
+  @@index([directoryStatus])
 }
 
 model DiagnosticOrder {

@@ -55,7 +55,7 @@ function SubRow({ s, onChanged }: { s: any; onChanged: () => void }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold text-slate-900">{s.hospitalName}</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             {s.planName} · {s.billingCycle} · {money(s.price)} · period ends {dt(s.currentPeriodEnd)}
           </p>
         </div>

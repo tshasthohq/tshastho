@@ -221,6 +221,7 @@ function Card({ c }: { c: DiagCard }) {
       <Link href={`/diagnostics/${c.id}`} aria-label={c.name} className="absolute inset-0 z-[1] rounded-[22px]" />
       <div className="relative h-[170px] @min-[700px]:h-auto @min-[700px]:min-h-[170px] rounded-2xl overflow-hidden bg-gradient-to-b from-sky-200 to-sky-50">
         {c.cover ? <img src={c.cover} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" /> : <Art src="/images/diag/card.webp" className="absolute inset-0 h-full w-full object-cover" fallback={<CenterArt className="absolute inset-0 h-full w-full" />} />}
+        {c.logo && <span className="absolute bottom-2.5 end-2.5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border-2 border-white bg-white shadow-lg"><img src={c.logo} alt={c.name} className="h-full w-full object-contain p-1" loading="lazy" /></span>}
         <span className="absolute top-2.5 start-2.5 inline-flex items-center gap-1.5 h-7 ps-1.5 pe-3 rounded-full bg-emerald-600 text-white text-[12px] font-extrabold shadow"><Check size={14} strokeWidth={3.5} />{t("dg.verified", "Verified")}</span>
         {c.distanceKm != null && <span className="absolute bottom-2.5 start-2.5 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-black/55 backdrop-blur text-white text-[12.5px] font-bold"><MapPin size={13} />{c.distanceKm} km</span>}
       </div>
