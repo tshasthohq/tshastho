@@ -24,7 +24,13 @@ export async function GET(req: Request) {
     where: { diagnosticId: c.diagnostic.id, ...(all ? {} : { isActive: true }) },
     orderBy: [{ role: "asc" }, { isDefault: "desc" }, { createdAt: "asc" }],
   });
-  return NextResponse.json({ success: true, signers });
+  // v17: chip-e department-er asol naam — id diye naam map shoho pathano
+  const deptRows = await prisma.diagnosticDepartment.findMany({
+    where: { diagnosticId: c.diagnostic.id }, select: { id: true, name: true },
+  }).catch(() => [] as { id: string; name: string }[]);
+  const deptNames: Record<string, string> = {};
+  for (const d of deptRows) deptNames[d.id] = d.name;
+  return NextResponse.json({ success: true, signers, deptNames }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {

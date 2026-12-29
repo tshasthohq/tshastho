@@ -7,6 +7,7 @@ import MobileTopBar from "./MobileTopBar";
 import PatientBottomNav from "./PatientBottomNav";
 import { useSavedDoctors } from "./saved";
 import { Art } from "./art";
+import { doctorTitleName, doctorDegreesLine } from "@/lib/doctor-name";
 
 const card = "rounded-[24px] bg-white border border-slate-100 shadow-[0_8px_28px_rgba(30,64,175,0.09)]";
 
@@ -72,7 +73,7 @@ export default function DoctorProfileMobile(c: any) {
   const online = consultMode === "ONLINE";
   const totalReviews = doctor.totalReviews || 0;
   const exp = Number(doctor.experience) || 0;
-  const degrees = doctor.degrees ? String(doctor.degrees).split(/[,;]+/).map((x: string) => x.trim()).filter(Boolean) : [];
+  const degrees = doctorDegreesLine(doctor) ? String(doctorDegreesLine(doctor)).split(/[,;]+/).map((x: string) => x.trim()).filter(Boolean) : [];
   const services = doctor.services ? String(doctor.services).split(",").map((x: string) => x.trim()).filter(Boolean) : [];
   const insurances = doctor.insurances ? String(doctor.insurances).split(",").map((x: string) => x.trim()).filter(Boolean) : [];
   const subs = doctor.subSpecialties ? String(doctor.subSpecialties).split(",").map((x: string) => x.trim()).filter(Boolean) : [];
@@ -177,7 +178,7 @@ export default function DoctorProfileMobile(c: any) {
           <div className="min-w-0 flex-1 pt-0.5">
             {verified && <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-emerald-600 text-white text-[12px] font-extrabold shadow-sm"><CheckCircle size={14} />{L("Verified Doctor", "যাচাইকৃত ডাক্তার")}</span>}
             {!claimed && <span className="inline-flex items-center h-7 px-3 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold uppercase tracking-wide">{L("Directory listing", "ডিরেক্টরি তালিকা")}</span>}
-            <h1 className="mt-1.5 text-[25px] max-[380px]:text-[22px] leading-[1.1] font-black text-slate-900">{bn ? "ডা." : "Dr."} {name}</h1>
+            <h1 className="mt-1.5 text-[25px] max-[380px]:text-[22px] leading-[1.1] font-black text-slate-900">{doctorTitleName(doctor, bn)}</h1>
             <p className="mt-1 text-[16px] font-extrabold text-blue-600 leading-tight">{doctor.specialty}</p>
             {claimed && totalReviews > 0 && (
               <div className="mt-2 flex items-center gap-1.5 flex-wrap"><Star size={18} className="text-amber-500 fill-amber-500" /><b className="text-[19px] text-slate-900 leading-none">{avgRating}</b><span className="text-[12px] text-slate-600">({totalReviews} {totalReviews === 1 ? L("review", "রিভিউ") : L("reviews", "রিভিউ")})</span></div>
@@ -238,7 +239,7 @@ export default function DoctorProfileMobile(c: any) {
 
         {/* About */}
         <section id="m-about" className={card + " p-4 scroll-mt-32"}>
-          <Title>{bn ? `ডা. ${name} সম্পর্কে` : `About Dr. ${name}`}</Title>
+          <Title>{bn ? `${doctorTitleName(doctor, true)} সম্পর্কে` : `About ${doctorTitleName(doctor)}`}</Title>
           <div className="flex gap-3 items-start">
             <div className="min-w-0 flex-1">
               {bio ? (<>

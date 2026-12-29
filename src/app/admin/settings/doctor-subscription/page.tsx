@@ -26,7 +26,7 @@ export default function DoctorSubscriptionSwitchPage() {
       <div className="flex items-center justify-between rounded-2xl border bg-white p-5">
         <div>
           <div className="font-semibold">Subscription enforce</div>
-          <div className="text-sm text-slate-500">{on === null ? "Loading..." : on ? "ON: prescription subscription-er moddhe" : "OFF: sobai free"}</div>
+          <div className="text-sm text-slate-600">{on === null ? "Loading..." : on ? "ON: prescription subscription-er moddhe" : "OFF: sobai free"}</div>
         </div>
         <button onClick={toggle} disabled={on === null} className={`h-8 w-14 rounded-full p-1 transition ${on ? "bg-teal-500" : "bg-slate-300"}`}>
           <span className={`block h-6 w-6 rounded-full bg-white transition ${on ? "translate-x-6" : ""}`} />

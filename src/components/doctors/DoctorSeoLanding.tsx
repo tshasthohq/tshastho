@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { doctorDegreesLine } from "@/lib/doctor-name";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { doctorDistrictSlug } from "@/lib/doctor-location";
+import { cookies } from "next/headers";
 import {
   SITE_BASE, PUBLIC_DOCTOR_WHERE, doctorDisplayName, canonicalSpecialty,
   canonicalDistrict, specialtyVariants, districtVariants, doctorDistrictTerm,
   withPageQuery,
-  resolveDoctorFees, isBookableDoctor, isJunkDoctorName,
+  resolveDoctorFees, isBookableDoctor, isJunkDoctorName, specialtyLabel, localeNumerals,
 } from "@/lib/doctor-seo";
 
 // Server-rendered specialty / district landing pages for internal linking
@@ -51,9 +54,11 @@ export const landingGroups = cache(async (kind: LandingKind): Promise<LandingGro
         ...(kind === "specialty"
           ? { specialties: { select: { name: true } } }
           : {
+              chamberAddress: true, hospitalAffiliation: true,
+              experiences: { select: { hospitalName: true, isCurrent: true } },
               chambers: {
                 where: { isActive: true },
-                select: { city: true, isPrimary: true, isActive: true },
+                select: { name: true, city: true, area: true, address: true, isPrimary: true, isActive: true },
               },
             }),
       } as any,
@@ -87,25 +92,12 @@ export const landingGroups = cache(async (kind: LandingKind): Promise<LandingGro
         add(r.specialty, r.id);
         for (const s of r.specialties || []) add(s.name, r.id);
       } else {
-        // Profile district, else primary active chamber city.
-        const term = doctorDistrictTerm(r);
-        if (!term) continue;
-        const own = canonicalDistrict(r.district);
-        if (!own.junk && own.slug) {
-          add(r.district, r.id);
-        } else {
-          // Record every chamber spelling of this district so the list
-          // query below matches this doctor however the city was typed.
-          const cities = (r.chambers || [])
-            .filter((c: any) => canonicalDistrict(c?.city).slug === term.slug)
-            .map((c: any) => c.city);
-          for (const city of cities.length ? cities : [term.label]) {
-            add(term.label, r.id, {
-              variant: city,
-              fallbackDistrict: String(r.district || ""),
-            });
-          }
-        }
+        // v4: one canonical slug (chamber/hospital wins over profile),
+        // identical to API tiering/city filter/counts.
+        const slug = doctorDistrictSlug(r);
+        if (!slug) continue;
+        const term = canonicalDistrict(slug);
+        add(term.label, r.id);
       }
     }
     return Array.from(bySlug.values())
@@ -144,9 +136,17 @@ function landingWhere(kind: LandingKind, group: LandingGroup) {
               ],
             },
             {
-              chambers: {
-                some: { isActive: true, OR: variants.map((v) => ({ city: eq(v) })) },
-              },
+              OR: [
+                { chambers: { some: { isActive: true, OR: variants.flatMap((v) => [{ city: eq(v) }, { area: { contains: v, mode: "insensitive" as const } }, { address: { contains: v, mode: "insensitive" as const } }, { name: { contains: v, mode: "insensitive" as const } }]) } } },
+                // Hospital-text derivation replay ("Rajshahi Medical
+                // College Hospital", "Popular Diagnostic Center,
+                // Rajshahi", RMCH) — same doctors landingGroups counted.
+                ...variants.map((v) => ({ hospitalAffiliation: { contains: v, mode: "insensitive" as const } })),
+                ...variants.map((v) => ({ chamberAddress: { contains: v, mode: "insensitive" as const } })),
+                ...variants.map((v) => ({ experiences: { some: { hospitalName: { contains: v, mode: "insensitive" as const } } } })),
+                ...(group.slug === "rajshahi" ? [{ hospitalAffiliation: { contains: "RMCH", mode: "insensitive" as const } }, { experiences: { some: { hospitalName: { contains: "RMCH", mode: "insensitive" as const } } } }] : []),
+                ...(group.slug === "dhaka" ? [{ hospitalAffiliation: { contains: "Dhaka Medical", mode: "insensitive" as const } }] : []),
+              ],
             },
           ],
         },
@@ -172,36 +172,51 @@ export const resolveLanding = cache(async (kind: LandingKind, slug: string, page
     : canonicalDistrict(slug.replace(/-/g, " ")).slug;
   const hit = groups.find((g) => g.slug === wanted || g.slug === slug.toLowerCase());
   if (!hit) return null;
-  const where = landingWhere(kind, hit);
   const safePage = Math.max(1, Math.floor(page) || 1);
   let doctors: any[] = [];
   let total = hit.count;
+  const select: any = {
+    id: true, userId: true, claimStatus: true, verificationStatus: true,
+    fullName: true, specialty: true, degrees: true, designation: true, district: true,
+    experience: true, consultationFee: true, onlineFee: true,
+    offlineFee: true, onlineAvailable: true, inPersonAvailable: true,
+    photoUrl: true, hospitalAffiliation: true, chamberAddress: true,
+    averageRating: true, totalReviews: true,
+    chambers: {
+      where: { isActive: true },
+      orderBy: { isPrimary: "desc" },
+      select: { name: true, area: true, city: true, address: true, defaultFee: true, isPrimary: true, isActive: true },
+    },
+    user: { select: { name: true, avatarUrl: true } },
+    experiences: { select: { designation: true, hospitalName: true, isCurrent: true, startYear: true }, orderBy: { startYear: "desc" }, take: 5 },
+  };
   try {
-    const [count, rows] = await Promise.all([
-      prisma.doctor.count({ where }),
-      prisma.doctor.findMany({
-        where,
+    if (kind === "district") {
+      // Same canonical derivation as the API: fetch public rows, keep
+      // doctorDistrictSlug(row) === slug. Count == list == API total.
+      const rows = await prisma.doctor.findMany({
+        where: PUBLIC_DOCTOR_WHERE as any,
         orderBy: [{ averageRating: "desc" }, { totalReviews: "desc" }, { id: "asc" }] as any,
-        skip: (safePage - 1) * LANDING_PAGE_SIZE,
-        take: LANDING_PAGE_SIZE,
-        select: {
-          id: true, userId: true, claimStatus: true, verificationStatus: true,
-          fullName: true, specialty: true, degrees: true, district: true,
-          experience: true, consultationFee: true, onlineFee: true,
-          offlineFee: true, onlineAvailable: true, inPersonAvailable: true,
-          photoUrl: true, hospitalAffiliation: true, chamberAddress: true,
-          averageRating: true, totalReviews: true,
-          chambers: {
-            where: { isActive: true },
-            orderBy: { isPrimary: "desc" },
-            select: { name: true, area: true, city: true, defaultFee: true, isPrimary: true, isActive: true },
-          },
-          user: { select: { name: true, avatarUrl: true } },
-        },
-      }),
-    ]);
-    total = count; // exact, same where as the list
-    doctors = rows.filter((d: any) => !isJunkDoctorName(d));
+        select,
+      });
+      const mine = (rows as any[]).filter((d: any) => doctorDistrictSlug(d) === hit.slug && !isJunkDoctorName(d));
+      total = mine.length;
+      doctors = mine.slice((safePage - 1) * LANDING_PAGE_SIZE, safePage * LANDING_PAGE_SIZE);
+    } else {
+      const where = landingWhere(kind, hit);
+      const [count, rows] = await Promise.all([
+        prisma.doctor.count({ where }),
+        prisma.doctor.findMany({
+          where,
+          orderBy: [{ averageRating: "desc" }, { totalReviews: "desc" }, { id: "asc" }] as any,
+          skip: (safePage - 1) * LANDING_PAGE_SIZE,
+          take: LANDING_PAGE_SIZE,
+          select,
+        }),
+      ]);
+      total = count;
+      doctors = rows.filter((d: any) => !isJunkDoctorName(d));
+    }
   } catch {
     doctors = [];
   }
@@ -209,8 +224,12 @@ export const resolveLanding = cache(async (kind: LandingKind, slug: string, page
   return { ...hit, count: total, total, doctors, page: Math.min(safePage, pages), pages };
 });
 
-export function landingTitle(kind: LandingKind, value: string): string {
+export function landingTitle(kind: LandingKind, value: string, bn?: boolean): string {
   const term = kind === "specialty" ? canonicalSpecialty(value) : canonicalDistrict(value);
+  // bn=true/false (toggle cookie present) -> single-language tab title;
+  // undefined (crawler/no cookie) -> bilingual SEO title as before.
+  if (bn === true) return kind === "specialty" ? `${specialtyLabel(term.label, true)} ডাক্তার | Tshastho` : `${term.bn}র ডাক্তার | Tshastho`;
+  if (bn === false) return kind === "specialty" ? `${term.label} Doctors in Bangladesh | Tshastho` : `Doctors in ${term.label}, Bangladesh | Tshastho`;
   if (kind === "specialty") {
     const bnPart = term.bn !== term.label && !term.bn.includes(term.label) ? `${term.bn} ডাক্তার` : `${term.label} ডাক্তার`;
     return `${bnPart} | ${term.label} Doctors in Bangladesh — অ্যাপয়েন্টমেন্ট | Tshastho`;
@@ -219,17 +238,24 @@ export function landingTitle(kind: LandingKind, value: string): string {
   return `${bnPart} | Doctors in ${term.label}, Bangladesh — অ্যাপয়েন্টমেন্ট | Tshastho`;
 }
 
-export function landingDescription(kind: LandingKind, value: string, count: number): string {
+export function landingDescription(kind: LandingKind, value: string, count: number, bn?: boolean): string {
   const term = kind === "specialty" ? canonicalSpecialty(value) : canonicalDistrict(value);
   // Honest copy: beshirbhag profile directory listing — fee/booking
   // sudhu KYC-verified doctor-er khetrei. Sobar khetre fee/chamber/
   // booking-er protishruti dewa jabe na.
+  const n = localeNumerals(count, bn === true);
+  if (bn === true) return kind === "specialty"
+    ? `Tshastho-তে ${n} জন ${specialtyLabel(term.label, true)} বিশেষজ্ঞের প্রোফাইল দেখুন। ফি দেখে অনলাইনে অ্যাপয়েন্টমেন্ট বুক করা যাবে শুধু KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে; বাকিরা তথ্যের জন্য তালিকাভুক্ত।`
+    : `Tshastho-তে ${term.bn}র ${n} জন ডাক্তারের প্রোফাইল ও বিশেষজ্ঞতা দেখুন। ফি দেখে অনলাইনে অ্যাপয়েন্টমেন্ট বুক করা যাবে শুধু KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে; বাকিরা তথ্যের জন্য তালিকাভুক্ত।`;
+  if (bn === false) return kind === "specialty"
+    ? `See ${count} ${term.label} doctor profiles on Tshastho. Online booking with fees is available only with KYC-verified doctors; other profiles are listed for information.`
+    : `See ${count} doctor profiles in ${term.label} on Tshastho. Online booking with fees is available only with KYC-verified doctors; other profiles are listed for information.`;
   return kind === "specialty"
-    ? `Tshastho-তে ${count} জন ${term.bn}${term.bn !== term.label ? ` (${term.label})` : ""} বিশেষজ্ঞের প্রোফাইল দেখুন। KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে ফি দেখে অনলাইনে অ্যাপয়েন্টমেন্ট বুক করা যাবে; বাকিরা তথ্যের জন্য তালিকাভুক্ত। Find ${term.label} doctors in Bangladesh on Tshastho — online booking is available only with KYC-verified doctors.`
+    ? `Tshastho-তে ${count} জন ${specialtyLabel(term.label, true, { bilingual: true })} বিশেষজ্ঞের প্রোফাইল দেখুন। KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে ফি দেখে অনলাইনে অ্যাপয়েন্টমেন্ট বুক করা যাবে; বাকিরা তথ্যের জন্য তালিকাভুক্ত। Find ${term.label} doctors in Bangladesh on Tshastho — online booking is available only with KYC-verified doctors.`
     : `Tshastho-তে ${term.bn}র ${count} জন ডাক্তারের প্রোফাইল ও বিশেষজ্ঞতা দেখুন। KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে ফি দেখে অনলাইনে অ্যাপয়েন্টমেন্ট বুক করা যাবে; বাকিরা তথ্যের জন্য তালিকাভুক্ত। Find doctors in ${term.label}, Bangladesh on Tshastho — online booking is available only with KYC-verified doctors.`;
 }
 
-export function DoctorSeoLanding({
+export async function DoctorSeoLanding({
   kind, value, slug, doctors, total, page = 1, pages = 1, query = "",
 }: {
   kind: LandingKind; value: string; slug?: string; doctors: any[];
@@ -239,6 +265,11 @@ export function DoctorSeoLanding({
   query?: string;
 }) {
   const term = kind === "specialty" ? canonicalSpecialty(value) : canonicalDistrict(value);
+  // v6: body follows toggle cookie like hub/index pages (bn -> Bangla
+  // text + Bangla numerals; else English). Metadata stays bilingual
+  // for crawlers unless cookie present (see landingTitle).
+  const bn = (await cookies()).get("tshastho_lang")?.value === "bn";
+  const num = (v: string | number) => localeNumerals(v, bn);
   const pageSlug = slug || term.slug;
   const url = `${SITE_BASE}${withPageQuery(`/doctors/${kind}/${pageSlug}`, undefined, page)}`;
   const exactTotal = total ?? doctors.length;
@@ -264,26 +295,28 @@ export function DoctorSeoLanding({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }}
       />
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-slate-500">
-        <Link href="/doctors" className="font-semibold text-teal-700 hover:underline">ডাক্তার / Doctors</Link>
+        <Link href="/doctors" className="font-semibold text-teal-700 hover:underline">{bn ? "ডাক্তার" : "Doctors"}</Link>
         {" › "}
         <Link href={`/doctors/${kind}`} className="font-semibold text-teal-700 hover:underline">
-          {kind === "specialty" ? "বিশেষজ্ঞতা / Specialties" : "জেলা / Districts"}
+          {kind === "specialty" ? (bn ? "বিশেষজ্ঞতা" : "Specialties") : (bn ? "জেলা" : "Districts")}
         </Link>
         {" › "}
-        <span>{term.bn}</span>
+        <span>{bn ? term.bn : term.label}</span>
       </nav>
       <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">
         {kind === "specialty"
-          ? `${term.bn} ডাক্তার — ${term.label} Doctors`
-          : `${term.bn}র ডাক্তার — Doctors in ${term.label}`}
+          ? (bn ? `${specialtyLabel(term.label, true)} ডাক্তার` : `${term.label} Doctors`)
+          : (bn ? `${term.bn}র ডাক্তার` : `Doctors in ${term.label}`)}
       </h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-        {landingDescription(kind, value, exactTotal)}
+        {landingDescription(kind, value, exactTotal, bn)}
       </p>
-      <p className="mt-1 text-sm font-semibold text-slate-700">মোট {exactTotal} জন ডাক্তার{pages > 1 ? ` · পৃষ্ঠা ${page}/${pages}` : ""}</p>
+      <p className="mt-1 text-sm font-semibold text-slate-700">{bn ? `মোট ${num(exactTotal)} জন ডাক্তার` : `${num(exactTotal)} doctors in total`}{pages > 1 ? (bn ? ` · পৃষ্ঠা ${num(page)}/${num(pages)}` : ` · Page ${num(page)}/${num(pages)}`) : ""}</p>
       <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500">
-        ফি ও অনলাইন বুকিং শুধু KYC-যাচাইকৃত ডাক্তারের প্রোফাইলে দেখানো হয়। চেম্বারের তথ্য ডাক্তারের দেওয়া তালিকা অনুযায়ী — যাওয়ার আগে প্রোফাইলে যাচাই করুন।
-        {kind === "district" ? " সব জেলায় এখনো ডাক্তার তালিকাভুক্ত নেই; যেসব জেলায় তালিকা আছে শুধু সেগুলোই জেলা পৃষ্ঠায় দেখানো হয়।" : ""}
+        {bn
+          ? "ফি ও অনলাইন বুকিং শুধু KYC-যাচাইকৃত ডাক্তারের প্রোফাইলে দেখানো হয়। চেম্বারের তথ্য ডাক্তারের দেওয়া তালিকা অনুযায়ী — যাওয়ার আগে প্রোফাইলে যাচাই করুন।"
+          : "Fees and online booking are shown only on KYC-verified doctor profiles. Chamber details come from the doctor's listing — please verify on the profile before visiting."}
+        {kind === "district" ? (bn ? " সব জেলায় এখনো ডাক্তার তালিকাভুক্ত নেই; যেসব জেলায় তালিকা আছে শুধু সেগুলোই জেলা পৃষ্ঠায় দেখানো হয়।" : " Not every district has listed doctors yet; only districts with listings appear on the district page.") : ""}
       </p>
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -302,40 +335,40 @@ export function DoctorSeoLanding({
                 {doctorDisplayName(d)}
               </Link>
               <p className="mt-1 text-sm text-slate-600">
-                {spec.junk ? "ডাক্তার" : `${spec.bn}${spec.bn !== spec.label ? ` (${spec.label})` : ""}`}
-                {d.degrees ? ` · ${d.degrees}` : ""}
+                {spec.junk ? (bn ? "ডাক্তার" : "Doctor") : specialtyLabel(d.specialty, bn)}
+                {doctorDegreesLine(d) ? ` · ${doctorDegreesLine(d)}` : ""}
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                {[d.hospitalAffiliation, dist && !dist.junk ? dist.bn : ""].filter(Boolean).join(" · ")}
+                {[d.hospitalAffiliation, dist && !dist.junk ? (bn ? dist.bn : dist.label) : ""].filter(Boolean).join(" · ")}
               </p>
               {(d.chambers || []).filter((c: any) => c?.isActive !== false && c?.name).slice(0, 1).map((c: any) => (
                 <p key={c.name} className="mt-1 text-sm text-slate-500">
-                  চেম্বার: {c.name}{c.area ? `, ${c.area}` : ""}{c.city ? `, ${c.city}` : ""}
+                  {bn ? "চেম্বার" : "Chamber"}: {c.name}{c.area ? `, ${c.area}` : ""}{c.city ? `, ${c.city}` : ""}
                 </p>
               ))}
               {!bookable && (
-                <p className="mt-1 text-xs font-semibold text-amber-700">অনলাইন বুকিং এখনো চালু নয় — প্রোফাইলটি তথ্যের জন্য</p>
+                <p className="mt-1 text-xs font-semibold text-amber-700">{bn ? "অনলাইন বুকিং এখনো চালু নয় — প্রোফাইলটি তথ্যের জন্য" : "Online booking is not open yet — profile listed for information"}</p>
               )}
               <p className="mt-2 flex flex-wrap gap-x-3 text-sm font-semibold text-slate-700">
-                {bookable && fees.label ? <span>ফি {fees.label}</span> : null}
-                {reviews > 0 && rating > 0 ? <span>★ {rating.toFixed(1)} ({reviews} রিভিউ)</span> : null}
-                {Number(d.experience) > 0 ? <span>{Number(d.experience)} বছরের অভিজ্ঞতা</span> : null}
+                {bookable && fees.label ? <span>{bn ? "ফি" : "Fee"} {num(fees.label)}</span> : null}
+                {reviews > 0 && rating > 0 ? <span>★ {num(rating.toFixed(1))} ({num(reviews)} {bn ? "রিভিউ" : "reviews"})</span> : null}
+                {Number(d.experience) > 0 ? <span>{bn ? `${num(Number(d.experience))} বছরের অভিজ্ঞতা` : `${num(Number(d.experience))} years of experience`}</span> : null}
               </p>
               <Link href={`/doctors/${d.id}`} className="mt-3 inline-block text-sm font-bold text-teal-700 hover:underline">
-                {bookable ? "প্রোফাইল ও অ্যাপয়েন্টমেন্ট →" : "প্রোফাইল দেখুন →"}
+                {bookable ? (bn ? "প্রোফাইল ও অ্যাপয়েন্টমেন্ট →" : "Profile & appointment →") : (bn ? "প্রোফাইল দেখুন →" : "View profile →")}
               </Link>
             </li>
           );
         })}
       </ul>
       {doctors.length === 0 && (
-        <p className="mt-6 text-sm text-slate-500">এখনো কোনো ডাক্তার তালিকাভুক্ত নেই।</p>
+        <p className="mt-6 text-sm text-slate-500">{bn ? "এখনো কোনো ডাক্তার তালিকাভুক্ত নেই।" : "No doctors are listed yet."}</p>
       )}
 
       {pages > 1 && (
         <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center gap-2 text-sm">
           {page > 1 && (
-            <Link href={pageHref(page - 1)} rel="prev" className="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-teal-700 hover:underline">← আগের পৃষ্ঠা</Link>
+            <Link href={pageHref(page - 1)} rel="prev" className="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-teal-700 hover:underline">{bn ? "← আগের পৃষ্ঠা" : "← Previous"}</Link>
           )}
           {Array.from({ length: pages }, (_, i) => i + 1)
             .filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 2)
@@ -343,22 +376,22 @@ export function DoctorSeoLanding({
               <span key={n} className="flex items-center gap-2">
                 {i > 0 && arr[i - 1] !== n - 1 && <span className="text-slate-400">…</span>}
                 {n === page ? (
-                  <span aria-current="page" className="rounded-xl bg-teal-700 px-3 py-2 font-bold text-white">{n}</span>
+                  <span aria-current="page" className="rounded-xl bg-teal-700 px-3 py-2 font-bold text-white">{num(n)}</span>
                 ) : (
-                  <Link href={pageHref(n)} className="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-teal-700 hover:underline">{n}</Link>
+                  <Link href={pageHref(n)} className="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-teal-700 hover:underline">{num(n)}</Link>
                 )}
               </span>
             ))}
           {page < pages && (
-            <Link href={pageHref(page + 1)} rel="next" className="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-teal-700 hover:underline">পরের পৃষ্ঠা →</Link>
+            <Link href={pageHref(page + 1)} rel="next" className="rounded-xl border border-slate-200 px-3 py-2 font-semibold text-teal-700 hover:underline">{bn ? "পরের পৃষ্ঠা →" : "Next →"}</Link>
           )}
         </nav>
       )}
 
       <p className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        <Link href="/doctors" className="font-semibold text-teal-700 hover:underline">সব ডাক্তার / All doctors</Link>
+        <Link href="/doctors" className="font-semibold text-teal-700 hover:underline">{bn ? "সব ডাক্তার" : "All doctors"}</Link>
         <Link href={`/doctors/${otherKind}`} className="font-semibold text-teal-700 hover:underline">
-          {otherKind === "specialty" ? "বিশেষজ্ঞতা অনুযায়ী ডাক্তার" : "জেলা অনুযায়ী ডাক্তার"}
+          {otherKind === "specialty" ? (bn ? "বিশেষজ্ঞতা অনুযায়ী ডাক্তার" : "Doctors by specialty") : (bn ? "জেলা অনুযায়ী ডাক্তার" : "Doctors by district")}
         </Link>
       </p>
     </main>
@@ -367,37 +400,40 @@ export function DoctorSeoLanding({
 
 export async function DoctorSeoHub({ kind }: { kind: LandingKind }) {
   // Junk terms never appear in the hub (they stay noindex orphans).
+  // Locale follows the site toggle cookie, same as specialty index.
+  const bn = (await cookies()).get("tshastho_lang")?.value === "bn";
+  const num = (v: number) => localeNumerals(v, bn);
   const groups = (await landingGroups(kind)).filter((g) => !g.junk);
   const totalDoctors = groups.reduce((s, g) => s + g.count, 0);
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
       <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">
-        {kind === "specialty" ? "বিশেষজ্ঞতা অনুযায়ী ডাক্তার — Doctors by Specialty" : "জেলা অনুযায়ী ডাক্তার — Doctors by District"}
+        {kind === "specialty" ? (bn ? "বিশেষজ্ঞতা অনুযায়ী ডাক্তার" : "Doctors by Specialty") : (bn ? "জেলা অনুযায়ী ডাক্তার" : "Doctors by District")}
       </h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
         {kind === "specialty"
-          ? "বিশেষজ্ঞতা বেছে ডাক্তারের প্রোফাইল দেখুন। ফি ও অনলাইন বুকিং শুধু KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে চালু; বাকি প্রোফাইল তথ্যের জন্য তালিকাভুক্ত।"
-          : "জেলা বেছে ডাক্তারের প্রোফাইল দেখুন। ফি ও অনলাইন বুকিং শুধু KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে চালু; বাকি প্রোফাইল তথ্যের জন্য তালিকাভুক্ত।"}
+          ? (bn ? "বিশেষজ্ঞতা বেছে ডাক্তারের প্রোফাইল দেখুন। ফি ও অনলাইন বুকিং শুধু KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে চালু; বাকি প্রোফাইল তথ্যের জন্য তালিকাভুক্ত।" : "Pick a specialty to see doctor profiles. Fees and online booking are open only for KYC-verified doctors; other profiles are listed for information.")
+          : (bn ? "জেলা বেছে ডাক্তারের প্রোফাইল দেখুন। ফি ও অনলাইন বুকিং শুধু KYC-যাচাইকৃত ডাক্তারের ক্ষেত্রে চালু; বাকি প্রোফাইল তথ্যের জন্য তালিকাভুক্ত।" : "Pick a district to see doctor profiles. Fees and online booking are open only for KYC-verified doctors; other profiles are listed for information.")}
       </p>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map((g) => (
           <li key={g.slug} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <Link href={`/doctors/${kind}/${g.slug}`} className="font-bold text-slate-900 hover:text-teal-700">
-              {g.bn !== g.value ? `${g.bn} — ${g.value}` : g.value}
+              {bn ? (kind === "specialty" ? specialtyLabel(g.value, true) : g.bn) : g.value}
             </Link>
-            <p className="mt-1 text-sm text-slate-500">{g.count} জন ডাক্তার</p>
+            <p className="mt-1 text-sm text-slate-500">{bn ? `${num(g.count)} জন ডাক্তার` : `${num(g.count)} ${g.count === 1 ? "doctor" : "doctors"}`}</p>
           </li>
         ))}
       </ul>
       {kind === "district" && groups.length > 0 && (
         <p className="mt-6 max-w-3xl text-xs leading-5 text-slate-500">
-          কভারেজ নোট: এখন পর্যন্ত {groups.length}টি জেলায় ডাক্তার তালিকাভুক্ত আছেন। বাংলাদেশের সব জেলায় এখনো তালিকা নেই — আপনার জেলা না থাকলে সব ডাক্তার পৃষ্ঠা থেকে খুঁজুন, অথবা জরুরি অবস্থায় 999-এ কল করুন।
+          {bn ? `কভারেজ নোট: এখন পর্যন্ত ${num(groups.length)}টি জেলায় ডাক্তার তালিকাভুক্ত আছেন। বাংলাদেশের সব জেলায় এখনো তালিকা নেই — আপনার জেলা না থাকলে সব ডাক্তার পৃষ্ঠা থেকে খুঁজুন, অথবা জরুরি অবস্থায় 999-এ কল করুন।` : `Coverage note: doctors are listed in ${num(groups.length)} districts so far. If your district is not listed yet, search from the all-doctors page, or call 999 in an emergency.`}
         </p>
       )}
-      {groups.length === 0 && <p className="mt-6 text-sm text-slate-500">এখনো কোনো তালিকা নেই।</p>}
+      {groups.length === 0 && <p className="mt-6 text-sm text-slate-500">{bn ? "এখনো কোনো তালিকা নেই।" : "No listings yet."}</p>}
       <p className="mt-8 text-sm">
-        <Link href="/doctors" className="font-semibold text-teal-700 hover:underline">সব ডাক্তার / All doctors</Link>
-        {kind === "district" && totalDoctors > 0 ? <span className="text-slate-400"> · জেলাভিত্তিক মোট {totalDoctors} জন</span> : null}
+        <Link href="/doctors" className="font-semibold text-teal-700 hover:underline">{bn ? "সব ডাক্তার" : "All doctors"}</Link>
+        {kind === "district" && totalDoctors > 0 ? <span className="text-slate-400">{bn ? ` · জেলাভিত্তিক মোট ${num(totalDoctors)} জন` : ` · ${num(totalDoctors)} doctors by district`}</span> : null}
       </p>
     </main>
   );

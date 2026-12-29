@@ -78,12 +78,12 @@ export default function AdminCustomersPage() {
       </header>
 
       <div className="max-w-4xl mx-auto p-6">
-        <p className="mb-3 text-xs text-slate-500">Ekhane shudhu pharmacy order kora customer dekhay. Analytics-er patient count-e order chara patient-o thake, tai number alada hote pare.</p>
+        <p className="mb-3 text-xs text-slate-600">Ekhane shudhu pharmacy order kora customer dekhay. Analytics-er patient count-e order chara patient-o thake, tai number alada hote pare.</p>
         {/* Summary Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <Users size={18} className="text-blue-600 mb-2" />
-            <p className="text-xs text-slate-500">Total</p>
+            <p className="text-xs text-slate-600">Total</p>
             <p className="text-xl font-bold text-slate-800">{summary.totalCustomers}</p>
           </div>
           <div className="bg-yellow-50 p-4 rounded-2xl border border-yellow-200">
@@ -124,7 +124,7 @@ export default function AdminCustomersPage() {
 
         {/* Search */}
         <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" size={18} />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -151,12 +151,12 @@ export default function AdminCustomersPage() {
 
         {/* Customers List */}
         {loading ? (
-          <p className="text-center text-slate-500 py-8">Loading customers...</p>
+          <p className="text-center text-slate-600 py-8">Loading customers...</p>
         ) : filtered.length === 0 ? (
           <div className="bg-white p-12 rounded-2xl text-center border border-slate-100">
-            <Users size={64} className="mx-auto text-slate-300 mb-4" />
+            <Users size={64} className="mx-auto text-slate-500 mb-4" />
             <h2 className="text-lg font-bold text-slate-800 mb-2">No customers found</h2>
-            <p className="text-sm text-slate-500">Try a different filter</p>
+            <p className="text-sm text-slate-600">Try a different filter</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -176,7 +176,7 @@ export default function AdminCustomersPage() {
                           <TagIcon size={10} /> {tagStyle.label}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap">
+                      <div className="flex items-center gap-3 text-xs text-slate-600 mt-1 flex-wrap">
                         {c.phone && (
                           <a href={"tel:" + c.phone} className="flex items-center gap-1">
                             <Phone size={10} /> {c.phone}
@@ -192,7 +192,7 @@ export default function AdminCustomersPage() {
                         <span className={"text-[10px] font-medium flex items-center gap-1 " + getStatusStyle(c.status)}>
                           <Clock size={10} /> {c.daysSinceLast === 0 ? "Today" : c.daysSinceLast + "d ago"}
                         </span>
-                        <span className="text-[10px] text-slate-400">• Last: {formatDate(c.lastOrderAt)}</span>
+                        <span className="text-[10px] text-slate-600">• Last: {formatDate(c.lastOrderAt)}</span>
                         <span className="text-[10px] text-purple-600 flex items-center gap-1">
                           <Store size={10} /> {c.pharmacyCount} {c.pharmacyCount === 1 ? "pharmacy" : "pharmacies"}
                         </span>
@@ -202,7 +202,7 @@ export default function AdminCustomersPage() {
 
                   <div className="grid grid-cols-4 gap-2 text-xs">
                     <div className="bg-slate-50 p-2 rounded-lg text-center">
-                      <p className="text-slate-500 text-[10px]">Orders</p>
+                      <p className="text-slate-600 text-[10px]">Orders</p>
                       <p className="font-bold text-slate-800">{c.totalOrders}</p>
                     </div>
                     <div className="bg-green-50 p-2 rounded-lg text-center">
@@ -214,8 +214,8 @@ export default function AdminCustomersPage() {
                       <p className="font-bold text-blue-700">৳{c.totalPlatformEarned.toFixed(0)}</p>
                     </div>
                     <div className={c.totalDue > 0 ? "bg-red-50 p-2 rounded-lg text-center" : "bg-slate-50 p-2 rounded-lg text-center"}>
-                      <p className={c.totalDue > 0 ? "text-red-700 text-[10px]" : "text-slate-500 text-[10px]"}>Due</p>
-                      <p className={"font-bold " + (c.totalDue > 0 ? "text-red-600" : "text-slate-500")}>৳{c.totalDue.toFixed(0)}</p>
+                      <p className={c.totalDue > 0 ? "text-red-700 text-[10px]" : "text-slate-600 text-[10px]"}>Due</p>
+                      <p className={"font-bold " + (c.totalDue > 0 ? "text-red-600" : "text-slate-600")}>৳{c.totalDue.toFixed(0)}</p>
                     </div>
                   </div>
                 </div>

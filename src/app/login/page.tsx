@@ -35,7 +35,7 @@ export default function Login() {
       });
       const data = await res.json();
       if (res.ok) {
-        window.location.href = takeNext("/dashboard");
+        const gr=data.user?.role; window.location.href = gr==="DIAGNOSTIC_STAFF"||gr==="DIAGNOSTIC_OWNER" ? "/diagnostic" : takeNext("/dashboard");
       } else {
         setMessage(data.message || "Google login failed");
       }
@@ -70,7 +70,7 @@ export default function Login() {
         const routes: Record<string, string> = {
           SUPER_ADMIN: "/admin", DOCTOR: "/doctor", DOCTOR_STAFF: "/doctor",
           PHARMACY_OWNER: "/pharmacy", PHARMACY_STAFF: "/staff",
-          DIAGNOSTIC_OWNER: "/diagnostic", BLOOD_BANK_OWNER: "/blood-bank/dashboard", HOSPITAL_ADMIN: "/hospital", CUSTOMER: "/dashboard",
+          DIAGNOSTIC_OWNER: "/diagnostic", DIAGNOSTIC_STAFF: "/diagnostic", BLOOD_BANK_OWNER: "/blood-bank/dashboard", HOSPITAL_ADMIN: "/hospital", CUSTOMER: "/dashboard",
         };
         const base = routes[role] || "/dashboard";
         const target = base === "/dashboard" ? takeNext(base) : base;

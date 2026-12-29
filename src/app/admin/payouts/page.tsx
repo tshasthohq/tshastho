@@ -54,7 +54,7 @@ export default function AdminPayoutsPage() {
 
       {payouts.length === 0 ? (
         <div className="bg-white p-10 rounded-2xl text-center border border-slate-100">
-          <p className="text-slate-500">No payout requests found.</p>
+          <p className="text-slate-600">No payout requests found.</p>
         </div>
       ) : (
         <div className="grid gap-4">
@@ -78,11 +78,11 @@ export default function AdminPayoutsPage() {
                 </p>
                 
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  <p className="text-xs text-slate-500 font-bold mb-1">Payout Destination:</p>
+                  <p className="text-xs text-slate-600 font-bold mb-1">Payout Destination:</p>
                   {p.payoutMethod ? (
                     <div className="text-sm text-slate-800">
                       <span className="font-bold">{p.payoutMethod.methodType}</span> • {p.payoutMethod.accountNumber} <br/>
-                      <span className="text-xs text-slate-500">{p.payoutMethod.accountName} {p.payoutMethod.bankName && `(${p.payoutMethod.bankName})`}</span>
+                      <span className="text-xs text-slate-600">{p.payoutMethod.accountName} {p.payoutMethod.bankName && `(${p.payoutMethod.bankName})`}</span>
                     </div>
                   ) : (
                     <p className="text-xs text-red-500">No specific method linked. Check Doctor profile.</p>

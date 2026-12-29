@@ -28,7 +28,10 @@ const EMPTY: Record<string, any> = {
 export default function Signers() {
   const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "SUPER_ADMIN"]);
   const [rows, setRows] = useState<S[]>([]);
+  const [listLoading, setListLoading] = useState(true);
   const [depts, setDepts] = useState<Dept[]>([]);
+  const [deptNames, setDeptNames] = useState<Record<string, string>>({});
+  const [deptsLoading, setDeptsLoading] = useState(true);
   const [tab, setTab] = useState("ALL");
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -39,17 +42,24 @@ export default function Signers() {
   const [hist, setHist] = useState<S | null>(null);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/diagnostic/signers?all=1", { credentials: "include" });
-    const d = await r.json();
-    if (d.success) setRows(d.signers);
+    setListLoading(true);
+    try {
+      const r = await fetch(`/api/diagnostic/signers?all=1&t=${Date.now()}`, { credentials: "include", cache: "no-store" });
+      const d = await r.json().catch(() => ({}));
+      if (d.success) { setRows(d.signers); if (d.deptNames) setDeptNames(d.deptNames); }
+    } catch { setMsg("Signatories load hoyni — page refresh koro"); }
+    finally { setListLoading(false); }
   }, []);
   useEffect(() => { if (user) load(); }, [user, load]);
   useEffect(() => {
     if (!user) return;
-    fetch("/api/diagnostic/departments", { credentials: "include" })
+    setDeptsLoading(true);
+    fetch(`/api/diagnostic/departments?t=${Date.now()}`, { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => setDepts((d.departments || d.rows || d.items || []).filter((x: any) => x && x.id && x.name)))
-      .catch(() => {});
+      .then((d) => { const list = (d.departments || d.rows || d.items || []).filter((x: any) => x && x.id && x.name); setDepts(list);
+        setDeptNames((prev) => { const n = { ...prev }; for (const x of list) n[x.id] = x.name; return n; }); })
+      .catch(() => {})
+      .finally(() => setDeptsLoading(false));
   }, [user]);
 
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
@@ -73,30 +83,36 @@ export default function Signers() {
       const fd = new FormData();
       fd.append("file", file);
       const r = await fetch("/api/upload", { method: "POST", body: fd });
-      const d = await r.json();
-      if (r.ok && d.url) set("signatureUrl", d.url); else setMsg(d.error || "Upload failed");
-    } catch { setMsg("Upload failed"); }
-    setUploading(false);
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.url) set("signatureUrl", d.url); else setMsg(d.error || "Upload hoyni — abar try koro");
+    } catch { setMsg("Upload hoyni — abar try koro"); }
+    finally { setUploading(false); }
   };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true); setMsg("");
-    const body = { ...form, designation: String(form.designation || "").trim() || roleMeta(form.role).label };
-    const res = await fetch(editId ? `/api/diagnostic/signers/${editId}` : "/api/diagnostic/signers", {
-      method: editId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-      body: JSON.stringify(body),
-    });
-    const d = await res.json();
-    setSaving(false);
-    if (res.ok) { setOpen(false); load(); } else setMsg(d.message || "Failed");
+    try {
+      const body = { ...form, designation: String(form.designation || "").trim() || roleMeta(form.role).label };
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 30000);
+      const res = await fetch(editId ? `/api/diagnostic/signers/${editId}` : "/api/diagnostic/signers", {
+        method: editId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+        body: JSON.stringify(body), signal: ctl.signal,
+      }).finally(() => clearTimeout(t));
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) { setOpen(false); load(); } else setMsg(d.message || "Save hoyni — abar try koro");
+    } catch { setMsg("Server response aseni — abar try koro"); }
+    finally { setSaving(false); }
   };
 
-  if (loading || !user) return <div className="flex justify-center p-10"><Loader2 className="animate-spin text-slate-400" /></div>;
+  if (loading || !user) return <div className="flex items-center justify-center gap-2 p-10 font-bold text-slate-700" role="status"><Loader2 className="animate-spin" />Load hocche — ektu opekkha korun…</div>;
 
   const count = (k: string) => (k === "ALL" ? rows.length : rows.filter((r) => roleMeta(r.role).group === k).length);
   const list = rows.filter((r) => tab === "ALL" || roleMeta(r.role).group === tab);
-  const deptName = (id: string) => depts.find((d) => d.id === id)?.name || "Department";
+  const DEPT_LABEL: Record<string, string> = { LAB: "Lab", ULTRASOUND: "Ultrasound", XRAY_ECG: "X-Ray / ECG", REPORTING: "Reporting", RECEPTION: "Reception" };
+  const deptName = (id: string) => deptNames[id] || depts.find((d) => d.id === id)?.name || DEPT_LABEL[id] || (deptsLoading ? "Department load hocche…" : "Department (naam pawa jayni)");
   const covered = (d: Dept) => rows.some((r) => r.isActive && !isTechRole(r.role) && (!(r.deptIds || []).length || (r.deptIds || []).includes(d.id)));
   const fm = roleMeta(form.role);
   const withSig = rows.filter((r) => r.signatureUrl).length;
@@ -141,8 +157,8 @@ export default function Signers() {
           </div>
           <div className="flex flex-wrap gap-1.5">
             {depts.map((d) => covered(d)
-              ? <span key={d.id} className={ui.pill + " bg-emerald-50 text-emerald-700"}>✓ {d.name}</span>
-              : <span key={d.id} className={ui.pill + " bg-amber-50 text-amber-700"}>⚠ {d.name}: no reporting doctor</span>)}
+              ? <span key={d.id} className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-black text-white">✓ {d.name}</span>
+              : <span key={d.id} className="rounded-full bg-amber-500 px-3 py-1 text-xs font-black text-white">⚠ {d.name}: reporting doctor nai</span>)}
           </div>
         </div>
       )}
@@ -157,7 +173,7 @@ export default function Signers() {
         ))}
       </div>
 
-      {list.length === 0 && <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500">No entries. Click Add.</div>}
+      {listLoading && rows.length === 0 ? <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center" role="status"><p className="diag-loading-note justify-center"><Loader2 className="animate-spin" /> Signatories load hocche — ektu opekkha korun…</p></div> : list.length === 0 && <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500">No entries. Click Add.</div>}
 
       <div className="grid gap-4 min-[900px]:grid-cols-2">
         {list.map((s) => {
@@ -178,10 +194,10 @@ export default function Signers() {
                     <span className={ui.pill + (s.isActive ? " bg-emerald-50 text-emerald-700" : " bg-slate-100 text-slate-500")}>{s.isActive ? "ACTIVE" : "INACTIVE"}</span>
                     <span className={ui.pill + (s.signatureUrl ? " bg-emerald-50 text-emerald-700" : " bg-amber-50 text-amber-700")}>{s.signatureUrl ? "SIGNATURE ✓" : "NO SIGNATURE"}</span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1">
+                  <div className="mt-2 flex flex-wrap gap-1.5">
                     {ids.length === 0
-                      ? <span className="text-[11px] text-slate-400">All departments</span>
-                      : ids.map((id) => <span key={id} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{deptName(id)}</span>)}
+                      ? <span className="rounded-full border-2 border-slate-300 bg-white px-3 py-1 text-xs font-black text-slate-800">Sob department</span>
+                      : ids.map((id) => <span key={id} className="rounded-full bg-gradient-to-r from-[#0456a8] to-[#20b884] px-3 py-1 text-xs font-black text-white">{deptName(id)}</span>)}
                   </div>
                 </div>
                 {s.signatureUrl && <img src={s.signatureUrl} alt="sig" className="h-12 max-w-[84px] rounded-lg border border-slate-100 bg-white object-contain p-1" />}
@@ -220,22 +236,31 @@ export default function Signers() {
               <div><label className={ui.label}>BMDC / Reg. No</label><input className={ui.field} value={form.regNo} onChange={(e) => set("regNo", e.target.value)} /></div>
             </div>
 
-            {depts.length > 0 && (
-              <div>
-                <label className={ui.label}>Signs reports of (leave empty = all departments)</label>
-                <div className="flex flex-wrap gap-1.5">
+            <div>
+              <label className={ui.label}>Department — kon department-er report sign korbe (khali = sob department)</label>
+              {depts.length === 0 ? (
+                <p className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800">
+                  {deptsLoading ? "Department list load hocche — ektu opekkha korun…" : "Department list ekhono aseni / centre-e department banano nai — ekhon save korle sob department-er report-ei sign korbe."}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
                   {depts.map((d) => {
                     const on = (form.deptIds || []).includes(d.id);
                     return (
-                      <button type="button" key={d.id} onClick={() => toggleDept(d.id)}
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${on ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow" : "border border-slate-200 bg-white text-slate-600"}`}>
+                      <button type="button" key={d.id} onClick={() => toggleDept(d.id)} aria-pressed={on}
+                        className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-black ${on ? "bg-gradient-to-r from-[#0456a8] to-[#20b884] text-white shadow-md" : "border-2 border-slate-400 bg-white text-slate-900"}`}>
                         {on ? "✓ " : ""}{d.name}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
+              )}
+              <p className="mt-1.5 text-[13px] font-bold text-slate-700">
+                {(form.deptIds || []).length === 0
+                  ? "Ekhon: sob department"
+                  : "Ekhon sudhu: " + (form.deptIds || []).map((id: string) => deptName(id)).join(", ")}
+              </p>
+            </div>
 
             <div>
               <label className={ui.label}>Signature / Seal (JPG, PNG, WebP)</label>

@@ -61,6 +61,7 @@ export default function AttendancePage() {
     setInfo(d); try { localStorage.setItem("diag_att_info", JSON.stringify(d)); } catch {}
   }, []);
   useEffect(() => { if (user) load(); }, [user, load]);
+  useEffect(() => { if (!msg && !err) return; const t = setTimeout(() => { setMsg(""); setErr(""); }, 6000); return () => clearTimeout(t); }, [msg, err]);
   useEffect(() => { try { const q = new URLSearchParams(location.search).get("qr"); if (q) setQr(q); } catch {} }, []);
 
   const getPos = useCallback(() => {
@@ -97,7 +98,7 @@ export default function AttendancePage() {
   async function syncNow() {
     const r = await syncQueue();
     setQueued(r.left);
-    if (r.sent) { setMsg(r.sent + " offline punch(es) synced"); load(); }
+    if (r.sent) { setMsg(r.sent + " offline punch(es) synced"); await load(); }
     if (r.failed.length) setErr(r.failed.join(" | "));
   }
   useEffect(() => {
@@ -133,12 +134,12 @@ export default function AttendancePage() {
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || "Hoyni");
-      setMsg(j.message || "Hoyeche"); setSelfie(null); setPreview(""); load();
+      setSelfie(null); setPreview(""); await load(); setMsg(j.message || "Hoyeche ✓");
     } catch (e: any) { if (body && e instanceof TypeError) await queueIt(body); else setErr(e.message || "Hoyni"); }
     setBusy(false);
   }
 
-  if (loading || !user) return <div className="p-8 text-center text-slate-500">Loading...</div>;
+  if (loading || !user) return <div className="flex items-center justify-center gap-2 p-8 font-bold text-slate-700" role="status"><span className="h-5 w-5 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />Load hocche — ektu opekkha korun…</div>;
 
   return (
     <div className="mx-auto max-w-md space-y-4 p-4">
@@ -199,8 +200,9 @@ export default function AttendancePage() {
         </div>
       )}
 
-      {msg && <div className="rounded-2xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{msg}</div>}
-      {err && info && <div className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</div>}
+      {(msg || (err && info)) && (
+        <div role="status" className={`fixed inset-x-4 top-4 z-[9999] mx-auto max-w-md rounded-2xl p-3.5 text-center text-sm font-bold shadow-2xl ${err && info ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"}`}>{err && info ? err : msg}</div>
+      )}
 
       {info && (action ? (
         <button onClick={punch} disabled={busy || info.isOff && false} className={ui.btn + " flex w-full items-center justify-center gap-2 !py-4 text-base"}>

@@ -88,16 +88,16 @@ export default function AdminBloodDonorsPage() {
         <div className="flex gap-2 bg-slate-200/60 p-1 rounded-2xl mb-4">
           {(["pending", "verified", "all"] as Status[]).map((s) => (
             <button key={s} onClick={() => setStatus(s)}
-              className={`flex-1 py-2 rounded-xl text-sm font-bold capitalize ${status === s ? "bg-white shadow text-slate-900" : "text-slate-500"}`}>{s}</button>
+              className={`flex-1 py-2 rounded-xl text-sm font-bold capitalize ${status === s ? "bg-white shadow text-slate-900" : "text-slate-600"}`}>{s}</button>
           ))}
         </div>
 
         {err && <p className="text-sm text-red-600 mb-3">{err}</p>}
 
         {loading ? (
-          <div className="flex justify-center py-12 text-slate-400"><Loader2 className="animate-spin" /></div>
+          <div className="flex justify-center py-12 text-slate-600"><Loader2 className="animate-spin" /></div>
         ) : donors.length === 0 ? (
-          <p className="text-center text-slate-500 py-12">No donors here.</p>
+          <p className="text-center text-slate-600 py-12">No donors here.</p>
         ) : (
           <div className="space-y-3">
             {donors.map((d) => (
@@ -108,14 +108,14 @@ export default function AdminBloodDonorsPage() {
                     <p className="font-bold text-slate-900 flex items-center gap-1 truncate">
                       {d.user?.name || "Unnamed"} {d.verified && <BadgeCheck size={16} className="text-blue-500 shrink-0" />}
                     </p>
-                    <p className="text-sm text-slate-500">{[d.upazila, d.district].filter(Boolean).join(", ")} · {d.gender || "-"}</p>
+                    <p className="text-sm text-slate-600">{[d.upazila, d.district].filter(Boolean).join(", ")} · {d.gender || "-"}</p>
                     {d.user?.phone && (
                       <a href={`tel:${d.user.phone}`} className="text-sm text-emerald-700 font-semibold flex items-center gap-1 mt-0.5"><Phone size={13} />{d.user.phone}</a>
                     )}
                   </div>
                 </div>
                 {d.suspended && <p className="mt-2 text-xs font-bold text-red-600">Suspended{d.suspendedReason ? `: ${d.suspendedReason}` : ""}</p>}
-                {(d as any).nidUploadedAt ? <button type="button" onClick={() => viewNid(d.id)} className="mt-3 w-full rounded-xl border border-blue-200 bg-blue-50 py-2 text-sm font-semibold text-blue-700">View NID</button> : <p className="mt-3 text-xs text-slate-400">No ID uploaded</p>}
+                {(d as any).nidUploadedAt ? <button type="button" onClick={() => viewNid(d.id)} className="mt-3 w-full rounded-xl border border-blue-200 bg-blue-50 py-2 text-sm font-semibold text-blue-700">View NID</button> : <p className="mt-3 text-xs text-slate-600">No ID uploaded</p>}
               <button disabled={busyId === d.id} onClick={() => toggle(d.id, !d.verified)}
                   className={`mt-3 w-full py-2.5 rounded-xl font-bold text-sm disabled:opacity-60 ${d.verified ? "bg-slate-100 text-slate-700" : "bg-blue-600 text-white"}`}>
                   {busyId === d.id ? "Saving..." : d.verified ? "Remove verification" : "Verify donor"}

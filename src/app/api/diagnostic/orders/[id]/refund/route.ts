@@ -22,7 +22,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await prisma.$transaction(async (tx) => {
       const o = await tx.diagnosticOrder.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
       if (!o) throw new Error("NOT_FOUND");
-      const paid = Number(o.paid);
+      const pays = await tx.diagnosticOrderPayment.findMany({ where: { orderId: id }, select: { amount: true, isRefund: true } });
+      const paidSoFar = Math.round(pays.reduce((s: number, p: any) => s + (p.isRefund ? -Math.abs(Number(p.amount)) : Math.abs(Number(p.amount))), 0) * 100) / 100;
+      const paid = Math.max(0, paidSoFar);
       if (d.amount > paid) throw new Error("TOO_MUCH");
       const newPaid = r2(paid - d.amount);
       const cancelled = o.status === "CANCELLED";

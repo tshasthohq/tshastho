@@ -185,6 +185,7 @@ export default function DiagnosticDetail({ d }: { d: DiagDetail }) {
         <div className="absolute end-8 top-5 hidden @min-[1100px]:block z-[5] text-end -rotate-6 pointer-events-none"><p className="font-serif italic text-[34px] leading-[1.05] text-blue-700 [text-shadow:0_0_14px_#fff,0_0_6px_#fff]">{t("dd.slogan1", "Your Health")}<br />{t("dd.slogan2", "Our Priority")}</p></div>
         <div className="relative z-10 max-w-[1680px] mx-auto px-6 @min-[1280px]:px-8 py-9"><div className="@min-[1100px]:ml-[31%] @min-[1100px]:mr-[42%]">
           <span className="inline-flex items-center gap-1.5 h-8 ps-2 pe-4 rounded-full bg-emerald-600 text-white text-[13px] font-extrabold"><Check size={16} strokeWidth={3.5} />{t("dd.verifiedCenter", "Verified Center")}</span>
+          {d.logo && <span className="mt-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl border-2 border-white bg-white shadow-lg"><img src={d.logo} alt={d.name} className="h-full w-full object-contain p-1.5" /></span>}
           <h1 className="mt-3 text-[34px] @min-[1280px]:text-[42px] leading-[1.05] font-black text-blue-950">{d.name}</h1>
           <p className="mt-2 text-[19px] font-semibold text-slate-800">{d.tagline || t("dd.subline", "Book tests online. Get reports digitally.")}</p>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">{marks.map(([I, a, b]) => <span key={a + b} className="flex items-center gap-2.5"><I size={30} className="text-blue-700" /><span className="leading-tight text-[13px] text-slate-700"><b className="block text-slate-900">{a}</b>{b}</span></span>)}</div>
@@ -393,6 +394,7 @@ export default function DiagnosticDetail({ d }: { d: DiagDetail }) {
         </header>
 
         <div className="relative h-[216px] bg-gradient-to-b from-sky-200 to-sky-50 overflow-hidden">
+          {d.logo && <span className="absolute bottom-3 end-3 z-[2] flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border-2 border-white bg-white shadow-lg"><img src={d.logo} alt={d.name} className="h-full w-full object-contain object-center p-1" /></span>}
           {d.cover ? <img src={d.cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <Art src="/images/diag/building.webp" className="absolute inset-0 h-full w-full object-cover" fallback={<CenterArt className="absolute inset-0 h-full w-full" />} />}
           <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/40 to-transparent" />
           <span className="absolute top-3 start-3 inline-flex items-center gap-1.5 h-8 ps-2 pe-3.5 rounded-full bg-emerald-600 text-white text-[12.5px] font-extrabold shadow"><Check size={15} strokeWidth={3.5} />{t("dd.verifiedCenter", "Verified Center")}</span>

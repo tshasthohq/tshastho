@@ -7,7 +7,7 @@ import { ui } from "@/lib/diagnostic/ui";
 import { PageHead, CARD } from "@/components/diagnostic/dashboard/PageKit";
 import { Upload, Trash2, Plus, ExternalLink, Globe, Loader2, MapPin } from "lucide-react";
 
-type Page = { id: string; tagline: string; coverImage: string; establishedYear: number | null; about: string; gallery: { url: string; caption: string }[]; faqs: { q: string; a: string }[]; highlights: string[]; tourVideoUrl: string; mapLat: number | null; mapLng: number | null; international: boolean; certifications: string[]; signers: { id: string; name: string; designation: string | null }[]; teamPhotos: Record<string, string> };
+type Page = { id: string; tagline: string; coverImage: string; logo: string; establishedYear: number | null; about: string; gallery: { url: string; caption: string }[]; faqs: { q: string; a: string }[]; highlights: string[]; tourVideoUrl: string; mapLat: number | null; mapLng: number | null; international: boolean; certifications: string[]; signers: { id: string; name: string; designation: string | null }[]; teamPhotos: Record<string, string> };
 
 const pill = ui.btnGhost + " inline-flex cursor-pointer items-center gap-1.5 !rounded-full";
 
@@ -55,12 +55,25 @@ export default function PublicPageEditor() {
       {msg && <div className="rounded-2xl bg-blue-50 p-3 text-sm font-semibold text-blue-800">{msg}</div>}
 
       <div className={CARD + " space-y-3"}>
-        <div className="font-black">Cover chhobi</div>
+        <div className="font-black">Center logo</div>
+        <div className="flex items-center gap-4">
+          <span className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">{p.logo ? <img src={p.logo} alt="logo" className="h-full w-full object-contain object-center p-1.5" /> : <span className="text-sm text-slate-400">Logo nei</span>}</span>
+          <div className="flex gap-2">
+            <label className={pill}><Upload size={14} />{up ? "Uploading..." : "Logo upload"}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={up} onChange={(e) => upload(e, (u) => set("logo", u))} /></label>
+            {p.logo && <button className={ui.btnGhost + " !rounded-full"} onClick={() => set("logo", "")}><Trash2 size={14} /></button>}
+          </div>
+        </div>
+        <p className="text-sm text-slate-500">Logo public page, memo ar report letterhead-e dekhabe. Square logo (512×512 px, poster/signboard-er chhobi na) upload korun — na hole choto o jhapsha dekhabe. Upload-er por niche Save chapte hobe.</p>
+      </div>
+
+      <div className={CARD + " space-y-3"}>
+        <div className="font-black">Cover chhobi (public page banner)</div>
         {p.coverImage ? <img src={p.coverImage} alt="" className="h-40 w-full rounded-2xl object-cover" /> : <div className="flex h-40 items-center justify-center rounded-2xl bg-slate-100 text-sm text-slate-400">Cover nei</div>}
         <div className="flex gap-2">
           <label className={pill}><Upload size={14} />{up ? "Uploading..." : "Upload"}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={up} onChange={(e) => upload(e, (u) => set("coverImage", u))} /></label>
           {p.coverImage && <button className={ui.btnGhost + " !rounded-full"} onClick={() => set("coverImage", "")}><Trash2 size={14} /></button>}
         </div>
+        <p className="text-sm text-slate-500">Cover public list + centre page-er upore banner hisebe dekhabe. Boro chhobi (1600×600 px) best. Upload-er por niche Save chapte hobe, na hole public-e asbe na.</p>
       </div>
 
       {p.signers.length > 0 && (

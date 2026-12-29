@@ -29,7 +29,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (o.commissions.some((x: any) => x.status === "PAID")) throw new Error("COMM_PAID");
       if (ids.length && (await tx.diagnosticCommissionAlloc.count({ where: { commissionId: { in: ids } } })) > 0) throw new Error("COMM_PAID");
 
-      const paid = Number(o.paid);
+      const pays = await tx.diagnosticOrderPayment.findMany({ where: { orderId: id }, select: { amount: true, isRefund: true } });
+      const paidSoFar = Math.round(pays.reduce((s: number, p: any) => s + (p.isRefund ? -Math.abs(Number(p.amount)) : Math.abs(Number(p.amount))), 0) * 100) / 100;
+      const paid = Math.max(0, paidSoFar);
       if (paid > 0)
         await tx.diagnosticOrderPayment.create({
           data: { orderId: id, amount: paid, method: d.method, isRefund: true, note: "Cancel: " + d.reason, receivedById: c.user.id },

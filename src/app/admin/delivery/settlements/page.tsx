@@ -13,7 +13,7 @@ const ago = (d: any) => {
   return `${Math.floor(h / 24)} d ago`;
 };
 const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
+  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 placeholder:text-slate-600 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
 const btn = "min-h-[44px] rounded-xl px-4 text-sm font-bold transition active:scale-95 disabled:opacity-50";
 
 async function api(url: string, method = "GET", body?: any) {
@@ -237,7 +237,7 @@ export default function SettlementsPage() {
                     {p.phone && <a href={`tel:${p.phone}`} className="text-sm font-semibold text-indigo-700">{p.phone}</a>}
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Ready to pay</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Ready to pay</p>
                     <p className="text-2xl font-black text-emerald-700">{money(p.ready)}</p>
                   </div>
                 </div>

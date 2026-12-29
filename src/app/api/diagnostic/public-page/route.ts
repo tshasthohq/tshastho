@@ -12,10 +12,10 @@ export async function GET() {
   if (auth.error) return auth.error;
   const d = await getDiagnosticFor(auth.user!);
   if (!d) return NextResponse.json({ message: "Diagnostic center not found" }, { status: 404 });
-  const row = await prisma.diagnostic.findUnique({ where: { id: d.id }, select: { id: true, tagline: true, coverImage: true, establishedYear: true, mapLat: true, mapLng: true, metadata: true } });
+  const row = await prisma.diagnostic.findUnique({ where: { id: d.id }, select: { id: true, logo: true, tagline: true, coverImage: true, establishedYear: true, mapLat: true, mapLng: true, metadata: true } });
   const m = readMeta(row?.metadata);
   const signers = await prisma.diagnosticSigner.findMany({ where: { diagnosticId: d.id, isActive: true }, select: { id: true, name: true, designation: true }, orderBy: [{ isDefault: "desc" }, { name: "asc" }], take: 12 });
-  return NextResponse.json({ success: true, page: { id: d.id, tagline: row?.tagline || "", coverImage: row?.coverImage || "", establishedYear: row?.establishedYear ?? null, mapLat: row?.mapLat ?? null, mapLng: row?.mapLng ?? null, international: m.international, certifications: m.certs, signers, teamPhotos: m.teamPhotos, about: m.about, gallery: m.gallery, faqs: m.faqs, highlights: m.highlights, tourVideoUrl: m.tourVideoUrl, badge: m.badge } });
+  return NextResponse.json({ success: true, page: { id: d.id, logo: row?.logo || "", tagline: row?.tagline || "", coverImage: row?.coverImage || "", establishedYear: row?.establishedYear ?? null, mapLat: row?.mapLat ?? null, mapLng: row?.mapLng ?? null, international: m.international, certifications: m.certs, signers, teamPhotos: m.teamPhotos, about: m.about, gallery: m.gallery, faqs: m.faqs, highlights: m.highlights, tourVideoUrl: m.tourVideoUrl, badge: m.badge } });
 }
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -35,6 +35,7 @@ export async function PATCH(req: Request) {
 
   if ("tagline" in b) data.tagline = str(b.tagline, 140) || null;
   if ("coverImage" in b) data.coverImage = url(b.coverImage) || null;
+  if ("logo" in b) data.logo = url(b.logo) || null;
   if ("establishedYear" in b) {
     const y = b.establishedYear === "" || b.establishedYear == null ? null : Number(b.establishedYear);
     if (y !== null && (!Number.isInteger(y) || y < 1900 || y > new Date().getFullYear())) return NextResponse.json({ message: "Invalid established year" }, { status: 400 });

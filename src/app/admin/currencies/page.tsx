@@ -105,9 +105,9 @@ export default function CurrenciesPage() {
       {message && <p className="mb-3 text-sm text-center text-green-600">{message}</p>}
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-600 p-8">Loading...</div>
       ) : currencies.length === 0 ? (
-        <div className="bg-white p-8 text-center rounded-2xl text-slate-500 text-sm">
+        <div className="bg-white p-8 text-center rounded-2xl text-slate-600 text-sm">
           No currencies. Click "Seed" to add defaults.
         </div>
       ) : (
@@ -124,11 +124,11 @@ export default function CurrenciesPage() {
                     {c.code}
                     {c.code === "BDT" && <Star size={12} className="text-amber-500 fill-amber-500" />}
                   </div>
-                  <div className="text-xs text-slate-500">{c.name}</div>
+                  <div className="text-xs text-slate-600">{c.name}</div>
                 </div>
                 {c.rate > 0 && c.code !== "BDT" && (
                   <div className="text-right">
-                    <div className="text-xs text-slate-500">1 {c.code} =</div>
+                    <div className="text-xs text-slate-600">1 {c.code} =</div>
                     <div className="font-bold text-slate-800">৳{c.rate.toFixed(2)}</div>
                   </div>
                 )}
@@ -139,16 +139,16 @@ export default function CurrenciesPage() {
           <h2 className="text-sm font-bold text-slate-600 mb-2">Recent Rates</h2>
           <div className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100">
             {rates.length === 0 ? (
-              <div className="p-4 text-center text-slate-500 text-xs">No rates configured.</div>
+              <div className="p-4 text-center text-slate-600 text-xs">No rates configured.</div>
             ) : (
               rates.slice(0, 10).map((r) => (
                 <div key={r.id} className="p-3 flex justify-between items-center text-sm">
                   <div>
                     <span className="font-medium">1 {r.fromCurrency?.code}</span>
-                    <span className="text-slate-400 mx-2">=</span>
+                    <span className="text-slate-600 mx-2">=</span>
                     <span className="font-medium">{r.rate} {r.toCurrency?.code}</span>
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[10px] text-slate-600">
                     {new Date(r.effectiveFrom).toLocaleDateString()}
                   </div>
                 </div>

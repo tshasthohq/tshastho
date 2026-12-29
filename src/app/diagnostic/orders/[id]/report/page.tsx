@@ -61,22 +61,50 @@ function RangeBar({ r }: { r: any }) {
 
 function Signer({ title, s, fallback, big }: { title: string; s: any; fallback?: string | null; big?: boolean }) {
   if (!s && !fallback) return <div className="w-44" />;
+  const DOC_ROLES = ["PATHOLOGIST", "RADIOLOGIST", "SONOLOGIST", "CARDIOLOGIST", "MEDICAL_OFFICER", "DOCTOR"];
+  const isDoc = !s?.role || DOC_ROLES.includes(String(s.role).toUpperCase());
+  // Doctor signer: "Asst. Prof. Dr. Name" (designation prefix), never plain/truncated.
+  const displayName = s?.name ? (isDoc ? doctorLabel({ name: s.name, designation: s.designation }, { degree: false }) : s.name) : fallback;
+  const desIsAcademic = /professor|prof\./i.test(String(s?.designation || ""));
+  // Printer (Operator/Printer signer, or designation "Printer") prints VERY
+  // small — ekebare chhoto: tiny grey name under a short faint line, so the
+  // reporting doctor stays the prominent signature on the report. The name
+  // is still printed (audit trail), just at footnote size. Technologist /
+  // Prepared-by and doctor blocks keep their normal size.
+  const isPrinter =
+    String(s?.role || "").toUpperCase() === "OPERATOR" ||
+    /printer/i.test(String(s?.designation || ""));
+  if (isPrinter) {
+    return (
+      <div className="w-28 max-w-full min-w-0 text-center">
+        <div className="flex h-5 items-end justify-center">
+          {s?.signatureUrl && <img src={s.signatureUrl} alt="signature" className="max-h-5 max-w-full object-contain opacity-70" />}
+        </div>
+        <div className="border-t border-slate-300 pt-0.5">
+          <p className="break-words text-[7px] font-medium leading-[9px] text-slate-500">{displayName}</p>
+          {s?.degree && <p className="break-words text-[6.5px] leading-[8px] text-slate-400">{fmtDegree(s.degree)}</p>}
+          {s?.designation && !desIsAcademic && <p className="break-words text-[6.5px] leading-[8px] text-slate-400">{s.designation}</p>}
+          {s?.regNo && <p className="break-all text-[6.5px] leading-[8px] text-slate-400">Reg. No: {s.regNo}</p>}
+          <p className="text-[6px] font-semibold uppercase tracking-wide text-slate-400">Printed by</p>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className={big ? "w-52 text-center" : "w-44 text-center"}>
+    <div className={big ? "w-52 max-w-full min-w-0 text-center" : "w-44 max-w-full min-w-0 text-center"}>
       <div className="flex h-12 items-end justify-center">
         {s?.signatureUrl && <img src={s.signatureUrl} alt="signature" className="max-h-12 max-w-full object-contain" />}
       </div>
       <div className="border-t border-slate-700 pt-1">
-        <p className={s?.role === "OPERATOR" ? "text-[10px] font-semibold text-slate-600" : big ? "text-[13px] font-black leading-4" : "text-xs font-black leading-4"}>{s?.name || fallback}</p>
-        {s?.degree && <p className="text-[9.5px] leading-3 text-slate-700">{fmtDegree(s.degree)}</p>}
-        {s?.designation && <p className="text-[9.5px] leading-3 text-slate-700">{s.designation}</p>}
-        {s?.regNo && <p className="text-[9.5px] leading-3 text-slate-500">Reg. No: {s.regNo}</p>}
-        <p className="mt-0.5 text-[8.5px] font-black uppercase tracking-wider text-blue-700">{s?.role === "OPERATOR" ? "Printed by" : title}</p>
+        <p className={(big ? "text-[13px] font-black leading-4" : "text-xs font-black leading-4") + " break-words"}>{displayName}</p>
+        {s?.degree && <p className="break-words text-[9.5px] leading-3 text-slate-700">{fmtDegree(s.degree)}</p>}
+        {s?.designation && !desIsAcademic && <p className="break-words text-[9.5px] leading-3 text-slate-700">{s.designation}</p>}
+        {s?.regNo && <p className="break-all text-[9.5px] leading-3 text-slate-500">Reg. No: {s.regNo}</p>}
+        <p className="mt-0.5 text-[8.5px] font-black uppercase tracking-wider text-[#0a7ea4]">{title}</p>
       </div>
     </div>
   );
 }
-
 let gapTimer: any = null;
 const rich = (t: any) =>
   String(t ?? "").split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
@@ -220,19 +248,19 @@ export default function ReportPage() {
 
   const Header = () => (
     <>
-      <div className="hdr-line h-1.5 bg-gradient-to-r from-blue-700 via-blue-500 to-teal-500" />
-      <div className="hdr-main grid grid-cols-[1fr_auto_1fr] items-center gap-4 pb-3 pt-4">
-        <div className="flex justify-start">
+      <div className="hdr-line h-1.5 bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a]" />
+      <div className="hdr-main grid grid-cols-[104px_minmax(0,1fr)_104px] items-center gap-4 pb-3 pt-4">
+        <div className="flex justify-center">
           {center?.logo ? (
-            <img src={center.logo} alt="logo" className="h-20 w-20 object-contain" />
+            <span className="flex h-[88px] w-[88px] items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5"><img src={center.logo} alt="logo" className="max-h-full max-w-full object-contain object-center" /></span>
           ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-700 to-teal-500 text-2xl font-black text-white">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] text-2xl font-black text-white">
               {(center?.name || "D").charAt(0).toUpperCase()}
             </div>
           )}
         </div>
         <div className="text-center">
-          <h1 className="text-2xl font-black tracking-tight text-blue-900">{center?.name}</h1>
+          <h1 className="text-2xl font-black tracking-tight text-[#0a4fd6]">{center?.name}</h1>
           {center?.tagline && <p className="text-[11px] font-semibold italic text-teal-700">{center.tagline}</p>}
           <p className="text-[11px] text-slate-600">{[center?.address, center?.city].filter(Boolean).join(", ")}</p>
         </div>
@@ -244,7 +272,7 @@ export default function ReportPage() {
           {center?.dghsRegNo && <p className="font-bold text-slate-800">DGHS Reg: {center.dghsRegNo}</p>}
         </div>
       </div>
-      <div className="hdr-line h-[3px] rounded bg-gradient-to-r from-blue-700 via-blue-500 to-teal-500" />
+      <div className="hdr-line h-[3px] rounded bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a]" />
       <div className="hdr-hair mt-[2px] h-px bg-slate-300" />
     </>
   );
@@ -252,19 +280,19 @@ export default function ReportPage() {
   const PatientBox = ({ barcodeValue, title }: { barcodeValue: string; title: string }) => (
     <>
       <div className="mt-2.5 flex items-center justify-between">
-        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-blue-700">{title}</span>
+        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#0a7ea4]">{title}</span>
         <span className="text-[10px] text-slate-500">Printed: <b className="text-slate-700">{printedAt}</b></span>
       </div>
-      <div className="pbox keep mt-2 grid grid-cols-[1.2fr_1.2fr_auto] gap-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-        <div className="space-y-0.5 text-[11px] leading-4">
-          <p className="text-[15px] font-black leading-5">{p.name}</p>
+      <div className="pbox keep mt-2 grid border-t-4 border-t-[#0aa6a6] grid-cols-[minmax(0,1.2fr)_minmax(0,1.35fr)_auto] gap-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        <div className="min-w-0 space-y-0.5 text-[11px] leading-4">
+          <p className="break-words text-[15px] font-black leading-5">{p.name}</p>
           <p><b>Age / Sex:</b> {p.age ? `${p.age}${p.ageUnit}` : "-"} / {p.gender || "-"}</p>
           <p><b>Patient ID:</b> {p.patientNo}</p>
           <p><b>Phone:</b> {p.phone || "-"}</p>
         </div>
-        <div className="space-y-0.5 text-[11px] leading-4">
+        <div className="min-w-0 space-y-0.5 text-[11px] leading-4">
           <p><b>Memo No:</b> {o.orderNo}</p>
-          <p><b>Ref. by:</b> {o.referrer ? `${doctorLabel(o.referrer, { degree: false })}${o.referrer.degree ? ` (${fmtDegree(o.referrer.degree)})` : ""}` : "Self"}</p>
+          <p className="break-words"><b>Ref. by:</b> {o.referrer ? `${doctorLabel(o.referrer, { degree: false })}${o.referrer.degree ? ` (${fmtDegree(o.referrer.degree)})` : ""}` : "Self"}</p>
           <p><b>Order date:</b> {dt(o.createdAt)}</p>
           <p><b>Tests:</b> {preps.length} verified report{preps.length > 1 ? "s" : ""}{totalAbn > 0 ? <> • <b className="text-red-600">{totalAbn} abnormal</b></> : " • all within range"}</p>
         </div>
@@ -296,7 +324,7 @@ export default function ReportPage() {
     return (
       <section className={`test-block ${x.tall ? "tall" : ""} mt-4`}>
         <div className="tb-head">
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-gradient-to-r from-blue-800 to-teal-600 px-3 py-1.5 text-white">
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] px-3 py-1.5 text-white">
             <h3 className="text-[13px] font-black uppercase tracking-wide">
               {combined && <span className="mr-1.5 text-teal-200">{index + 1}.</span>}{it.testName}
               {it.testCode && <span className="ml-2 rounded bg-white/20 px-1.5 py-px align-middle text-[9px] font-bold tracking-wider">{it.testCode}</span>}
@@ -339,11 +367,11 @@ export default function ReportPage() {
               if (r.text) return (
                 <Fragment key={i}>
                   {head && (
-                    <tr><td colSpan={cols} className="gh bg-blue-50/80 px-2 pb-0.5 pt-1.5 text-[9.5px] font-black uppercase tracking-wider text-blue-800">{r.group}</td></tr>
+                    <tr><td colSpan={cols} className="gh bg-teal-50/80 px-2 pb-0.5 pt-1.5 text-[9.5px] font-black uppercase tracking-wider text-[#0a7ea4]">{r.group}</td></tr>
                   )}
                   <tr className="rrow">
                     <td colSpan={cols} className="pb-1.5 pt-1">
-                      <p className="text-[9.5px] font-black uppercase tracking-wider text-blue-700">{r.name}</p>
+                      <p className="text-[9.5px] font-black uppercase tracking-wider text-[#0a7ea4]">{r.name}</p>
                       <p className="whitespace-pre-wrap text-[11.5px] leading-snug text-slate-800">{rich(r.value)}</p>
                     </td>
                   </tr>
@@ -352,7 +380,7 @@ export default function ReportPage() {
               return (
                 <Fragment key={i}>
                   {head && (
-                    <tr><td colSpan={cols} className="gh bg-blue-50/80 px-2 pb-0.5 pt-1.5 text-[9.5px] font-black uppercase tracking-wider text-blue-800">{r.group}</td></tr>
+                    <tr><td colSpan={cols} className="gh bg-teal-50/80 px-2 pb-0.5 pt-1.5 text-[9.5px] font-black uppercase tracking-wider text-[#0a7ea4]">{r.group}</td></tr>
                   )}
                   <tr className={`rrow border-b border-slate-100 ${abn ? "bg-red-50/80" : ""}`}>
                     <td className={`py-1 pr-2 ${abn ? "border-l-[3px] border-red-500 pl-1.5 font-semibold" : ""}`}>{r.name}</td>
@@ -395,8 +423,8 @@ export default function ReportPage() {
           </div>
         )}
         {it.interpretation && (
-          <div className={isImg(it) ? "keep mt-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 p-3 text-[12.5px] font-semibold leading-6" : "keep mt-2 rounded-lg border-l-4 border-blue-500 bg-blue-50/60 px-3 py-2 text-[11px] leading-5"}>
-            <p className="text-[9px] font-black uppercase tracking-wide text-blue-700">{isImg(it) ? "Impression" : "Interpretation / Comment"}</p>
+          <div className={isImg(it) ? "keep mt-3 rounded-xl border-2 border-[#0aa6a6] bg-teal-50/70 p-3 text-[12.5px] font-semibold leading-6" : "keep mt-2 rounded-lg border-l-4 border-[#0aa6a6] bg-teal-50/60 px-3 py-2 text-[11px] leading-5"}>
+            <p className="text-[9px] font-black uppercase tracking-wide text-[#0a7ea4]">{isImg(it) ? "Impression" : "Interpretation / Comment"}</p>
             <p className="mt-0.5 whitespace-pre-wrap">{rich(it.interpretation)}</p>
           </div>
         )}
@@ -434,14 +462,14 @@ export default function ReportPage() {
                 {qrItems.map((x: any) => (
                   <div key={x.it.id} className="text-center">
                     <QRCodeSVG value={typeof window !== "undefined" ? window.location.origin + "/verify/" + verifyTokens[x.it.id] : verifyUrl} size={qrItems.length > 3 ? 46 : 56} />
-                    <p className="mt-0.5 max-w-[64px] truncate text-[8px] font-bold text-slate-500">{x.it.testCode || x.sampleId}</p>
+                    <p title={x.it.testCode || x.sampleId} className="mt-0.5 max-w-[76px] break-all text-[8px] font-bold leading-[10px] text-slate-500">{x.it.testCode || x.sampleId}</p>
                   </div>
                 ))}
               </div>
             ) : (
               <QRCodeSVG value={verifyUrl || o.orderNo} size={56} />
             )}
-            <p className="mt-1 text-[8px] font-black uppercase tracking-wider text-blue-700">Scan to verify</p>
+            <p className="mt-1 text-[8px] font-black uppercase tracking-wider text-[#0a7ea4]">Scan to verify · আসল রিপোর্ট যাচাই করুন</p>
             <p className="text-[8.5px] text-slate-500">{list.length > 1 ? o.orderNo : list[0]?.sampleId}</p>
           </div>
           <div className="flex flex-wrap justify-end gap-4">
@@ -456,7 +484,7 @@ export default function ReportPage() {
         </div>
         {showPg && pageLabel && <div className="mt-1.5 text-right text-[9.5px] font-semibold text-slate-500">{pageLabel}</div>}
         {center?.footerAddress && (
-          <div className="keep mt-2.5 rounded-lg bg-gradient-to-r from-blue-700 to-teal-600 px-3 py-1.5 text-center text-[10.5px] font-semibold text-white">{center.footerAddress}</div>
+          <div className="keep mt-2.5 rounded-lg bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] px-3 py-1.5 text-center text-[10.5px] font-semibold text-white">{center.footerAddress}</div>
         )}
         <div className="mt-2.5 flex items-center justify-center gap-2 text-[9.5px] font-semibold text-slate-500">
           <span>Powered by</span>
@@ -479,8 +507,11 @@ export default function ReportPage() {
       <div className="pad px-8 pb-7">
         {children}
       </div>
-      {/* Repeats on every printed page (Chrome/Edge); hidden on screen. */}
-      <div className="print-foot">
+      {/* Print-only footer in normal flow at the end of the sheet.
+          NEVER position:fixed here: Android Chrome print pushes a fixed
+          footer with a negative bottom offset onto a blank extra page
+          (footer line at the top of page 2). Static flow = no blank page. */}
+      <div className="print-foot keep">
         <span>{center?.name || ""} • {p.name} • Memo {o.orderNo}</span>
         <span>{printedAt}</span>
       </div>
@@ -488,10 +519,10 @@ export default function ReportPage() {
   );
 
   const seg = (active: boolean) =>
-    `rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${active ? "bg-blue-700 text-white shadow" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`;
+    `rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${active ? "bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] text-white shadow" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`;
 
   return (
-    <div>
+    <div className="report-root">
       <style>{`
         .print-foot { display: none; }
         .sigrow > :first-child { justify-self: start; }
@@ -507,12 +538,20 @@ export default function ReportPage() {
         .sheet[data-hdr="compact"] .hdr-main > div:last-child { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; max-width: 210px; font-size: 8.5px; line-height: 11px; }
         .sheet[data-hdr="compact"] .pbox { padding: 8px 12px; gap: 12px; }
         @media print {
-          @page { size: A4; margin: 9mm 10mm 13mm; }
+          /* A4 is the report paper. If Letter is picked in the phone print
+             dialog the sheet still flows at 100% width and a normal
+             single-test report fits 1 page on Letter too — no fixed
+             footer, no trailing margin, so no blank 2nd page either way. */
+          @page { size: A4 portrait; margin: 8mm 10mm 9mm; }
           .diag { background: none !important; min-height: 0 !important; }
           .diag main { padding: 0 !important; max-width: none !important; }
-          html, body { height: auto !important; }
+          html, body { height: auto !important; margin: 0 !important; padding: 0 !important; }
+          .report-root { margin: 0 !important; padding: 0 !important; }
           .sheet { width: 100% !important; max-width: none !important; margin: 0 !important;
                    box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+          /* Last sheet must never force or trail into an extra blank page. */
+          .report-root > .sheet:last-child { page-break-after: auto !important; break-after: auto !important;
+                                             margin-bottom: 0 !important; padding-bottom: 0 !important; }
           .sheet .pad { padding: 0 !important; }
           .sheet[data-hdr="compact"] .pad { padding: 0 !important; }
           /* Smart breaks: small test blocks stay whole; tall blocks flow with a
@@ -524,8 +563,12 @@ export default function ReportPage() {
           .sheet thead { display: table-header-group; }
           .sheet tr { break-inside: avoid; page-break-inside: avoid; }
           .sheet .rrow td { padding-top: 2px !important; padding-bottom: 2px !important; }
-          .print-foot { display: flex !important; position: fixed; left: 0; right: 0; bottom: -9mm;
-                        justify-content: space-between; font-size: 8px; color: #94a3b8;
+          /* Static flow footer (see Sheet): prints once at the end of the
+             sheet. position:fixed + negative bottom created the blank
+             2nd page on Android print — do not reintroduce it. */
+          .print-foot { display: flex !important; position: static !important;
+                        justify-content: space-between; gap: 12px; margin-top: 5mm;
+                        font-size: 8px; color: #94a3b8;
                         border-top: 1px solid #e2e8f0; padding-top: 3px; }
           * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
@@ -565,7 +608,7 @@ export default function ReportPage() {
             : preps.length > 0 && <span className="font-bold text-emerald-600">All values within reference range</span>}
           <span>{combined ? "All tests flow on shared A4 pages — small tests pack together, long ones break cleanly." : "Each test starts on its own page."}</span>
           {preps.map((x: any) => verifyTokens[x.it.id] ? (
-            <a key={x.it.id} href={"/verify/" + verifyTokens[x.it.id]} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 hover:underline">Verify {x.it.testCode || x.it.testName} ↗</a>
+            <a key={x.it.id} href={"/verify/" + verifyTokens[x.it.id]} target="_blank" rel="noreferrer" className="font-semibold text-[#0a7ea4] hover:underline">Verify {x.it.testCode || x.it.testName} ↗</a>
           ) : null)}
         </div>
       </div>

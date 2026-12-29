@@ -42,19 +42,19 @@ export default function AdminBloodBanksPage() {
 
   return (
     <div className="mx-auto max-w-2xl p-4">
-      <Link href="/admin" className="text-sm text-slate-500">&larr; Admin</Link>
+      <Link href="/admin" className="text-sm text-slate-600">&larr; Admin</Link>
       <h1 className="mt-2 text-xl font-extrabold">Blood Banks</h1>
-      {!loading && !err && <p className="mt-1 text-xs text-slate-500">Mot {banks.length} bank · Approved {banks.filter((b) => b.user?.status === "APPROVED").length} (Blood Analytics-e approved count dekhay)</p>}
+      {!loading && !err && <p className="mt-1 text-xs text-slate-600">Mot {banks.length} bank · Approved {banks.filter((b) => b.user?.status === "APPROVED").length} (Blood Analytics-e approved count dekhay)</p>}
       {err && <p className="mt-2 text-sm text-red-600">{err} <button onClick={load} className="font-bold underline">Retry</button></p>}
-      {loading && <p className="mt-4 text-sm text-slate-500">Loading blood banks…</p>}
+      {loading && <p className="mt-4 text-sm text-slate-600">Loading blood banks…</p>}
       <div className="mt-4 space-y-3">
         {banks.map((b) => {
           const sus = b.user?.status === "SUSPENDED";
           return (
             <div key={b.id} className="rounded-2xl border border-slate-200 bg-white p-4">
               <p className="font-bold text-slate-900">{b.name}</p>
-              <p className="text-xs text-slate-500">{b.district} · {b.phone} · DGHS {b.dghsLicense}</p>
-              <p className="text-xs text-slate-500">Owner: {b.user?.name} {b.user?.email ? "· " + b.user.email : ""}</p>
+              <p className="text-xs text-slate-600">{b.district} · {b.phone} · DGHS {b.dghsLicense}</p>
+              <p className="text-xs text-slate-600">Owner: {b.user?.name} {b.user?.email ? "· " + b.user.email : ""}</p>
               <p className={"mt-1 text-xs font-semibold " + (sus ? "text-red-600" : b.user?.status === "APPROVED" ? "text-emerald-700" : "text-amber-600")}>{b.user?.status}</p>
               <div className="mt-3 flex gap-2">
                 <button disabled={busy === b.id} onClick={() => suspend(b, !sus)} className="flex-1 rounded-xl border border-slate-300 py-2 text-sm font-bold text-slate-700 disabled:opacity-60">{sus ? "Reinstate" : "Suspend"}</button>
@@ -63,7 +63,7 @@ export default function AdminBloodBanksPage() {
             </div>
           );
         })}
-        {!loading && banks.length === 0 && !err && <p className="text-sm text-slate-500">No blood banks yet.</p>}
+        {!loading && banks.length === 0 && !err && <p className="text-sm text-slate-600">No blood banks yet.</p>}
       </div>
     </div>
   );

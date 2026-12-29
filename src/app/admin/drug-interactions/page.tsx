@@ -109,7 +109,7 @@ export default function DrugInteractionsPage() {
         </div>
       </div>
 
-      <p className="text-xs text-slate-500 mb-4">
+      <p className="text-xs text-slate-600 mb-4">
         Manage drug-drug interactions. Warnings will appear when prescriptions contain these pairs.
       </p>
 
@@ -134,9 +134,9 @@ export default function DrugInteractionsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-600 p-8">Loading...</div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white p-8 text-center rounded-2xl text-slate-500 text-sm">
+        <div className="bg-white p-8 text-center rounded-2xl text-slate-600 text-sm">
           No interactions found. Click "Seed Common" to add default library.
         </div>
       ) : (
@@ -145,7 +145,7 @@ export default function DrugInteractionsPage() {
             <div key={ix.id} className="bg-white p-3 rounded-2xl border border-slate-100">
               <div className="flex justify-between items-start mb-1">
                 <div className="font-bold text-slate-800 text-sm">
-                  {ix.drug1Name} <span className="text-slate-400">+</span> {ix.drug2Name}
+                  {ix.drug1Name} <span className="text-slate-600">+</span> {ix.drug2Name}
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${sevColor(ix.severity)}`}>
                   {ix.severity}
@@ -157,7 +157,7 @@ export default function DrugInteractionsPage() {
                   💡 {ix.recommendation}
                 </div>
               )}
-              {ix.source && <div className="text-[10px] text-slate-400 mt-1">Source: {ix.source}</div>}
+              {ix.source && <div className="text-[10px] text-slate-600 mt-1">Source: {ix.source}</div>}
             </div>
           ))}
         </div>

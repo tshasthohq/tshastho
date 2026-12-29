@@ -110,7 +110,7 @@ export default function AdminSettingsPage() {
     setTimeout(() => setMessage(""), 2500);
   };
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading...</div>;
+  if (loading) return <div className="p-6 text-center text-slate-600">Loading...</div>;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-10">
@@ -129,7 +129,7 @@ export default function AdminSettingsPage() {
         <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 mb-4">
           <div>
             <p className="font-bold text-slate-800 text-sm">Automatic Wallet Top-up</p>
-            <p className="text-xs text-slate-500">Off hole user-ra shudhu Manual (Admin) top-up korte parbe</p>
+            <p className="text-xs text-slate-600">Off hole user-ra shudhu Manual (Admin) top-up korte parbe</p>
           </div>
           <button
             type="button"
@@ -166,12 +166,12 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">Platform Fee</h3>
-                  <p className="text-xs text-slate-500">Commission from each order</p>
+                  <p className="text-xs text-slate-600">Commission from each order</p>
                 </div>
               </div>
               <div className="relative">
                 <Input type="number" step="0.5" min="0" max="50" value={settings.platform_fee_percent} onChange={(e) => setSettings({ ...settings, platform_fee_percent: e.target.value })} className="pr-12" />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">%</span>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 font-bold">%</span>
               </div>
             </div>
 
@@ -182,11 +182,11 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">Delivery Charge</h3>
-                  <p className="text-xs text-slate-500">Standard delivery fee</p>
+                  <p className="text-xs text-slate-600">Standard delivery fee</p>
                 </div>
               </div>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">৳</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 font-bold">৳</span>
                 <Input type="number" step="5" min="0" value={settings.delivery_charge} onChange={(e) => setSettings({ ...settings, delivery_charge: e.target.value })} className="pl-8" />
               </div>
             </div>
@@ -199,7 +199,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-800 text-sm">Free Delivery</h3>
-                    <p className="text-xs text-slate-500">Off delivery charge entirely</p>
+                    <p className="text-xs text-slate-600">Off delivery charge entirely</p>
                   </div>
                 </div>
                 <button onClick={() => setSettings({ ...settings, delivery_charge_free: settings.delivery_charge_free === "true" ? "false" : "true" })} className={`relative w-12 h-6 rounded-full transition ${settings.delivery_charge_free === "true" ? "bg-green-500" : "bg-slate-300"}`}>
@@ -216,11 +216,11 @@ export default function AdminSettingsPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-800 text-sm">Free Delivery Threshold</h3>
-                    <p className="text-xs text-slate-500">Orders above this get free delivery</p>
+                    <p className="text-xs text-slate-600">Orders above this get free delivery</p>
                   </div>
                 </div>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">৳</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 font-bold">৳</span>
                   <Input type="number" step="50" min="0" value={settings.free_delivery_threshold} onChange={(e) => setSettings({ ...settings, free_delivery_threshold: e.target.value })} className="pl-8" />
                 </div>
               </div>
@@ -239,14 +239,14 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">Tshastho Logo</h3>
-                  <p className="text-xs text-slate-500">PNG with transparent background, 500x500px recommended</p>
+                  <p className="text-xs text-slate-600">PNG with transparent background, 500x500px recommended</p>
                 </div>
               </div>
               <div className="flex items-center gap-4">
                 {settings.tshastho_logo ? (
                   <img src={settings.tshastho_logo} alt="logo" className="w-20 h-20 rounded-xl object-contain border-2 border-slate-200 bg-white p-1" />
                 ) : (
-                  <div className="w-20 h-20 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
+                  <div className="w-20 h-20 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600">
                     <ImageIcon size={28} />
                   </div>
                 )}
@@ -266,7 +266,7 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">Home Banner</h3>
-                  <p className="text-xs text-slate-500">Shown on patient home page, 1200x400px</p>
+                  <p className="text-xs text-slate-600">Shown on patient home page, 1200x400px</p>
                 </div>
               </div>
               {settings.tshastho_banner_home && (
@@ -287,7 +287,7 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">Orders Banner</h3>
-                  <p className="text-xs text-slate-500">Shown on orders page, 1200x300px</p>
+                  <p className="text-xs text-slate-600">Shown on orders page, 1200x300px</p>
                 </div>
               </div>
               {settings.tshastho_banner_orders && (
@@ -314,7 +314,7 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">Support Contact</h3>
-                  <p className="text-xs text-slate-500">Shown in memos and app</p>
+                  <p className="text-xs text-slate-600">Shown in memos and app</p>
                 </div>
               </div>
               <Input value={settings.tshastho_support_phone} onChange={(e) => setSettings({ ...settings, tshastho_support_phone: e.target.value })} placeholder="01737326555" className="mb-2" />

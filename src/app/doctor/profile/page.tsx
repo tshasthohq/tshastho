@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { User, Award, FileText, Plus, X, Upload, Trash2, Save, CheckCircle, Briefcase, Building2, Star, MessageSquare } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { profileStrength } from "@/lib/doctor-seo";
+import { doctorFullTitle } from "@/lib/doctor-name";
 
 const DOC_TYPES = ["LICENSE", "DEGREE", "CERTIFICATE", "NID", "PHOTO", "OTHER"];
 
@@ -26,7 +27,7 @@ export default function DoctorProfilePage() {
     specialty: "", licenseNumber: "", experience: 0, consultationFee: 0,
     bookingPhone: "", chamberAddress: "", bio: "", gender: "", languages: "",
     hospitalAffiliation: "", subSpecialties: "", onlineAvailable: true, inPersonAvailable: true,
-    onlineFee: "", offlineFee: "", videoIntroUrl: "", emergencyAvailable: false, services: "", insurances: "", degrees: "", district: "",
+    onlineFee: "", offlineFee: "", videoIntroUrl: "", emergencyAvailable: false, services: "", insurances: "", degrees: "", designation: "", district: "",
   });
 
   const [newSpecialty, setNewSpecialty] = useState({ name: "", isPrimary: false });
@@ -78,7 +79,7 @@ export default function DoctorProfilePage() {
           onlineFee: p.doctor.onlineFee?.toString() || "", offlineFee: p.doctor.offlineFee?.toString() || "",
           videoIntroUrl: p.doctor.videoIntroUrl || "", emergencyAvailable: p.doctor.emergencyAvailable ?? false,
           services: p.doctor.services || "", insurances: p.doctor.insurances || "",
-          degrees: p.doctor.degrees || "", district: p.doctor.district || "",
+          degrees: p.doctor.degrees || "", designation: p.doctor.designation || "", district: p.doctor.district || "",
         });
       }
       setSpecialties(s.specialties || []);
@@ -372,7 +373,7 @@ export default function DoctorProfilePage() {
         </div>
 
         <div className="flex-1 text-center md:text-left">
-          <h1 className="text-2xl font-bold text-slate-800">{tr("px.ff9676a8", "Dr.")}{" "}{user?.name || profile?.user?.name || tr("px.e2a84ab0", "Doctor")}</h1>
+          <h1 className="text-2xl font-bold text-slate-800">{doctorFullTitle({ designation: basicForm.designation, degrees: basicForm.degrees, user: { name: user?.name || profile?.user?.name || "Doctor" } })}</h1>
           <p className="text-blue-600 font-medium">{basicForm.specialty || tr("px.30bca35a", "Specialist")}</p>
           
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-3">
@@ -507,6 +508,17 @@ export default function DoctorProfilePage() {
               <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Degrees (MBBS, FCPS…)</label>
               <input value={basicForm.degrees} onChange={(e) => setBasicForm({ ...basicForm, degrees: e.target.value })}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="MBBS, FCPS (Medicine)" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">Designation / পদবি</label>
+              <select value={basicForm.designation} onChange={(e) => setBasicForm({ ...basicForm, designation: e.target.value })}
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <option value="">None — sudhu Dr. Name</option>
+                <option value="Professor">Prof. Dr. Name</option>
+                <option value="Associate Professor">Assoc. Prof. Dr. Name</option>
+                <option value="Assistant Professor">Asst. Prof. Dr. Name</option>
+              </select>
+              <p className="text-[11px] text-slate-400 mt-1">Listing, profile ar prescription-e namer age bosbe. Na thakle sudhu Dr. diye nam start hobe.</p>
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">District / জেলা</label>

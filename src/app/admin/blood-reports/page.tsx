@@ -18,7 +18,7 @@ const REASON: Record<string, string> = {
 const STATUS_STYLE: Record<string, string> = {
   OPEN: "bg-amber-100 text-amber-700",
   RESOLVED: "bg-emerald-100 text-emerald-700",
-  DISMISSED: "bg-slate-100 text-slate-500",
+  DISMISSED: "bg-slate-100 text-slate-600",
 };
 
 export default function AdminBloodReportsPage() {
@@ -69,16 +69,16 @@ export default function AdminBloodReportsPage() {
         <div className="flex gap-2 bg-slate-200/60 p-1 rounded-2xl mb-4">
           {(["open", "all"] as Tab[]).map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className={`flex-1 py-2 rounded-xl text-sm font-bold capitalize ${tab === t ? "bg-white shadow text-slate-900" : "text-slate-500"}`}>{t}</button>
+              className={`flex-1 py-2 rounded-xl text-sm font-bold capitalize ${tab === t ? "bg-white shadow text-slate-900" : "text-slate-600"}`}>{t}</button>
           ))}
         </div>
 
         {err && <p className="text-sm text-red-600 mb-3">{err}</p>}
 
         {loading ? (
-          <div className="flex justify-center py-12 text-slate-400"><Loader2 className="animate-spin" /></div>
+          <div className="flex justify-center py-12 text-slate-600"><Loader2 className="animate-spin" /></div>
         ) : items.length === 0 ? (
-          <p className="text-center text-slate-500 py-12">No reports here.</p>
+          <p className="text-center text-slate-600 py-12">No reports here.</p>
         ) : (
           <div className="space-y-3">
             {items.map((r) => {
@@ -93,23 +93,23 @@ export default function AdminBloodReportsPage() {
                     {r.openCount > 1 && <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-red-600 text-white">{r.openCount} open reports</span>}
                   </div>
                   {r.note && <p className="text-sm text-slate-700 mt-2">&ldquo;{r.note}&rdquo;</p>}
-                  <p className="text-[11px] text-slate-400 mt-1">{new Date(r.createdAt).toLocaleString()}</p>
+                  <p className="text-[11px] text-slate-600 mt-1">{new Date(r.createdAt).toLocaleString()}</p>
 
                   <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
                     {!t ? (
-                      <p className="text-slate-400">Target no longer exists.</p>
+                      <p className="text-slate-600">Target no longer exists.</p>
                     ) : r.targetType === "REQUEST" ? (
                       <>
                         <p className="font-bold text-slate-900">{groupLabel(t.bloodGroup)} · {t.hospital}</p>
-                        <p className="text-slate-500">{t.district} · {t.status}</p>
-                        <p className="text-xs text-slate-500 mt-1">By {t.requester?.name || "Unknown"} {t.requester?.phone ? `(${t.requester.phone})` : ""}</p>
+                        <p className="text-slate-600">{t.district} · {t.status}</p>
+                        <p className="text-xs text-slate-600 mt-1">By {t.requester?.name || "Unknown"} {t.requester?.phone ? `(${t.requester.phone})` : ""}</p>
                         <a href={`tel:${t.contactPhone}`} className="text-emerald-700 font-semibold inline-flex items-center gap-1 mt-1"><Phone size={13} />{t.contactPhone}</a>
                         {t.note && <p className="text-slate-600 mt-1">{t.note}</p>}
                       </>
                     ) : (
                       <>
                         <p className="font-bold text-slate-900">{t.user?.name || "Donor"} · {groupLabel(t.bloodGroup)}</p>
-                        <p className="text-slate-500">{t.district} · {t.isAvailable ? "Available" : "Paused"}{t.verified ? " · Verified" : ""}</p>
+                        <p className="text-slate-600">{t.district} · {t.isAvailable ? "Available" : "Paused"}{t.verified ? " · Verified" : ""}</p>
                         {t.user?.phone && <a href={`tel:${t.user.phone}`} className="text-emerald-700 font-semibold inline-flex items-center gap-1 mt-1"><Phone size={13} />{t.user.phone}</a>}
                       </>
                     )}

@@ -27,7 +27,7 @@ export default function AdminHomeCare(){
      ["Completed",s.completed],["Pending provider",s.pendingProviders],["Open incident",s.openIncidents],["Expired doc",s.expiredDocs],
      ["Gross ৳",s.gross],["Commission ৳",s.commission],["Provider payable ৳",s.providerPayable],["Payout due ৳",s.payoutDue],
      ["Refund ৳",s.refunds],["Net ৳",s.net]].map(([a,v]:any)=>
-    <div key={a} className="rounded-2xl border bg-white p-3 shadow-sm"><p className="text-xs font-bold text-slate-500">{a}</p><p className="text-xl font-black text-teal-900">{v}</p></div>)}
+    <div key={a} className="rounded-2xl border bg-white p-3 shadow-sm"><p className="text-xs font-bold text-slate-600">{a}</p><p className="text-xl font-black text-teal-900">{v}</p></div>)}
   </section>
   <div className="mt-5 flex flex-wrap gap-2">
    {[["bookings","Bookings"],["providers",`Providers (${data.providers.length})`],["prices","Price rules"],["incidents",`Incidents (${s.openIncidents})`],["payouts","Payouts"]].map(([id,label])=>

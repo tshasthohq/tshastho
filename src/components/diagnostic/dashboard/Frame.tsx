@@ -13,7 +13,7 @@ export default function DiagnosticFrame({ nav, children }: { nav: ReactNode; chi
   return (
     <>
       {nav}
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main className="diag-print-page mx-auto max-w-5xl px-3 py-4 sm:px-4 sm:py-6 print:px-4 print:py-6">{children}</main>
     </>
   );
 }

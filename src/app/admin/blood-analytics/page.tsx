@@ -8,9 +8,9 @@ import { groupLabel } from "@/lib/bd-locations";
 
 const Tile = ({ label, value, hint }: { label: string; value: any; hint?: string }) => (
   <div className="rounded-2xl border border-slate-200 bg-white p-3">
-    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
+    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">{label}</p>
     <p className="text-2xl font-extrabold text-slate-900 mt-0.5">{value ?? "-"}</p>
-    {hint && <p className="text-[11px] text-slate-500 mt-0.5">{hint}</p>}
+    {hint && <p className="text-[11px] text-slate-600 mt-0.5">{hint}</p>}
   </div>
 );
 
@@ -32,7 +32,7 @@ export default function BloodAnalyticsPage() {
       <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600"><ArrowLeft className="w-4 h-4" /> Admin</Link>
       <h1 className="text-2xl font-extrabold">Blood analytics</h1>
       {err && <p className="text-sm text-red-600">{err}</p>}
-      {!d && !err && <p className="text-sm text-slate-500">Loading…</p>}
+      {!d && !err && <p className="text-sm text-slate-600">Loading…</p>}
       {d && (
         <>
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -57,8 +57,8 @@ export default function BloodAnalyticsPage() {
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <h2 className="font-bold mb-1">Where we are short</h2>
-            <p className="text-xs text-slate-500 mb-3">Open requests vs available donors, by blood group.</p>
-            {d.supplyGap.length === 0 ? <p className="text-sm text-slate-500">No open requests.</p> : (
+            <p className="text-xs text-slate-600 mb-3">Open requests vs available donors, by blood group.</p>
+            {d.supplyGap.length === 0 ? <p className="text-sm text-slate-600">No open requests.</p> : (
               <div className="space-y-1.5">
                 {d.supplyGap.map((g: any) => (
                   <div key={g.group} className="flex items-center justify-between text-sm">
@@ -79,7 +79,7 @@ export default function BloodAnalyticsPage() {
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm space-y-1">
             <h2 className="font-bold mb-1">Donor signup sources</h2>
-            <p className="text-xs text-slate-500">Where donors came from. Direct means no tracking link. Invited by another donor: {d.referred ?? 0}</p>
+            <p className="text-xs text-slate-600">Where donors came from. Direct means no tracking link. Invited by another donor: {d.referred ?? 0}</p>
             {Object.entries(d.sources || {}).sort((a: any, b: any) => b[1] - a[1]).map(([k, v]: any) => (
               <div key={k} className="flex items-center justify-between"><span className="font-bold">{k}</span><span>{v}</span></div>
             ))}

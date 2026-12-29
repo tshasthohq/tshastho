@@ -25,6 +25,7 @@ function MCard({ c }: { c: DiagCard }) {
       <div className="flex gap-3">
         <Link href={`/diagnostics/${c.id}`} className="relative h-[118px] w-[118px] shrink-0 rounded-2xl overflow-hidden bg-sky-100" aria-label={c.name}>
           {c.cover ? <img src={c.cover} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" /> : <Art src="/images/diag/card.webp" className="absolute inset-0 h-full w-full object-cover" fallback={<CenterArt className="absolute inset-0 h-full w-full" />} />}
+          {c.logo && <span className="absolute bottom-1.5 end-1.5 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-white shadow"><img src={c.logo} alt={c.name} className="h-full w-full object-contain p-0.5" loading="lazy" /></span>}
           <span className="absolute top-1.5 start-1.5 inline-flex items-center gap-1 h-6 ps-1 pe-2 rounded-full bg-emerald-600 text-white text-[10.5px] font-extrabold shadow"><Check size={12} strokeWidth={3.5} />{t("dg.verified", "Verified")}</span>
         </Link>
         <div className="min-w-0 flex-1">

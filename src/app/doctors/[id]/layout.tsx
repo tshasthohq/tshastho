@@ -20,7 +20,7 @@ async function getDoc(id: string) {
       where: { id },
       select: {
         id: true, userId: true, claimStatus: true, verificationStatus: true, fullName: true,
-        specialty: true, degrees: true, district: true, experience: true,
+        specialty: true, degrees: true, designation: true, district: true, experience: true,
         consultationFee: true, onlineFee: true, offlineFee: true,
         onlineAvailable: true, inPersonAvailable: true,
         chamberAddress: true, photoUrl: true, hospitalAffiliation: true,

@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import AddDoctorButton from '@/components/admin/AddDoctorButton';
 import EditDoctorButton from '@/components/admin/EditDoctorButton';
 import OutreachPanel from '@/components/admin/OutreachPanel';
+import Link from 'next/link';
+import { doctorTitleName, doctorDegreesLine } from '@/lib/doctor-name';
 
 type Doc = {
-  id: string; licenseNumber: string; fullName: string | null; degrees: string | null;
+  id: string; licenseNumber: string; fullName: string | null; degrees: string | null; designation?: string | null;
   specialty: string; district: string | null; claimStatus: string; source: string | null;
   user: { name: string; email: string; phone: string | null } | null;
   claims?: any[];
@@ -85,7 +87,12 @@ export default function AdminDoctorsPage() {
   return (
     <div className="max-w-5xl mx-auto p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">Doctor Directory & Claims</h1>
+        <div>
+          <h1 className="text-xl font-bold">Doctor Directory & Claims</h1>
+          <Link href="/admin/doctor-directory" className="mt-1 inline-block rounded-full bg-teal-600 px-4 py-1.5 text-sm font-bold text-white">
+            Diagnostic New Doctor Verification
+          </Link>
+        </div>
         <label className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold cursor-pointer">
           Import CSV
           <AddDoctorButton onDone={() => { load(); }} />
@@ -110,15 +117,15 @@ export default function AdminDoctorsPage() {
         className="w-full border rounded-lg px-3 py-2 text-sm" />
 
       <div className="space-y-3">
-        {loading && <p className="text-sm text-slate-500">Loading...</p>}
-        {!loading && docs.length === 0 && <p className="text-sm text-slate-500">No doctors found.</p>}
+        {loading && <p className="text-sm text-slate-600">Loading...</p>}
+        {!loading && docs.length === 0 && <p className="text-sm text-slate-600">No doctors found.</p>}
         {docs.map((d) => (
           <div key={d.id} className="border rounded-xl p-4 bg-white">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="font-semibold">{d.fullName || d.user?.name || 'Unnamed'}</p>
-                <p className="text-xs text-slate-500 font-mono">{d.licenseNumber}</p>
-                <p className="text-sm text-slate-600 mt-1">{[d.degrees, d.specialty, d.district].filter(Boolean).join(' · ')}</p>
+                <p className="font-semibold">{doctorTitleName(d)}</p>
+                <p className="text-xs text-slate-600 font-mono">{d.licenseNumber}</p>
+                <p className="text-sm text-slate-600 mt-1">{[doctorDegreesLine(d), d.specialty, d.district].filter(Boolean).join(' · ')}</p>
               </div>
               <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${COLOR[d.claimStatus]}`}>{d.claimStatus}</span>
             <EditDoctorButton doctorId={d.id} />
@@ -138,14 +145,14 @@ export default function AdminDoctorsPage() {
               <div className="mt-3 p-3 rounded-lg bg-amber-50 text-sm">
                 <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Directory record</p>
-                <p className="font-medium">{d.fullName || '—'}</p>
-                <p className="text-slate-600 text-xs">{[d.degrees, d.specialty].filter(Boolean).join(' · ')}</p>
+                <p className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Directory record</p>
+                <p className="font-medium">{doctorTitleName(d)}</p>
+                <p className="text-slate-600 text-xs">{[doctorDegreesLine(d), d.specialty].filter(Boolean).join(' · ')}</p>
                 <p className="text-slate-600 text-xs">{[(d as any).chamberAddress, d.district].filter(Boolean).join(', ')}</p>
                 {(d as any).bookingPhone && <p className="text-slate-600 text-xs">{(d as any).bookingPhone}</p>}
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Claimant</p>
+                <p className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Claimant</p>
                 <p className="font-medium">{d.user.name}</p>
                 <p className="text-slate-600 text-xs break-all">{d.user.email}</p>
                 {d.user.phone && <p className="text-slate-600 text-xs">{d.user.phone}</p>}

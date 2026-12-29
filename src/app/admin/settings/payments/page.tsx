@@ -77,7 +77,7 @@ export default function PaymentSettingsPage() {
         </button>
       </div>
 
-      {loading && <p className="p-6 text-center text-slate-500">Loading payment methods…</p>}
+      {loading && <p className="p-6 text-center text-slate-600">Loading payment methods…</p>}
 
       {!loading && error && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-5 text-center space-y-3">
@@ -90,7 +90,7 @@ export default function PaymentSettingsPage() {
       {!loading && !error && methods.length === 0 && !showAddForm && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 text-center space-y-3">
           <p className="font-bold text-slate-800">Ekhono kono payment method add kora nai</p>
-          <p className="text-sm text-slate-500">bKash / Nagad number add korle user top-up-e sei number dekhbe.</p>
+          <p className="text-sm text-slate-600">bKash / Nagad number add korle user top-up-e sei number dekhbe.</p>
           <div className="flex justify-center gap-2">
             {["BKASH", "NAGAD"].map((m) => (
               <button key={m} onClick={() => { setNewMethod({ ...EMPTY, method: m }); setShowAddForm(true); }}

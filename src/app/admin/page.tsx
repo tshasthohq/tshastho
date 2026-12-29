@@ -81,7 +81,7 @@ export default function AdminDashboard() {
     { href: "/admin/settings/hotline", title: "Hotline", icon: PhoneCall, color: "from-emerald-500 to-teal-600", desc: "Support number" },
   ];
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading dashboard...</div>;
+  if (loading) return <div className="p-6 text-center text-slate-600">Loading dashboard...</div>;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-10">
@@ -110,7 +110,7 @@ export default function AdminDashboard() {
 
       <main className="max-w-5xl mx-auto px-4 py-6">
         {/* Premium Quick Links Grid */}
-        <h2 className="text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">Admin Controls</h2>
+        <h2 className="text-xs font-bold text-slate-600 mb-3 uppercase tracking-wider">Admin Controls</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-8">
           {shortcuts.map((sc) => (
             <Link key={sc.href} href={sc.href} className={`bg-gradient-to-br ${sc.color} p-4 rounded-2xl shadow-sm hover:shadow-md transition transform hover:-translate-y-0.5`}>
@@ -118,14 +118,14 @@ export default function AdminDashboard() {
                 <sc.icon size={18} className="text-white" />
               </div>
               <h3 className="text-white font-bold text-sm mb-1">{sc.title}</h3>
-              <p className="text-white/80 text-[10px] leading-tight">{sc.desc}</p>
+              <p className="text-white text-[10px] leading-tight">{sc.desc}</p>
             </Link>
           ))}
         </div>
 
         {/* Verification Center */}
         <h2 className="text-xl font-bold text-slate-800 mb-1">Verification Center</h2>
-        <p className="text-slate-500 text-sm mb-4">Verify Doctor & Pharmacy registrations.</p>
+        <p className="text-slate-600 text-sm mb-4">Verify Doctor & Pharmacy registrations.</p>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-3 gap-2 md:gap-4 mb-6">
@@ -164,7 +164,7 @@ export default function AdminDashboard() {
 
         {/* User List */}
         {filtered.length === 0 ? (
-          <div className="bg-white p-10 rounded-2xl border border-slate-100 text-center text-slate-500">
+          <div className="bg-white p-10 rounded-2xl border border-slate-100 text-center text-slate-600">
             No {filter.toLowerCase()} users found.
           </div>
         ) : (
@@ -190,26 +190,26 @@ export default function AdminDashboard() {
                         {u.role.replace("_", " ")}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500">{u.email} • {u.phone}</p>
+                    <p className="text-xs text-slate-600">{u.email} • {u.phone}</p>
                   </div>
                 </div>
 
                 {u.doctorProfile && (
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
-                    <div><span className="text-slate-500">License:</span> <span className="font-medium">{u.doctorProfile.licenseNumber}</span></div>
-                    <div><span className="text-slate-500">Specialty:</span> <span className="font-medium">{u.doctorProfile.specialty}</span></div>
-                    <div><span className="text-slate-500">Exp:</span> <span className="font-medium">{u.doctorProfile.experience} yrs</span></div>
-                    <div><span className="text-slate-500">Fee:</span> <span className="font-medium">৳{u.doctorProfile.consultationFee}</span></div>
+                    <div><span className="text-slate-600">License:</span> <span className="font-medium">{u.doctorProfile.licenseNumber}</span></div>
+                    <div><span className="text-slate-600">Specialty:</span> <span className="font-medium">{u.doctorProfile.specialty}</span></div>
+                    <div><span className="text-slate-600">Exp:</span> <span className="font-medium">{u.doctorProfile.experience} yrs</span></div>
+                    <div><span className="text-slate-600">Fee:</span> <span className="font-medium">৳{u.doctorProfile.consultationFee}</span></div>
                   
     </div>
                 )}
 
 {u.diagnostic && (
   <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1 mb-3">
-    <div><span className="text-slate-500">Center:</span> <span className="font-medium">{u.diagnostic.centerName}</span></div>
-    <div><span className="text-slate-500">Trade Lic:</span> <span className="font-medium">{u.diagnostic.tradeLicense}</span></div>
-    <div><span className="text-slate-500">DGHS Lic:</span> <span className="font-medium">{u.diagnostic.dghsLicense}</span></div>
-    <div><span className="text-slate-500">City:</span> <span className="font-medium">{u.diagnostic.city}</span></div>
+    <div><span className="text-slate-600">Center:</span> <span className="font-medium">{u.diagnostic.centerName}</span></div>
+    <div><span className="text-slate-600">Trade Lic:</span> <span className="font-medium">{u.diagnostic.tradeLicense}</span></div>
+    <div><span className="text-slate-600">DGHS Lic:</span> <span className="font-medium">{u.diagnostic.dghsLicense}</span></div>
+    <div><span className="text-slate-600">City:</span> <span className="font-medium">{u.diagnostic.city}</span></div>
     <div className="flex gap-3 pt-1">
       {u.diagnostic.tradeLicenseUrl && <button onClick={() => openDoc(u.diagnostic.tradeLicenseUrl)} className="text-blue-600 text-[10px] font-bold hover:underline">View Trade License</button>}
       {u.diagnostic.dghsLicenseUrl && <button onClick={() => openDoc(u.diagnostic.dghsLicenseUrl)} className="text-blue-600 text-[10px] font-bold hover:underline">View DGHS License</button>}
@@ -218,10 +218,10 @@ export default function AdminDashboard() {
 )}
                 {u.pharmacyProfile && (
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
-                    <div><span className="text-slate-500">Shop:</span> <span className="font-medium">{u.pharmacyProfile.shopName}</span></div>
-                    <div><span className="text-slate-500">Drug Lic:</span> <span className="font-medium">{u.pharmacyProfile.drugLicense}</span></div>
-                    <div><span className="text-slate-500">Trade Lic:</span> <span className="font-medium">{u.pharmacyProfile.tradeLicense}</span></div>
-                    <div><span className="text-slate-500">City:</span> <span className="font-medium">{u.pharmacyProfile.city}</span></div>
+                    <div><span className="text-slate-600">Shop:</span> <span className="font-medium">{u.pharmacyProfile.shopName}</span></div>
+                    <div><span className="text-slate-600">Drug Lic:</span> <span className="font-medium">{u.pharmacyProfile.drugLicense}</span></div>
+                    <div><span className="text-slate-600">Trade Lic:</span> <span className="font-medium">{u.pharmacyProfile.tradeLicense}</span></div>
+                    <div><span className="text-slate-600">City:</span> <span className="font-medium">{u.pharmacyProfile.city}</span></div>
 <div className="col-span-2 mt-2 pt-2 border-t border-slate-200 flex gap-3">
   {u.pharmacyProfile.drugLicenseUrl && <button onClick={() => openDoc(u.pharmacyProfile.drugLicenseUrl)} className="text-blue-600 text-[10px] font-bold hover:underline">View Drug License</button>}
   {u.pharmacyProfile.tradeLicenseUrl && <button onClick={() => openDoc(u.pharmacyProfile.tradeLicenseUrl)} className="text-blue-600 text-[10px] font-bold hover:underline">View Trade License</button>}
@@ -231,11 +231,11 @@ export default function AdminDashboard() {
 
                 {u.bloodBank && (
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs bg-red-50 p-3 rounded-xl">
-                    <div><span className="text-slate-500">Blood Bank:</span> <span className="font-medium">{u.bloodBank.name}</span></div>
-                    <div><span className="text-slate-500">DGHS Lic:</span> <span className="font-medium">{u.bloodBank.dghsLicense}</span></div>
-                    <div><span className="text-slate-500">Trade Lic:</span> <span className="font-medium">{u.bloodBank.tradeLicense || "-"}</span></div>
-                    <div><span className="text-slate-500">District:</span> <span className="font-medium">{u.bloodBank.district}</span></div>
-                    <div className="col-span-2"><span className="text-slate-500">Address:</span> <span className="font-medium">{u.bloodBank.address}</span></div>
+                    <div><span className="text-slate-600">Blood Bank:</span> <span className="font-medium">{u.bloodBank.name}</span></div>
+                    <div><span className="text-slate-600">DGHS Lic:</span> <span className="font-medium">{u.bloodBank.dghsLicense}</span></div>
+                    <div><span className="text-slate-600">Trade Lic:</span> <span className="font-medium">{u.bloodBank.tradeLicense || "-"}</span></div>
+                    <div><span className="text-slate-600">District:</span> <span className="font-medium">{u.bloodBank.district}</span></div>
+                    <div className="col-span-2"><span className="text-slate-600">Address:</span> <span className="font-medium">{u.bloodBank.address}</span></div>
                     {u.bloodBank.licenseUrl && (
                       <div className="col-span-2 pt-1">
                         <button onClick={() => openDoc(u.bloodBank.licenseUrl)} className="text-blue-600 text-[10px] font-bold hover:underline">View License</button>

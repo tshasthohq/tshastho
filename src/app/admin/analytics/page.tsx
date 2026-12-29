@@ -19,8 +19,8 @@ export default function AdminAnalyticsPage() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-6 text-center text-slate-500">Loading analytics...</div>;
-  if (!data) return <div className="p-6 text-center text-slate-500">No data</div>;
+  if (loading) return <div className="p-6 text-center text-slate-600">Loading analytics...</div>;
+  if (!data) return <div className="p-6 text-center text-slate-600">No data</div>;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-10">
@@ -67,7 +67,7 @@ export default function AdminAnalyticsPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <Users size={20} className="text-blue-600 mb-2" />
-            <p className="text-xs text-slate-500">Total Users</p>
+            <p className="text-xs text-slate-600">Total Users</p>
             <p className="text-xl font-bold text-slate-800">{data.users.total}</p>
           </div>
           <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200">
@@ -95,7 +95,7 @@ export default function AdminAnalyticsPage() {
                 <Clock size={24} className="text-yellow-600" />
                 <div>
                   <p className="font-bold text-slate-800">{data.users.pending} Pending Verifications</p>
-                  <p className="text-xs text-slate-500">Tap to review</p>
+                  <p className="text-xs text-slate-600">Tap to review</p>
                 </div>
               </div>
               <span className="text-yellow-600 text-xl">→</span>
@@ -110,7 +110,7 @@ export default function AdminAnalyticsPage() {
         <div className="grid grid-cols-3 gap-3 mb-6">
           <div className="bg-white p-4 rounded-2xl border border-slate-100 text-center">
             <ShoppingBag size={20} className="text-orange-600 mb-2 mx-auto" />
-            <p className="text-xs text-slate-500">Total Orders</p>
+            <p className="text-xs text-slate-600">Total Orders</p>
             <p className="text-xl font-bold text-slate-800">{data.orders.total}</p>
           </div>
           <div className="bg-yellow-50 p-4 rounded-2xl border border-yellow-200 text-center">
@@ -161,22 +161,22 @@ export default function AdminAnalyticsPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <Package size={20} className="text-purple-600 mb-2" />
-            <p className="text-xs text-slate-500">Medicines Listed</p>
+            <p className="text-xs text-slate-600">Medicines Listed</p>
             <p className="text-xl font-bold text-slate-800">{data.medicines.total}</p>
           </div>
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <Package size={20} className="text-cyan-600 mb-2" />
-            <p className="text-xs text-slate-500">Master Catalog</p>
+            <p className="text-xs text-slate-600">Master Catalog</p>
             <p className="text-xl font-bold text-slate-800">{data.medicines.masterCatalog}</p>
           </div>
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <Calendar size={20} className="text-blue-600 mb-2" />
-            <p className="text-xs text-slate-500">Appointments</p>
+            <p className="text-xs text-slate-600">Appointments</p>
             <p className="text-xl font-bold text-slate-800">{data.appointments.total}</p>
           </div>
           <div className="bg-white p-4 rounded-2xl border border-slate-100">
             <Wallet size={20} className="text-red-600 mb-2" />
-            <p className="text-xs text-slate-500">Total Due</p>
+            <p className="text-xs text-slate-600">Total Due</p>
             <p className="text-xl font-bold text-red-600">৳{data.dues.total.toFixed(0)}</p>
           </div>
         </div>

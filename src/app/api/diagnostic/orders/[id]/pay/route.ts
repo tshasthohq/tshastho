@@ -22,10 +22,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const o = await tx.diagnosticOrder.findFirst({ where: { id, diagnosticId: c.diagnostic.id } });
       if (!o) throw new Error("NOT_FOUND");
       if (o.status === "CANCELLED") throw new Error("CANCELLED");
-      const due = Number(o.due);
+      const pays = await tx.diagnosticOrderPayment.findMany({ where: { orderId: id }, select: { amount: true, isRefund: true } });
+      const paidSoFar = Math.round(pays.reduce((s: number, p: any) => s + (p.isRefund ? -Math.abs(Number(p.amount)) : Math.abs(Number(p.amount))), 0) * 100) / 100;
+      const due = Math.max(0, Math.round((Number(o.total) - paidSoFar) * 100) / 100);
       if (d.amount > due) throw new Error("TOO_MUCH");
-      const paid = Number(o.paid) + d.amount;
-      const newDue = Number(o.total) - paid;
+      const paid = Math.round((paidSoFar + d.amount) * 100) / 100;
+      const newDue = Math.max(0, Math.round((Number(o.total) - paid) * 100) / 100);
       await tx.diagnosticOrderPayment.create({
         data: { orderId: id, amount: d.amount, method: d.method, reference: d.reference || null, receivedById: c.user.id },
       });

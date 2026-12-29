@@ -72,9 +72,9 @@ export default function AdminDoctorVerificationPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-slate-500 p-8">Loading...</div>
+        <div className="text-center text-slate-600 p-8">Loading...</div>
       ) : docs.length === 0 ? (
-        <div className="bg-white p-8 text-center rounded-2xl text-slate-500">No documents.</div>
+        <div className="bg-white p-8 text-center rounded-2xl text-slate-600">No documents.</div>
       ) : (
         <div className="space-y-3">
           {docs.map((d) => (
@@ -82,8 +82,8 @@ export default function AdminDoctorVerificationPage() {
               <div className="flex justify-between items-start mb-2">
                 <div>
                   <div className="text-sm font-medium">Dr. {d.doctor?.user?.name}</div>
-                  <div className="text-xs text-slate-500">{d.doctor?.user?.email}</div>
-                  <div className="text-xs text-slate-500 mt-1">
+                  <div className="text-xs text-slate-600">{d.doctor?.user?.email}</div>
+                  <div className="text-xs text-slate-600 mt-1">
                     {d.type} {d.title ? `• ${d.title}` : ""}
                   </div>
                 </div>
@@ -110,8 +110,8 @@ export default function AdminDoctorVerificationPage() {
             <div className="p-4 space-y-3">
               <div className="bg-slate-50 p-3 rounded-xl text-sm">
                 <div className="font-medium">{selected.doctor?.user?.name}</div>
-                <div className="text-xs text-slate-500">{selected.doctor?.user?.email}</div>
-                <div className="text-xs text-slate-500 mt-1">License: {selected.doctor?.licenseNumber}</div>
+                <div className="text-xs text-slate-600">{selected.doctor?.user?.email}</div>
+                <div className="text-xs text-slate-600 mt-1">License: {selected.doctor?.licenseNumber}</div>
               </div>
 
               <div>

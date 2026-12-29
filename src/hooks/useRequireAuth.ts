@@ -23,7 +23,7 @@ export function useRequireAuth(allowedRoles?: string[], opts?: { skip?: boolean 
         DOCTOR: "/doctor",
         PHARMACY_OWNER: "/pharmacy",
         PHARMACY_STAFF: "/pharmacy/staff",
-        DIAGNOSTIC_OWNER: "/diagnostic", BLOOD_BANK_OWNER: "/blood-bank/dashboard",
+        DIAGNOSTIC_OWNER: "/diagnostic", DIAGNOSTIC_STAFF: "/diagnostic", BLOOD_BANK_OWNER: "/blood-bank/dashboard",
         HOSPITAL_ADMIN: "/hospital",
         CUSTOMER: "/dashboard",
       };

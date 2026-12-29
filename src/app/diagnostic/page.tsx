@@ -144,7 +144,8 @@ export default function OwnerDashboard() {
   const actions = [
     { href: "/diagnostic/reception", icon: ClipboardPlus, label: "New Order", cls: "from-blue-500 to-blue-600" },
     { href: "/diagnostic/lab", icon: FlaskConical, label: "Lab Work", cls: "from-violet-500 to-purple-600" },
-    { href: "/diagnostic/bookings", icon: CalendarCheck, label: "Bookings", cls: "from-teal-500 to-emerald-600" },
+    { href: "/diagnostic/total-bill", icon: ReceiptText, label: "Total Bill", cls: "from-teal-500 to-emerald-600" },
+    { href: "/diagnostic/total-test", icon: FlaskConical, label: "Total Test", cls: "from-sky-500 to-blue-700" },
     { href: "/diagnostic/accounts", icon: Banknote, label: "Accounts", cls: "from-amber-400 to-orange-500" },
     { href: "/diagnostic/tests", icon: TestTube, label: "Add Test", cls: "from-sky-500 to-blue-700" },
     { href: "/diagnostic/staff", icon: Users, label: "Manage Staff", cls: "from-rose-400 to-pink-600" },
@@ -224,7 +225,7 @@ export default function OwnerDashboard() {
                 <span className={`flex h-11 w-11 min-[900px]:h-[52px] min-[900px]:w-[52px] shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${st.icb}`}><st.icon size={24} /></span>
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-bold text-slate-700">{k.label}</p>
-                  <p className="truncate text-[19px] font-black leading-tight tracking-tight text-slate-900 min-[900px]:text-[24px]">{k.money ? money(k.value) : k.value.toLocaleString("en-IN")}</p>
+                  <p className="break-words text-[17px] font-black leading-tight tracking-tight text-slate-900 min-[900px]:text-[24px]">{k.money ? money(k.value) : k.value.toLocaleString("en-IN")}</p>
                 </div>
               </div>
               <div className="mt-1 flex items-end justify-between gap-2">

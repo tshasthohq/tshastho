@@ -27,3 +27,11 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
+
+// v16: PIN 4 digit — password policy (min 8) PIN-e cholbe na, tai alada hash.
+// Age hashPassword(pin) PasswordPolicyError throw korto, staff create fail hoto.
+export async function hashPin(pin: string): Promise<string> {
+  if (!/^\d{4}$/.test(pin)) throw new PasswordPolicyError('PIN 4 digit hote hobe');
+  const salt = await bcrypt.genSalt(10);
+  return bcrypt.hash(pin, salt);
+}

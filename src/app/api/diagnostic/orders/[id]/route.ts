@@ -6,6 +6,7 @@ import { diagCtx } from "@/lib/diagnostic/api";
 import { publicCtx } from "@/lib/diagnostic/publicReport";
 import { calcCommissions } from "@/lib/diagnostic/commission";
 import { diffFields, writeAudit, type Change } from "@/lib/diagnostic/audit";
+import { doctorDesignation, stripNamePrefix } from "@/lib/doctor-name";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,6 +31,43 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   });
   if (!order) return NextResponse.json({ message: "Order not found" }, { status: 404 });
   if (memo) delete order.agentId;
+  // Ref doctor designation: purano referrer row-e designation faka thakle
+  // (jemon Farid Ahmmed Khan — designation Experience-e "Assistant
+  // Professor", referrer row toirir somoy save hoyni) platform doctor
+  // record theke ene memo/report-e bosano + row-te backfill, jate
+  // print-e "Asst. Prof. Dr. ..." ashe. Picker-e age thekei emon
+  // enrichment chilo, kintu memo-r order API-te chilo na — tai print-e
+  // designation asto na.
+  try {
+    const ref: any = (order as any).referrer;
+    if (ref && (!ref.type || ref.type === "DOCTOR") && !ref.designation) {
+      const clean = stripNamePrefix(ref.name);
+      if (clean) {
+        const docs: any[] = await prisma.doctor.findMany({
+          where: { OR: [
+            { fullName: { equals: clean, mode: "insensitive" as const } },
+            { fullName: { equals: `Dr. ${clean}`, mode: "insensitive" as const } },
+            { user: { name: { equals: clean, mode: "insensitive" as const } } },
+          ] },
+          take: 5,
+          select: {
+            fullName: true, designation: true, degrees: true,
+            user: { select: { name: true } },
+            experiences: { select: { designation: true, isCurrent: true, startYear: true }, take: 5 },
+          },
+        }).catch(() => []);
+        const des = docs.map((d: any) => doctorDesignation(d)).find(Boolean);
+        if (des) {
+          ref.designation = des;
+          // Ekbare row-teo bosiye rakha — porer print/report-e direct asbe.
+          await prisma.diagnosticReferrer.updateMany({
+            where: { id: ref.id, designation: null },
+            data: { designation: des },
+          }).catch(() => {});
+        }
+      }
+    }
+  } catch {}
   // start independent queries early (Prisma is lazy -> Promise.resolve / map starts them)
   const previous: Record<string, any> = {};
   const methodRowsP = Promise.resolve((prisma as any).diagnosticTest.findMany({

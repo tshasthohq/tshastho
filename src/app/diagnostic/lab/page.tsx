@@ -1,10 +1,12 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { ui } from "@/lib/diagnostic/ui";
 import SnippetArea from "@/components/diagnostic/SnippetArea";
+import RangeBar, { rangeFor } from "@/components/diagnostic/dashboard/RangeBar";
 import { Search, X, Plus, Droplets, ShieldCheck, Pencil, Trash2, FlaskConical, ClipboardList, FileText, CheckCircle2, Zap, FileCheck, Activity, AlarmClock, Sparkles, ScanLine } from "lucide-react";
 
 const TABS: [string, string][] = [
@@ -13,6 +15,8 @@ const TABS: [string, string][] = [
   ["RESULT_ENTERED", "Verify"],
   ["VERIFIED", "Done"],
 ];
+const TAB_ALIAS: Record<string,string> = { sample:"PENDING", pending:"PENDING", result:"SAMPLE_COLLECTED", "result-entry":"SAMPLE_COLLECTED", verify:"RESULT_ENTERED", report:"RESULT_ENTERED", done:"VERIFIED", verified:"VERIFIED" };
+const normTab = (t: string | null | undefined) => { const v = String(t || "").trim(); if (TABS.some(([k]) => k === v)) return v; return TAB_ALIAS[v.toLowerCase()] || null; };
 const TAB_UI: Record<string, { ic: any; c: string; bg: string; hint: string }> = {
   PENDING: { ic: Droplets, c: "from-sky-400 to-blue-500", bg: "from-sky-50 to-white", hint: "Waiting for sample / scan" },
   SAMPLE_COLLECTED: { ic: ClipboardList, c: "from-amber-400 to-orange-500", bg: "from-amber-50 to-white", hint: "Enter result / imaging report" },
@@ -113,18 +117,29 @@ const LabSkeleton = memo(function LabSkeleton() {
   );
 });
 
-export default function LabPage() {
+function LabPageInner() {
   const { user, loading } = useRequireAuth(["DIAGNOSTIC_OWNER", "DIAGNOSTIC_STAFF", "SUPER_ADMIN"]);
   const isOwner = user?.role === "DIAGNOSTIC_OWNER";
-  const [tab, setTab] = useState("PENDING");
+  const searchParams = useSearchParams();
+  const paramTab = normTab(searchParams.get("tab"));
+  const [tab, setTabState] = useState("PENDING");
+  // Nav "Verify / Report" (/diagnostic/lab?tab=RESULT_ENTERED) must switch tab even
+  // when already on /diagnostic/lab (same-route client nav does not remount).
+  useEffect(() => { if (paramTab) setTabState(paramTab); }, [paramTab]);
+  const setTab = (k: string) => { setTabState(k); try { const u = new URL(window.location.href); u.searchParams.set("tab", k); window.history.replaceState(null, "", u.toString()); } catch {} };
   const [q, setQ] = useState("");
   // Per-tab cache: each tab fetched once (no search param); search filters the cached
   // tab client-side, so typing never refetches and a slow response can't go stale.
   const [cache, setCache] = useState<Record<string, any[]>>({});
+  // Date filter: default All (purano overdue sample hariye jabe na)
+  const [[fromD, toD], setRange] = useState<[string, string]>(() => rangeFor("today"));
+  const [preset, setPreset] = useState("all");
+  const rangeKey = preset === "all" ? "all" : `${fromD}:${toD}`;
+  const cacheKey = (t: string) => `${t}|${rangeKey}`;
   const [counts, setCounts] = useState<Record<string, number> | null>(null); // null = not loaded yet (skeleton, never fake 0)
   const [alerts, setAlerts] = useState<{ overdue: number; dueSoon: number } | null>(null); // global, all steps (from worklist API)
   const [refreshing, setRefreshing] = useState(false);
-  const items = cache[tab]; // undefined = this tab not loaded yet
+  const items = cache[cacheKey(tab)]; // undefined = this tab not loaded yet
   const busy = items === undefined;
   const [limit, setLimit] = useState(50);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -156,28 +171,31 @@ export default function LabPage() {
   const [techId, setTechId] = useState("");
   const [vItem, setVItem] = useState<any>(null);
   const [pathId, setPathId] = useState("");
+  const [prior, setPrior] = useState<any[]>([]);
 
   const seqRef = useRef(0);
   const load = useCallback(async (forTab: string, force = false) => {
-    if (!force && cache[forTab] !== undefined) return;
+    const key = `${forTab}|${preset === "all" ? "all" : `${fromD}:${toD}`}`;
+    if (!force && cache[key] !== undefined) return;
     const seq = ++seqRef.current;
     if (force) setRefreshing(true);
     try {
-      const r = await fetch(`/api/diagnostic/lab/worklist?status=${forTab}`, { credentials: "include" });
+      const qs = preset === "all" ? "" : `&from=${fromD}&to=${toD}`;
+      const r = await fetch(`/api/diagnostic/lab/worklist?status=${forTab}${qs}`, { credentials: "include" });
       const d = await r.json();
       // Commit under the tab it was fetched for: a late response for an old tab fills
       // that tab's cache only and can never overwrite the tab now on screen.
-      if (d.success) { setCache((c) => ({ ...c, [forTab]: d.items })); if (seq === seqRef.current) { setCounts(d.counts); setAlerts(d.alerts ?? null); } }
+      if (d.success) { setCache((c) => ({ ...c, [key]: d.items })); if (seq === seqRef.current) { setCounts(d.counts); setAlerts(d.alerts ?? null); } }
     } catch {}
     if (seq === seqRef.current) setRefreshing(false);
-  }, [cache]);
+  }, [cache, preset, fromD, toD]);
   // After a mutation the item moves tabs and counts change: drop other tabs' caches
   // (refetched on next visit) and refresh the current one in place.
-  const reload = useCallback(() => { setCache((c) => (c[tab] ? { [tab]: c[tab] } : {})); load(tab, true); }, [tab, load]);
+  const reload = useCallback(() => { setCache((c) => { const k = cacheKey(tab); return c[k] ? { [k]: c[k] } : {}; }); load(tab, true); }, [tab, load, rangeKey]);
 
   useEffect(() => { if (user) load(tab); }, [user, tab, load]);
 
-  useEffect(() => { setLimit(50); }, [tab, q]);
+  useEffect(() => { setLimit(50); }, [tab, q, rangeKey]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -199,7 +217,8 @@ export default function LabPage() {
   const vImg = !!vItem && isImg(vItem);
   const vRoles = vImg ? ["RADIOLOGIST", "SONOLOGIST", "CARDIOLOGIST", "PATHOLOGIST", "MEDICAL_OFFICER"] : ["PATHOLOGIST"];
   const defVer = (it: any) => isImg(it) ? (["RADIOLOGIST", "SONOLOGIST", "CARDIOLOGIST"].map((r) => defSigner(r)).find(Boolean) || "") : defSigner("PATHOLOGIST");
-  const openVerify = (it: any) => { setInformedTo(""); setPathId(it.signers?.pathologist?.id || defVer(it)); setVItem(it); };
+  const openVerify = (it: any) => { setInformedTo(""); setPathId(it.signers?.pathologist?.id || defVer(it)); setVItem(it); setPrior([]);
+    fetch(`/api/diagnostic/lab/prior?itemId=${it.id}`, { credentials: "include" }).then((r) => r.json()).then((d) => d.success && setPrior(d.rows || [])).catch(() => {}); };
   const confirmVerify = async () => {
     const { ok, d } = await call(vItem.id, { action: "verify", pathologistId: pathId || null, informedTo: informedTo.trim() || undefined });
     setToast(ok ? "Verified" : d.message || "Failed");
@@ -304,13 +323,13 @@ export default function LabPage() {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a2a78] via-[#0d3fa8] to-[#1383c9] px-6 py-7 text-white shadow-[0_20px_50px_-15px_rgba(10,42,120,.6)] min-[900px]:px-8">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] px-6 py-5 text-white shadow-[0_20px_50px_-15px_rgba(10,166,166,.55)] min-[900px]:px-8">
         <FlaskConical size={160} strokeWidth={0.8} className="pointer-events-none absolute -bottom-6 right-6 text-white/10" />
         <div className="relative">
           <p className="text-[11px] font-black uppercase tracking-[.2em] text-cyan-200">Diagnostic Panel</p>
-          <h1 className="mt-1 text-[30px] font-black tracking-tight">Lab Workflow</h1>
+          <h1 className="mt-1 text-[24px] font-black tracking-tight">Lab Workflow</h1>
           <p className="mt-1 text-sm text-blue-100">Collect the sample, enter results, then verify. Every step is saved in history.</p>
-          <div className="mt-5 grid grid-cols-2 gap-2.5 min-[900px]:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 min-[900px]:grid-cols-4">
             {[
               { l: "Total in queue", v: kpi.queue, ic: Activity, sub: "all 4 steps · all" },
               { l: "Overdue / due soon", v: !alerts && busy ? null : `${kpi.overdue} / ${kpi.dueSoon}`, ic: AlarmClock, sub: alerts ? "promised time · all steps" : `promised time · ${tabLabel} tab, all` },
@@ -326,28 +345,24 @@ export default function LabPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 min-[900px]:grid-cols-4">
-        {TABS.map(([k, l]) => {
-          const t = TAB_UI[k]; const on = tab === k;
-          return (
-            <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-3 rounded-3xl border bg-gradient-to-br p-4 text-left shadow-[0_10px_40px_-12px_rgba(15,23,42,.12)] transition ${t.bg} ${on ? "border-blue-500 ring-4 ring-blue-100" : "border-white hover:border-blue-200"}`}>
-              <span className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${t.c}`}><t.ic size={24} /></span>
-              <span className="min-w-0"><span className="block truncate text-[13px] font-bold text-slate-700">{l}</span>{counts ? <span className="block text-[24px] font-black leading-tight text-slate-900">{counts[k] || 0}</span> : <span className="mt-1 block h-6 w-12 animate-pulse rounded-full bg-slate-200" aria-label="Loading" />}<span className="block truncate text-[11px] text-slate-500">{t.hint}</span></span>
-            </button>
-          );
-        })}
-      </div>
 
+      <RangeBar initial="all" from={fromD} to={toD} allowAll busy={busy}
+        onChange={(f, t, p) => { setPreset(p || "custom"); if (f && t) setRange([f, t]); }} />
+      <p className="-mt-2 px-1 text-[12px] font-semibold text-slate-500">
+        {preset === "all"
+          ? "Date: All — sob queue dekhacche, purano overdue sample-o ache. Date select korle protita tab oi date onujayi filter hobe."
+          : `Date: ${fromD} → ${toD} — Sample tab-e order date, Result tab-e sample date, Verify tab-e result date, Done tab-e verify date onujayi.`}
+      </p>
       <section className="sticky top-3 z-30 rounded-3xl border border-slate-100 bg-white/95 p-4 shadow-[0_16px_45px_-18px_rgba(15,23,42,.25)] backdrop-blur">
         <div className="relative">
           <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input ref={searchRef} className="h-11 w-full rounded-full border border-slate-200 bg-slate-50 pl-11 pr-20 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 [color-scheme:light]" placeholder="Memo no, patient, phone or test (this tab)..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <input ref={searchRef} className="h-11 w-full rounded-full border border-slate-200 bg-slate-50 pl-11 pr-20 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 [color-scheme:light]" placeholder="Memo no, patient, phone or test" value={q} onChange={(e) => setQ(e.target.value)} />
           {q ? <button type="button" aria-label="Clear search" onClick={() => { setQ(""); searchRef.current?.focus(); }} className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-slate-200/80 text-slate-600 transition hover:bg-slate-300"><X size={14} /></button>
             : <kbd className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-black text-slate-400">/</kbd>}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {TABS.map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${tab === k ? "bg-slate-900 text-white shadow" : "bg-slate-50 text-slate-600 hover:bg-slate-100"}`}>{l}{counts && <span className="ml-1.5 opacity-60">{counts[k] || 0}</span>}</button>
+            <button key={k} onClick={() => setTab(k)} className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${tab === k ? "bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] text-white shadow" : "bg-slate-50 text-slate-600 hover:bg-slate-100"}`}>{l}{counts && <span className="ml-1.5 opacity-60">{counts[k] || 0}</span>}</button>
           ))}
           <span className="ml-auto text-xs text-slate-500">{busy ? "Loading…" : refreshing ? "Updating…" : <>Showing <b className="text-slate-700">{visibleItems.length}</b> of {filtered.length}{q.trim() ? <> matching search in <b className="text-slate-700">{tabLabel}</b> ({items?.length ?? 0} in tab)</> : <> in <b className="text-slate-700">{tabLabel}</b></>}{(items?.length ?? 0) >= 200 ? " · first 200 by due time loaded" : ""}</>}</span>
         </div>
@@ -399,6 +414,9 @@ export default function LabPage() {
                 {(it.status === "VERIFIED" || it.status === "APPROVED") && (
                   <Link prefetch href={`/diagnostic/orders/${it.order.id}/report?item=${it.id}`} className={ui.btn + " !rounded-full !py-2 text-center"}><span className="inline-flex items-center gap-1.5"><FileText size={14} />Report</span></Link>
                 )}
+                {(it.status === "VERIFIED" || it.status === "APPROVED") && it.order.patient.phone && (
+                  <a target="_blank" rel="noreferrer" href={`https://wa.me/${String(it.order.patient.phone).replace(/\D/g, "").replace(/^0/, "880")}?text=${encodeURIComponent("Assalamu alaikum, apnar report ready. Memo: " + it.order.orderNo + " (" + it.testName + "). Report nite memo-ti songe anun. Dhonnobad.")}`} className={ui.btnGhost + " !rounded-full !py-2 text-center"}>WhatsApp ready notice</a>
+                )}
                 {(it.status === "VERIFIED" || it.status === "APPROVED") && (
                   <button onClick={() => openResult(it)} className={ui.btnGhost + " flex items-center justify-center gap-1.5 !rounded-full !py-2"}><Pencil size={14} /> Edit</button>
                 )}
@@ -438,8 +456,8 @@ export default function LabPage() {
 
       {vItem && (
         <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center" onClick={() => setVItem(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md space-y-3 rounded-t-3xl bg-white p-5 text-slate-900 shadow-2xl sm:rounded-3xl [color-scheme:light]">
-            <h2 className="flex items-center gap-2 text-lg font-black"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><ShieldCheck size={18} /></span>Verify: {vItem.testName}</h2>
+          <div onClick={(e) => e.stopPropagation()} className="max-h-[94vh] w-full max-w-4xl space-y-3 overflow-y-auto rounded-t-3xl bg-white p-5 text-slate-900 shadow-2xl sm:rounded-3xl [color-scheme:light]">
+            <h2 className="flex items-center gap-2 text-lg font-black"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] text-white"><ShieldCheck size={18} /></span>Verify: {vItem.testName}</h2>
             {(vItem.results || []).some((r: any) => isCritical(r)) && (
               <div className="my-2 rounded-2xl border-2 border-red-300 bg-red-50 p-3">
                 <p className="text-xs font-black text-red-700">⚠ CRITICAL VALUE: {(vItem.results || []).filter((r: any) => isCritical(r)).map((r: any) => r.name + " " + r.value).join(", ")}</p>
@@ -448,6 +466,28 @@ export default function LabPage() {
               </div>
             )}
             <p className="text-xs text-slate-500">{vItem.order.patient.name} • {vItem.order.orderNo}</p>
+            {(vItem.results || []).length > 0 && (
+              <div className="overflow-x-auto rounded-2xl border border-slate-100">
+                <table className="w-full text-left text-[13px]">
+                  <thead><tr className="bg-gradient-to-r from-[#0a4fd6] via-[#0aa6a6] to-[#20c46a] text-white"><th className="px-3 py-2">Test</th><th className="px-3 py-2">Result</th><th className="px-3 py-2">Flag</th><th className="px-3 py-2">Unit</th><th className="px-3 py-2">Reference</th></tr></thead>
+                  <tbody>{(vItem.results || []).map((r: any, i: number) => { const crit = isCritical(r); const abn = r.flag === "H" || r.flag === "L" || r.flag === "A"; return (
+                    <tr key={i} className={`border-b border-slate-100 ${crit ? "bg-red-50" : abn ? "bg-amber-50/60" : ""}`}>
+                      <td className="px-3 py-1.5 font-semibold">{r.name}</td>
+                      <td className={`px-3 py-1.5 font-black ${crit || abn ? "text-red-600" : ""}`}>{r.value}</td>
+                      <td className="px-3 py-1.5">{crit ? <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-black text-white">CRITICAL</span> : r.flag ? <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${flagCls(r.flag)}`}>{r.flag}</span> : "-"}</td>
+                      <td className="px-3 py-1.5 text-slate-500">{r.unit || ""}</td>
+                      <td className="px-3 py-1.5 text-slate-500">{r.ref || (r.low != null || r.high != null ? `${r.low ?? ""} - ${r.high ?? ""}` : "")}</td>
+                    </tr> ); })}</tbody>
+                </table>
+              </div>
+            )}
+            {vItem.interpretation && <p className="rounded-2xl bg-teal-50 p-3 text-[13px] leading-5"><b>Interpretation:</b> {vItem.interpretation}</p>}
+            {prior.length > 0 && (
+              <details className="rounded-2xl border border-slate-100 p-3">
+                <summary className="cursor-pointer text-xs font-black text-slate-700">Ager report (prior value) — {prior.length}ti</summary>
+                {prior.map((pr: any, i: number) => <p key={i} className="mt-2 whitespace-pre-wrap rounded-xl bg-slate-50 p-2 text-[12px] leading-5"><b>{pr.orderNo}</b> · {new Date(pr.date).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" })}{"\n"}{pr.text}</p>)}
+              </details>
+            )}
             <div><label className={ui.label}>{vImg ? "Reporting doctor" : "Verified by (Pathologist)"}</label>
               <select className={ui.field} value={pathId} onChange={(e) => setPathId(e.target.value)}>
                 <option value="">-- select --</option>
@@ -561,5 +601,13 @@ export default function LabPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function LabPage() {
+  return (
+    <Suspense fallback={null}>
+      <LabPageInner />
+    </Suspense>
   );
 }
